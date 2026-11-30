@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import {
   Table,
   Button,
@@ -233,7 +233,7 @@ export const PurchaseReturnsPage: React.FC = () => {
             growth: 'Follow-up Due',
             isPositive: false,
             isDark: false,
-            icon: <AlertTriangle size={20} color="#6D28D9" />,
+            icon: <AlertTriangle size={20} color="#4C1D95" />,
           },
         ]}
       />
@@ -314,3 +314,4 @@ export const PurchaseReturnsPage: React.FC = () => {
     </div>
   );
 };
+

@@ -746,7 +746,7 @@ export const EnquiriesListPage: React.FC = () => {
         onCancel={() => setIsModalOpen(false)}
         title="Register Client Technical Enquiry"
         footer={null}
-        destroyOnClose
+        destroyOnHidden
       >
         <Form form={form} layout="vertical" onFinish={handleCreateEnquiry} style={{ marginTop: 14 }}>
           <Form.Item name="clientName" label="Client / Company Name" rules={[{ required: true }]}>

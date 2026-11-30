@@ -1,588 +1,570 @@
 import React, { useState } from 'react';
 import {
-  Row,
-  Col,
-  Table,
-  Button,
-  Tag,
+  Modal,
+  Form,
+  Input,
   Select,
-  Tabs,
-  Space,
-  Tooltip,
   message,
 } from 'antd';
 import {
-  FileText,
-  Download,
-  Printer,
-  CheckCircle,
-  FileCheck,
-  TrendingUp,
-  Percent,
+  LayoutDashboard,
+  Plus,
+  Eye,
+  ChevronLeft,
+  ChevronRight,
   Calendar,
-  Layers,
+  X,
+  FileText,
+  Users,
+  Wrench,
+  IndianRupee,
+  Zap,
+  Settings,
 } from 'lucide-react';
 
-const BRAND_PURPLE = '#5421A8';
+export interface GstFilingRecord {
+  id: string;
+  gstCode: string;
+  category: string;
+  referenceSchedule: string;
+  taxableTurnover: number;
+  gstAmount: number;
+  returnPeriod: string;
+  status: 'Filed' | 'Verified' | 'Pending';
+}
+
+const INITIAL_GST_FILINGS: GstFilingRecord[] = [
+  {
+    id: '1',
+    gstCode: 'GST-2026-001',
+    category: 'B2B Invoices (Outward)',
+    referenceSchedule: 'GSTR-1 Section 4A',
+    taxableTurnover: 4520000,
+    gstAmount: 813600,
+    returnPeriod: '2026-11-20',
+    status: 'Filed',
+  },
+  {
+    id: '2',
+    gstCode: 'GST-2026-002',
+    category: 'Input Tax Credit (2B)',
+    referenceSchedule: 'GSTR-2B Auto-Drafted',
+    taxableTurnover: 1850000,
+    gstAmount: 333000,
+    returnPeriod: '2026-11-18',
+    status: 'Verified',
+  },
+  {
+    id: '3',
+    gstCode: 'GST-2026-003',
+    category: 'B2C (Small) Supplies',
+    referenceSchedule: 'GSTR-1 Table 7',
+    taxableTurnover: 980000,
+    gstAmount: 176400,
+    returnPeriod: '2026-11-15',
+    status: 'Pending',
+  },
+  {
+    id: '4',
+    gstCode: 'GST-2026-004',
+    category: 'Monthly Return Summary',
+    referenceSchedule: 'GSTR-3B Consolidated',
+    taxableTurnover: 5500000,
+    gstAmount: 990000,
+    returnPeriod: '2026-11-10',
+    status: 'Filed',
+  },
+];
 
 export const GstReportsPage: React.FC = () => {
-  const [selectedMonth, setSelectedMonth] = useState('2026-11');
-  const [activeReportTab, setActiveReportTab] = useState<'gstr1' | 'gstr3b' | 'gstr2b' | 'hsn'>('gstr1');
+  const [records, setRecords] = useState<GstFilingRecord[]>(INITIAL_GST_FILINGS);
+  const [selectedRecord, setSelectedRecord] = useState<GstFilingRecord | null>(null);
+  const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
+  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [form] = Form.useForm();
 
-  // GSTR-1 Outward Supplies Mock Data
-  const gstr1Data = [
-    {
-      key: 'b2b',
-      tableNo: '4A, 4B, 6B, 6C',
-      description: 'B2B Invoices (Taxable Outward Supplies)',
-      count: 42,
-      taxableValue: 4520000,
-      igst: 420000,
-      cgst: 196800,
-      sgst: 196800,
-      cess: 0,
-      totalTax: 813600,
-    },
-    {
-      key: 'b2cl',
-      tableNo: '5A, 5B',
-      description: 'B2C (Large) Invoices (Inter-State > ₹2.5 Lakhs)',
-      count: 6,
-      taxableValue: 1850000,
-      igst: 333000,
-      cgst: 0,
-      sgst: 0,
-      cess: 0,
-      totalTax: 333000,
-    },
-    {
-      key: 'b2cs',
-      tableNo: '7',
-      description: 'B2C (Small) Invoices (Intra-State / Net of Cr/Dr)',
-      count: 128,
-      taxableValue: 980000,
-      igst: 0,
-      cgst: 88200,
-      sgst: 88200,
-      cess: 0,
-      totalTax: 176400,
-    },
-    {
-      key: 'cdnr',
-      tableNo: '9B',
-      description: 'Credit / Debit Notes (Registered)',
-      count: 5,
-      taxableValue: -150000,
-      igst: -12000,
-      cgst: -7500,
-      sgst: -7500,
-      cess: 0,
-      totalTax: -27000,
-    },
-    {
-      key: 'exp',
-      tableNo: '6A',
-      description: 'Exports (With / Without Payment of Tax)',
-      count: 2,
-      taxableValue: 850000,
-      igst: 0,
-      cgst: 0,
-      sgst: 0,
-      cess: 0,
-      totalTax: 0,
-    },
-  ];
+  const handleAddGstRecord = (values: any) => {
+    const newRecord: GstFilingRecord = {
+      id: `${records.length + 1}`,
+      gstCode: `GST-2026-${String(records.length + 1).padStart(3, '0')}`,
+      category: values.category || 'B2B Invoices (Outward)',
+      referenceSchedule: values.referenceSchedule || 'GSTR-1 Section 4A',
+      taxableTurnover: Number(values.taxableTurnover) || 100000,
+      gstAmount: Math.round((Number(values.taxableTurnover) || 100000) * 0.18),
+      returnPeriod: values.returnPeriod || '2026-11-23',
+      status: values.status || 'Pending',
+    };
+    setRecords([newRecord, ...records]);
+    setIsAddModalOpen(false);
+    form.resetFields();
+    message.success(`GST Entry ${newRecord.gstCode} added successfully!`);
+  };
 
-  // GSTR-3B Summary Data
-  const gstr3bData = [
-    {
-      key: '3.1.a',
-      natureOfSupply: 'Outward taxable supplies (other than zero rated, nil and exempted)',
-      taxableValue: 7200000,
-      igst: 741000,
-      cgst: 277500,
-      sgst: 277500,
-      cess: 0,
-    },
-    {
-      key: '3.1.b',
-      natureOfSupply: 'Outward taxable supplies (zero rated)',
-      taxableValue: 850000,
-      igst: 0,
-      cgst: 0,
-      sgst: 0,
-      cess: 0,
-    },
-    {
-      key: '3.1.d',
-      natureOfSupply: 'Inward supplies liable to reverse charge (RCM)',
-      taxableValue: 120000,
-      igst: 0,
-      cgst: 10800,
-      sgst: 10800,
-      cess: 0,
-    },
-    {
-      key: '4.a',
-      natureOfSupply: 'Eligible ITC - Inward supplies from ISD & Registered Suppliers',
-      taxableValue: 4890000,
-      igst: 520000,
-      cgst: 180000,
-      sgst: 180000,
-      cess: 0,
-    },
-  ];
-
-  // GSTR-2B Inward ITC Reconciliation Data
-  const gstr2bData = [
-    {
-      key: '1',
-      supplierGstin: '27AABCV8910Q1ZZ',
-      supplierName: 'V-Trans Logistics Ltd',
-      invoiceNo: 'VT-88910',
-      invoiceDate: '2026-11-04',
-      taxableValue: 145000,
-      itcAvailable: 'Yes',
-      cgst: 13050,
-      sgst: 13050,
-      igst: 0,
-      matchStatus: 'Matched',
-    },
-    {
-      key: '2',
-      supplierGstin: '27AAACS1092P1ZT',
-      supplierName: 'Safexpress Private Ltd',
-      invoiceNo: 'EXP-10928',
-      invoiceDate: '2026-11-08',
-      taxableValue: 320000,
-      itcAvailable: 'Yes',
-      cgst: 28800,
-      sgst: 28800,
-      igst: 0,
-      matchStatus: 'Matched',
-    },
-    {
-      key: '3',
-      supplierGstin: '29AAACL0204P1Z4',
-      supplierName: 'L&T Infotech Spares',
-      invoiceNo: 'LT-00291',
-      invoiceDate: '2026-11-12',
-      taxableValue: 560000,
-      itcAvailable: 'Yes',
-      cgst: 0,
-      sgst: 0,
-      igst: 100800,
-      matchStatus: 'Matched',
-    },
-    {
-      key: '4',
-      supplierGstin: '06AAACJ8819P1ZU',
-      supplierName: 'Jindal Steel & Alloys',
-      invoiceNo: 'JSA-8821',
-      invoiceDate: '2026-11-15',
-      taxableValue: 780000,
-      itcAvailable: 'Pending 2B Push',
-      cgst: 0,
-      sgst: 0,
-      igst: 140400,
-      matchStatus: 'In Books Only',
-    },
-  ];
-
-  // HSN Summary
-  const hsnSummaryData = [
-    {
-      key: '1',
-      hsnCode: '84713010',
-      description: 'Portable Digital Automatic Data Processing Machines',
-      uqc: 'NOS',
-      qty: 120,
-      taxableValue: 4800000,
-      rate: '18%',
-      igst: 540000,
-      cgst: 162000,
-      sgst: 162000,
-    },
-    {
-      key: '2',
-      hsnCode: '85044090',
-      description: 'Static Converters and Inverter Assemblies',
-      uqc: 'SET',
-      qty: 85,
-      taxableValue: 2450000,
-      rate: '18%',
-      igst: 245000,
-      cgst: 98000,
-      sgst: 98000,
-    },
-    {
-      key: '3',
-      hsnCode: '998313',
-      description: 'IT Network Infrastructure and Maintenance Services',
-      uqc: 'OTH',
-      qty: 15,
-      taxableValue: 800000,
-      rate: '18%',
-      igst: 72000,
-      cgst: 36000,
-      sgst: 36000,
-    },
-  ];
+  const getStatusBadge = (status: 'Filed' | 'Verified' | 'Pending') => {
+    if (status === 'Filed') {
+      return (
+        <span
+          style={{
+            backgroundColor: '#ECFDF5',
+            color: '#10B981',
+            fontWeight: 800,
+            fontSize: 12,
+            padding: '4px 14px',
+            borderRadius: 20,
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 4,
+          }}
+        >
+          ✓ Filed
+        </span>
+      );
+    }
+    if (status === 'Verified') {
+      return (
+        <span
+          style={{
+            backgroundColor: '#ECFDF5',
+            color: '#10B981',
+            fontWeight: 800,
+            fontSize: 12,
+            padding: '4px 14px',
+            borderRadius: 20,
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 4,
+          }}
+        >
+          ✓ Verified
+        </span>
+      );
+    }
+    return (
+      <span
+        style={{
+          backgroundColor: '#FFFBEB',
+          color: '#F59E0B',
+          fontWeight: 800,
+          fontSize: 12,
+          padding: '4px 14px',
+          borderRadius: 20,
+          display: 'inline-flex',
+          alignItems: 'center',
+          gap: 4,
+        }}
+      >
+        Pending
+      </span>
+    );
+  };
 
   return (
-    <div className="p-6 bg-[#F8FAFC] min-h-screen">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between mb-6 pb-4 border-b border-slate-200">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-800 tracking-tight">GST Reports & Tax Filing Returns</h1>
-          <p className="text-sm text-slate-500 mt-1">
-            Reconcile outward supplies (GSTR-1), monthly tax liability (GSTR-3B), and auto-drafted ITC (GSTR-2B)
-          </p>
-        </div>
-        <div className="mt-4 md:mt-0 flex gap-2">
-          <Select
-            value={selectedMonth}
-            onChange={setSelectedMonth}
-            className="w-48"
-            options={[
-              { value: '2026-11', label: 'November 2026' },
-              { value: '2026-10', label: 'October 2026' },
-              { value: '2026-09', label: 'September 2026' },
-            ]}
-          />
-          <Button
-            type="primary"
-            icon={<Download size={14} />}
-            style={{ backgroundColor: BRAND_PURPLE, borderColor: BRAND_PURPLE }}
-            onClick={() => message.success(`Exporting GSTR-1 & 3B JSON files for ${selectedMonth}`)}
+    <div style={{ padding: '24px', backgroundColor: '#F8F9FD', minHeight: '100vh' }}>
+      {/* 1. Hero Header Card */}
+      <div
+        style={{
+          background: 'linear-gradient(135deg, #F5F1FD 0%, #EDE7FB 100%)',
+          borderRadius: 20,
+          padding: '24px 28px',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          border: '1px solid #E4DAF8',
+          marginBottom: 24,
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+          <div
+            style={{
+              width: 50,
+              height: 50,
+              borderRadius: 14,
+              background: 'linear-gradient(135deg, #6B21A8 0%, #4C1D95 100%)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              color: '#FFFFFF',
+              boxShadow: '0 4px 14px rgba(107, 33, 168, 0.3)',
+            }}
           >
-            Export GST JSON
-          </Button>
+            <LayoutDashboard size={26} />
+          </div>
+          <div>
+            <h1
+              style={{
+                fontSize: 22,
+                fontWeight: 900,
+                color: '#1E1B4B',
+                margin: 0,
+                letterSpacing: '-0.3px',
+                lineHeight: 1.2,
+              }}
+            >
+              GST Management Dashboard
+            </h1>
+            <p
+              style={{
+                fontSize: 12,
+                color: '#6B7280',
+                margin: '4px 0 0',
+                lineHeight: 1.3,
+              }}
+            >
+              Manage and track GST returns, taxable turnover, ITC reconciliation, and compliance filings.
+            </p>
+          </div>
+        </div>
+
+        <button
+          onClick={() => setIsAddModalOpen(true)}
+          style={{
+            background: 'linear-gradient(135deg, #4C1D95 0%, #3B0764 100%)',
+            color: '#FFFFFF',
+            border: 'none',
+            borderRadius: 24,
+            fontWeight: 800,
+            height: 40,
+            padding: '0 24px',
+            boxShadow: '0 4px 14px rgba(76, 29, 149, 0.3)',
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 8,
+            fontSize: 13,
+            cursor: 'pointer',
+          }}
+        >
+          <Plus size={16} />
+          Add GST Entry
+        </button>
+      </div>
+
+      {/* 2. High-Contrast Deep Purple Table */}
+      <div
+        style={{
+          borderRadius: 20,
+          backgroundColor: '#FFFFFF',
+          border: '1px solid #ECE8F6',
+          boxShadow: '0 4px 20px rgba(84, 33, 168, 0.05)',
+          overflow: 'hidden',
+          marginBottom: 20,
+        }}
+      >
+        <div style={{ overflowX: 'auto', width: '100%' }}>
+          <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
+            <thead>
+              <tr style={{ background: 'linear-gradient(135deg, #4C1D95 0%, #3B0764 100%)', color: '#FFFFFF' }}>
+                <th style={{ padding: '14px 18px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                    <FileText size={14} /> GST ENTRY ID
+                  </span>
+                </th>
+                <th style={{ padding: '14px 18px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                    <Users size={14} /> CATEGORY / CLASSIFICATION
+                  </span>
+                </th>
+                <th style={{ padding: '14px 18px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                    <Wrench size={14} /> REFERENCE SCHEDULE
+                  </span>
+                </th>
+                <th style={{ padding: '14px 18px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                    <IndianRupee size={14} /> TAXABLE TURNOVER
+                  </span>
+                </th>
+                <th style={{ padding: '14px 18px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                    <IndianRupee size={14} /> GST AMOUNT
+                  </span>
+                </th>
+                <th style={{ padding: '14px 18px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                    <Calendar size={14} /> RETURN PERIOD
+                  </span>
+                </th>
+                <th style={{ padding: '14px 18px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                    <Zap size={14} /> STATUS
+                  </span>
+                </th>
+                <th style={{ padding: '14px 18px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px', textAlign: 'center' }}>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6, width: '100%' }}>
+                    <Settings size={14} /> ACTIONS
+                  </span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {records.map((item, index) => (
+                <tr
+                  key={item.id}
+                  style={{
+                    borderBottom: '1px solid #F3F4F6',
+                    backgroundColor: index % 2 === 0 ? '#FFFFFF' : '#FAF9FE',
+                    transition: 'background-color 0.2s',
+                  }}
+                >
+                  {/* GST Entry ID */}
+                  <td style={{ padding: '14px 18px' }}>
+                    <span
+                      style={{
+                        backgroundColor: '#F3E8FF',
+                        color: '#4C1D95',
+                        fontWeight: 800,
+                        fontSize: 12,
+                        padding: '4px 12px',
+                        borderRadius: 14,
+                        display: 'inline-block',
+                        letterSpacing: '0.2px',
+                      }}
+                    >
+                      {item.gstCode}
+                    </span>
+                  </td>
+
+                  {/* Category / Classification */}
+                  <td style={{ padding: '14px 18px', fontWeight: 700, color: '#1F2937', fontSize: 13 }}>
+                    {item.category}
+                  </td>
+
+                  {/* Reference Schedule */}
+                  <td style={{ padding: '14px 18px', color: '#4B5563', fontSize: 12, fontWeight: 600 }}>
+                    {item.referenceSchedule}
+                  </td>
+
+                  {/* Taxable Turnover */}
+                  <td style={{ padding: '14px 18px', fontWeight: 800, color: '#111827', fontSize: 13 }}>
+                    ₹{item.taxableTurnover.toLocaleString('en-IN')}
+                  </td>
+
+                  {/* GST Amount */}
+                  <td style={{ padding: '14px 18px', fontWeight: 800, color: '#4C1D95', fontSize: 13 }}>
+                    ₹{item.gstAmount.toLocaleString('en-IN')}
+                  </td>
+
+                  {/* Return Period */}
+                  <td style={{ padding: '14px 18px', color: '#6B7280', fontSize: 12 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                      <Calendar size={13} color="#9CA3AF" />
+                      <span>{item.returnPeriod}</span>
+                    </div>
+                  </td>
+
+                  {/* Status */}
+                  <td style={{ padding: '14px 18px' }}>
+                    {getStatusBadge(item.status)}
+                  </td>
+
+                  {/* Actions */}
+                  <td style={{ padding: '14px 18px', textAlign: 'center' }}>
+                    <button
+                      onClick={() => {
+                        setSelectedRecord(item);
+                        setIsDetailModalOpen(true);
+                      }}
+                      style={{
+                        backgroundColor: '#FAF5FF',
+                        border: '1px solid #E9D5FF',
+                        color: '#4C1D95',
+                        padding: '5px 14px',
+                        borderRadius: 16,
+                        fontSize: 11,
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 5,
+                        transition: 'all 0.2s',
+                      }}
+                    >
+                      <Eye size={12} />
+                      View
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       </div>
 
-      {/* 4 Summary Cards */}
-      <Row gutter={[16, 16]} className="mb-6">
-        <Col xs={24} sm={12} lg={6}>
-          <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
-            <div>
-              <p className="text-xs uppercase font-bold text-slate-400">Total Taxable Turnover</p>
-              <h3 className="text-2xl font-black text-slate-800 mt-1">₹80.50 L</h3>
-              <p className="text-xs text-slate-500 mt-1">For November 2026</p>
-            </div>
-            <div className="w-12 h-12 rounded-xl bg-purple-50 text-purple-700 flex items-center justify-center font-bold">
-              <TrendingUp size={24} />
-            </div>
+      {/* 3. Footer Bar */}
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          fontSize: 12,
+          color: '#6B7280',
+          padding: '0 8px',
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+          <div
+            style={{
+              width: 18,
+              height: 18,
+              borderRadius: '50%',
+              backgroundColor: '#EDE9FE',
+              color: '#4C1D95',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              fontSize: 11,
+              fontWeight: 800,
+            }}
+          >
+            i
           </div>
-        </Col>
+          <span>Total GST Filings : {records.length}</span>
+        </div>
 
-        <Col xs={24} sm={12} lg={6}>
-          <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
-            <div>
-              <p className="text-xs uppercase font-bold text-slate-400">Outward Tax (Liability)</p>
-              <h3 className="text-2xl font-black text-rose-600 mt-1">₹12.96 L</h3>
-              <p className="text-xs text-rose-700 font-semibold mt-1">GSTR-1 Outward Supplies</p>
-            </div>
-            <div className="w-12 h-12 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center font-bold">
-              <Percent size={24} />
-            </div>
-          </div>
-        </Col>
-
-        <Col xs={24} sm={12} lg={6}>
-          <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
-            <div>
-              <p className="text-xs uppercase font-bold text-slate-400">Eligible ITC (GSTR-2B)</p>
-              <h3 className="text-2xl font-black text-emerald-600 mt-1">₹8.80 L</h3>
-              <p className="text-xs text-emerald-700 font-semibold mt-1">Available for tax set-off</p>
-            </div>
-            <div className="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold">
-              <CheckCircle size={24} />
-            </div>
-          </div>
-        </Col>
-
-        <Col xs={24} sm={12} lg={6}>
-          <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
-            <div>
-              <p className="text-xs uppercase font-bold text-slate-400">Net Tax Payable (Cash)</p>
-              <h3 className="text-2xl font-black text-blue-600 mt-1">₹4.16 L</h3>
-              <p className="text-xs text-blue-700 font-semibold mt-1">PMT-06 Challan payment</p>
-            </div>
-            <div className="w-12 h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center font-bold">
-              <FileCheck size={24} />
-            </div>
-          </div>
-        </Col>
-      </Row>
-
-      {/* Main Tabbed Interface */}
-      <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
-        <Tabs
-          activeKey={activeReportTab}
-          onChange={(key) => setActiveReportTab(key as any)}
-          items={[
-            {
-              key: 'gstr1',
-              label: (
-                <span className="flex items-center gap-2 font-semibold">
-                  <FileText size={16} /> GSTR-1 (Outward Supplies)
-                </span>
-              ),
-            },
-            {
-              key: 'gstr3b',
-              label: (
-                <span className="flex items-center gap-2 font-semibold">
-                  <FileCheck size={16} /> GSTR-3B (Monthly Summary)
-                </span>
-              ),
-            },
-            {
-              key: 'gstr2b',
-              label: (
-                <span className="flex items-center gap-2 font-semibold">
-                  <Layers size={16} /> GSTR-2B (ITC Matching)
-                </span>
-              ),
-            },
-            {
-              key: 'hsn',
-              label: (
-                <span className="flex items-center gap-2 font-semibold">
-                  <Calendar size={16} /> HSN / SAC Summary
-                </span>
-              ),
-            },
-          ]}
-        />
-
-        {activeReportTab === 'gstr1' && (
-          <div>
-            <div className="flex justify-between items-center mb-3">
-              <span className="text-sm font-semibold text-slate-700">
-                Table-wise Outward Supplies Summary (GSTR-1 Format)
-              </span>
-              <Button
-                size="small"
-                icon={<Download size={13} />}
-                onClick={() => message.success('Exporting GSTR-1 Excel Report...')}
-              >
-                Export Excel
-              </Button>
-            </div>
-            <Table
-              dataSource={gstr1Data}
-              rowKey="key"
-              pagination={false}
-              columns={[
-                { title: 'Table #', dataIndex: 'tableNo', key: 'tableNo', render: (t) => <Tag color="purple">{t}</Tag> },
-                { title: 'Description', dataIndex: 'description', key: 'description' },
-                { title: 'Count', dataIndex: 'count', key: 'count', align: 'center' },
-                {
-                  title: 'Taxable Value',
-                  dataIndex: 'taxableValue',
-                  key: 'taxableValue',
-                  align: 'right',
-                  render: (v) => `₹${v.toLocaleString('en-IN')}`,
-                },
-                {
-                  title: 'IGST',
-                  dataIndex: 'igst',
-                  key: 'igst',
-                  align: 'right',
-                  render: (v) => `₹${v.toLocaleString('en-IN')}`,
-                },
-                {
-                  title: 'CGST',
-                  dataIndex: 'cgst',
-                  key: 'cgst',
-                  align: 'right',
-                  render: (v) => `₹${v.toLocaleString('en-IN')}`,
-                },
-                {
-                  title: 'SGST',
-                  dataIndex: 'sgst',
-                  key: 'sgst',
-                  align: 'right',
-                  render: (v) => `₹${v.toLocaleString('en-IN')}`,
-                },
-                {
-                  title: 'Total Tax',
-                  dataIndex: 'totalTax',
-                  key: 'totalTax',
-                  align: 'right',
-                  render: (v) => (
-                    <span className="font-bold text-slate-900">₹{v.toLocaleString('en-IN')}</span>
-                  ),
-                },
-              ]}
-            />
-          </div>
-        )}
-
-        {activeReportTab === 'gstr3b' && (
-          <div>
-            <div className="flex justify-between items-center mb-3">
-              <span className="text-sm font-semibold text-slate-700">
-                GSTR-3B Self-Assessed Tax Liability & Input Tax Credit
-              </span>
-              <Button
-                size="small"
-                icon={<Download size={13} />}
-                onClick={() => message.success('Exporting GSTR-3B PDF Report...')}
-              >
-                Export 3B PDF
-              </Button>
-            </div>
-            <Table
-              dataSource={gstr3bData}
-              rowKey="key"
-              pagination={false}
-              columns={[
-                { title: 'Section', dataIndex: 'key', key: 'key', render: (k) => <Tag color="blue">{k}</Tag> },
-                { title: 'Nature of Supplies', dataIndex: 'natureOfSupply', key: 'natureOfSupply' },
-                {
-                  title: 'Taxable Value',
-                  dataIndex: 'taxableValue',
-                  key: 'taxableValue',
-                  align: 'right',
-                  render: (v) => `₹${v.toLocaleString('en-IN')}`,
-                },
-                {
-                  title: 'Integrated Tax (IGST)',
-                  dataIndex: 'igst',
-                  key: 'igst',
-                  align: 'right',
-                  render: (v) => `₹${v.toLocaleString('en-IN')}`,
-                },
-                {
-                  title: 'Central Tax (CGST)',
-                  dataIndex: 'cgst',
-                  key: 'cgst',
-                  align: 'right',
-                  render: (v) => `₹${v.toLocaleString('en-IN')}`,
-                },
-                {
-                  title: 'State/UT Tax (SGST)',
-                  dataIndex: 'sgst',
-                  key: 'sgst',
-                  align: 'right',
-                  render: (v) => `₹${v.toLocaleString('en-IN')}`,
-                },
-              ]}
-            />
-          </div>
-        )}
-
-        {activeReportTab === 'gstr2b' && (
-          <div>
-            <div className="flex justify-between items-center mb-3">
-              <span className="text-sm font-semibold text-slate-700">
-                GSTR-2B Auto-Drafted ITC vs Inward Purchase Register Matching
-              </span>
-              <Button
-                size="small"
-                icon={<Download size={13} />}
-                onClick={() => message.success('Exporting ITC Reconciliation...')}
-              >
-                Export Reconciliation
-              </Button>
-            </div>
-            <Table
-              dataSource={gstr2bData}
-              rowKey="key"
-              pagination={false}
-              columns={[
-                { title: 'Supplier GSTIN', dataIndex: 'supplierGstin', key: 'supplierGstin', render: (g) => <span className="font-mono text-purple-800 text-xs">{g}</span> },
-                { title: 'Supplier Trade Name', dataIndex: 'supplierName', key: 'supplierName' },
-                { title: 'Invoice #', dataIndex: 'invoiceNo', key: 'invoiceNo' },
-                { title: 'Date', dataIndex: 'invoiceDate', key: 'invoiceDate' },
-                {
-                  title: 'Taxable Value',
-                  dataIndex: 'taxableValue',
-                  key: 'taxableValue',
-                  align: 'right',
-                  render: (v) => `₹${v.toLocaleString('en-IN')}`,
-                },
-                {
-                  title: 'ITC Status',
-                  dataIndex: 'itcAvailable',
-                  key: 'itcAvailable',
-                  render: (st) => (
-                    <Tag color={st === 'Yes' ? 'success' : 'warning'}>{st}</Tag>
-                  ),
-                },
-                {
-                  title: 'Recon Match',
-                  dataIndex: 'matchStatus',
-                  key: 'matchStatus',
-                  render: (m) => (
-                    <Tag color={m === 'Matched' ? 'blue' : 'orange'}>{m}</Tag>
-                  ),
-                },
-              ]}
-            />
-          </div>
-        )}
-
-        {activeReportTab === 'hsn' && (
-          <div>
-            <div className="flex justify-between items-center mb-3">
-              <span className="text-sm font-semibold text-slate-700">
-                HSN / SAC Summary of Outward Supplies
-              </span>
-              <Button
-                size="small"
-                icon={<Download size={13} />}
-                onClick={() => message.success('Exporting HSN Summary...')}
-              >
-                Export HSN Summary
-              </Button>
-            </div>
-            <Table
-              dataSource={hsnSummaryData}
-              rowKey="key"
-              pagination={false}
-              columns={[
-                { title: 'HSN / SAC Code', dataIndex: 'hsnCode', key: 'hsnCode', render: (c) => <span className="font-mono font-bold text-slate-900">{c}</span> },
-                { title: 'Description', dataIndex: 'description', key: 'description' },
-                { title: 'UQC', dataIndex: 'uqc', key: 'uqc', align: 'center' },
-                { title: 'Total Qty', dataIndex: 'qty', key: 'qty', align: 'right' },
-                {
-                  title: 'Taxable Value',
-                  dataIndex: 'taxableValue',
-                  key: 'taxableValue',
-                  align: 'right',
-                  render: (v) => `₹${v.toLocaleString('en-IN')}`,
-                },
-                { title: 'Rate', dataIndex: 'rate', key: 'rate', align: 'center' },
-                {
-                  title: 'IGST',
-                  dataIndex: 'igst',
-                  key: 'igst',
-                  align: 'right',
-                  render: (v) => `₹${v.toLocaleString('en-IN')}`,
-                },
-                {
-                  title: 'CGST',
-                  dataIndex: 'cgst',
-                  key: 'cgst',
-                  align: 'right',
-                  render: (v) => `₹${v.toLocaleString('en-IN')}`,
-                },
-                {
-                  title: 'SGST',
-                  dataIndex: 'sgst',
-                  key: 'sgst',
-                  align: 'right',
-                  render: (v) => `₹${v.toLocaleString('en-IN')}`,
-                },
-              ]}
-            />
-          </div>
-        )}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+          <button
+            style={{
+              border: '1px solid #E5E7EB',
+              background: '#FFFFFF',
+              borderRadius: 8,
+              padding: '4px 6px',
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              color: '#9CA3AF',
+            }}
+          >
+            <ChevronLeft size={14} />
+          </button>
+          <span
+            style={{
+              backgroundColor: '#4C1D95',
+              color: '#FFFFFF',
+              borderRadius: 8,
+              width: 24,
+              height: 24,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              fontSize: 11,
+              fontWeight: 800,
+            }}
+          >
+            1
+          </span>
+          <button
+            style={{
+              border: '1px solid #E5E7EB',
+              background: '#FFFFFF',
+              borderRadius: 8,
+              padding: '4px 6px',
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              color: '#9CA3AF',
+            }}
+          >
+            <ChevronRight size={14} />
+          </button>
+          <span style={{ color: '#9CA3AF', marginLeft: 6 }}>10 / page ▾</span>
+        </div>
       </div>
+
+      {/* Detail Modal */}
+      <Modal
+        title={
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#4C1D95', fontWeight: 800 }}>
+            <LayoutDashboard size={18} />
+            <span>GST Filing Details - {selectedRecord?.gstCode}</span>
+          </div>
+        }
+        open={isDetailModalOpen}
+        onCancel={() => setIsDetailModalOpen(false)}
+        footer={null}
+        width={500}
+      >
+        {selectedRecord && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 14, paddingTop: 10 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0', borderBottom: '1px solid #F3F4F6' }}>
+              <span style={{ color: '#6B7280' }}>Category:</span>
+              <span style={{ fontWeight: 700, color: '#111827' }}>{selectedRecord.category}</span>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0', borderBottom: '1px solid #F3F4F6' }}>
+              <span style={{ color: '#6B7280' }}>Reference Schedule:</span>
+              <span style={{ fontWeight: 600, color: '#111827' }}>{selectedRecord.referenceSchedule}</span>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0', borderBottom: '1px solid #F3F4F6' }}>
+              <span style={{ color: '#6B7280' }}>Taxable Turnover:</span>
+              <span style={{ fontWeight: 800, color: '#111827' }}>₹{selectedRecord.taxableTurnover.toLocaleString('en-IN')}</span>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0', borderBottom: '1px solid #F3F4F6' }}>
+              <span style={{ color: '#6B7280' }}>GST Amount:</span>
+              <span style={{ fontWeight: 800, color: '#4C1D95' }}>₹{selectedRecord.gstAmount.toLocaleString('en-IN')}</span>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0', borderBottom: '1px solid #F3F4F6' }}>
+              <span style={{ color: '#6B7280' }}>Return Period:</span>
+              <span style={{ fontWeight: 600, color: '#111827' }}>{selectedRecord.returnPeriod}</span>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0' }}>
+              <span style={{ color: '#6B7280' }}>Status:</span>
+              <span>{getStatusBadge(selectedRecord.status)}</span>
+            </div>
+          </div>
+        )}
+      </Modal>
+
+      {/* Add Entry Modal */}
+      <Modal
+        title={
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#4C1D95', fontWeight: 800 }}>
+            <Plus size={18} />
+            <span>Add GST Filing Entry</span>
+          </div>
+        }
+        open={isAddModalOpen}
+        onCancel={() => setIsAddModalOpen(false)}
+        onOk={() => form.submit()}
+        okText="Add Entry"
+        okButtonProps={{
+          style: {
+            background: 'linear-gradient(135deg, #4C1D95 0%, #3B0764 100%)',
+            borderColor: '#4C1D95',
+            borderRadius: 8,
+            fontWeight: 700,
+          },
+        }}
+      >
+        <Form form={form} layout="vertical" onFinish={handleAddGstRecord} style={{ marginTop: 14 }}>
+          <Form.Item name="category" label="Category / Classification" rules={[{ required: true }]}>
+            <Select
+              options={[
+                { value: 'B2B Invoices (Outward)', label: 'B2B Invoices (Outward)' },
+                { value: 'Input Tax Credit (2B)', label: 'Input Tax Credit (2B)' },
+                { value: 'B2C (Small) Supplies', label: 'B2C (Small) Supplies)' },
+                { value: 'Monthly Return Summary', label: 'Monthly Return Summary' },
+              ]}
+            />
+          </Form.Item>
+          <Form.Item name="referenceSchedule" label="Reference Schedule" rules={[{ required: true }]}>
+            <Input placeholder="e.g. GSTR-1 Section 4A, GSTR-3B" />
+          </Form.Item>
+          <Form.Item name="taxableTurnover" label="Taxable Turnover (₹)" rules={[{ required: true }]}>
+            <Input type="number" placeholder="e.g. 500000" />
+          </Form.Item>
+          <Form.Item name="returnPeriod" label="Return Period (Date)" initialValue="2026-11-20">
+            <Input placeholder="YYYY-MM-DD" />
+          </Form.Item>
+          <Form.Item name="status" label="Filing Status" initialValue="Pending">
+            <Select
+              options={[
+                { value: 'Filed', label: 'Filed' },
+                { value: 'Verified', label: 'Verified' },
+                { value: 'Pending', label: 'Pending' },
+              ]}
+            />
+          </Form.Item>
+        </Form>
+      </Modal>
     </div>
   );
 };
+

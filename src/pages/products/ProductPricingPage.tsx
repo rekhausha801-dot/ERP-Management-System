@@ -1479,7 +1479,7 @@ export const ProductPricingPage: React.FC = () => {
         }
         open={!!viewProductDrawer}
         onClose={() => setViewProductDrawer(null)}
-        width={450}
+        size={450}
       >
         {viewProductDrawer && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>

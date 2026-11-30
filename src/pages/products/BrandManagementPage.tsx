@@ -1255,7 +1255,7 @@ export const BrandManagementPage: React.FC = () => {
         }
         open={isWorkspaceOpen}
         onClose={() => setIsWorkspaceOpen(false)}
-        width={980}
+        size={980}
       >
         {selectedBrand && (
           <Tabs

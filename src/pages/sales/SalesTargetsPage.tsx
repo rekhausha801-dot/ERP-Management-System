@@ -990,7 +990,7 @@ export const SalesTargetsPage: React.FC = () => {
         }
         open={!!viewDrawerTarget}
         onClose={() => setViewDrawerTarget(null)}
-        width={420}
+        size={420}
       >
         {viewDrawerTarget && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>

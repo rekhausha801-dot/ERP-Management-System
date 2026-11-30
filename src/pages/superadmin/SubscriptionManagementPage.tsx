@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import {
   Table,
   Tag,
@@ -129,7 +129,7 @@ export const SubscriptionManagementPage: React.FC = () => {
       key: 'nextBillingDate',
       render: (date: string) => (
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: '#334155', fontWeight: 600, fontSize: 12 }}>
-          <Calendar size={13} color="#6D28D9" />
+          <Calendar size={13} color="#4C1D95" />
           <span>{date}</span>
         </div>
       ),
@@ -235,7 +235,7 @@ export const SubscriptionManagementPage: React.FC = () => {
             growth: 'Expanding',
             isPositive: true,
             isDark: false,
-            icon: <TrendingUp size={20} color="#6D28D9" />,
+            icon: <TrendingUp size={20} color="#4C1D95" />,
           },
         ]}
       />
@@ -261,3 +261,4 @@ export const SubscriptionManagementPage: React.FC = () => {
     </div>
   );
 };
+

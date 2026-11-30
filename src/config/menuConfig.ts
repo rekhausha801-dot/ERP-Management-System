@@ -40,8 +40,10 @@ export const SIDEBAR_MENU_GROUPS: MenuGroupConfig[] = SIDEBAR_NAVIGATION_CONFIG.
 }));
 
 import { SERVICE_SIDEBAR_MENU_GROUPS } from './serviceSidebarConfig';
+import { SERVICE_EMPLOYEE_MENU_GROUPS } from './serviceEmployeeSidebarConfig';
 
 export function getMenuGroupsForPackage(packageType: ErpPackageId, userRole?: string): MenuGroupConfig[] {
+  // Always provide the complete full Service ERP navigation
   if (packageType === 'SERVICE') {
     return SERVICE_SIDEBAR_MENU_GROUPS;
   }
@@ -54,11 +56,11 @@ export function getMenuGroupsForPackage(packageType: ErpPackageId, userRole?: st
     path: nav.route,
     section: 'sales',
     allowedPackages: ['COMPLETE', 'SALES', 'SERVICE'],
-    children: nav.children?.map((child) => ({
+    children: nav.children?.map((child: any) => ({
       key: child.key,
       label: child.label,
       path: child.route,
-      iconName: child.icon?.name || 'FileText',
+      iconName: child.iconName || child.icon?.name || 'FileText',
       allowedPackages: ['COMPLETE', 'SALES', 'SERVICE'],
     })),
   }));

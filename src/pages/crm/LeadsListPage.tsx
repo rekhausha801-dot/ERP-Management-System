@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+﻿import React, { useState, useMemo } from 'react';
 import {
   Table,
   Button,
@@ -1350,7 +1350,7 @@ export const LeadsListPage: React.FC = () => {
         }}
         footer={null}
         width={680}
-        destroyOnClose
+        destroyOnHidden
       >
         <Form
           form={form}
@@ -1548,7 +1548,7 @@ export const LeadsListPage: React.FC = () => {
         onCancel={() => setConvertLeadModal(null)}
         footer={null}
         width={500}
-        destroyOnClose
+        destroyOnHidden
       >
         <Form form={convertForm} layout="vertical" onFinish={handleConvertLead} style={{ marginTop: 14 }}>
           <Form.Item
@@ -1621,7 +1621,7 @@ export const LeadsListPage: React.FC = () => {
         onCancel={() => setAssignModalLead(null)}
         footer={null}
         width={450}
-        destroyOnClose
+        destroyOnHidden
       >
         <Form form={assignForm} layout="vertical" onFinish={handleAssignLead} style={{ marginTop: 14 }}>
           <div style={{ fontSize: 12, color: '#64748B', marginBottom: 12 }}>
@@ -1675,7 +1675,7 @@ export const LeadsListPage: React.FC = () => {
         onCancel={() => setNewActivityLead(null)}
         footer={null}
         width={500}
-        destroyOnClose
+        destroyOnHidden
       >
         <Form form={activityForm} layout="vertical" onFinish={handleAddActivity} style={{ marginTop: 14 }}>
           <Row gutter={12}>
@@ -1769,8 +1769,8 @@ export const LeadsListPage: React.FC = () => {
         }
         open={!!viewLead}
         onClose={() => setViewLead(null)}
-        width={580}
-        destroyOnClose
+        size={580}
+        destroyOnHidden
       >
         {viewLead && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
@@ -2041,7 +2041,7 @@ export const LeadsListPage: React.FC = () => {
                 <Timeline
                   style={{ marginTop: 8 }}
                   items={viewLead.activities.map((a) => ({
-                    color: a.type === 'Meeting' ? '#16A34A' : a.type === 'Call' ? '#2563EB' : '#8B5CF6',
+                    color: a.type === 'Meeting' ? '#16A34A' : a.type === 'Call' ? '#2563EB' : '#5B21B6',
                     children: (
                       <div>
                         <div style={{ fontWeight: 700, fontSize: 12.5, color: '#0F172A' }}>
@@ -2094,3 +2094,4 @@ export const LeadsListPage: React.FC = () => {
 };
 
 export default LeadsListPage;
+

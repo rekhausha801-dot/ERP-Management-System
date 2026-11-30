@@ -41,6 +41,7 @@ import { ChartCard } from '../../../components/dashboard/ChartCard';
 import { useAuth } from '../../../context/AuthContext';
 import { SalesDashboard } from '../../sales-erp/dashboard/SalesDashboard';
 import { ServicesDashboard } from '../../services-erp/dashboard/ServicesDashboard';
+import { ServiceEmployeeDashboard } from '../../../pages/service/employee/dashboard/ServiceEmployeeDashboard';
 import type { ErpPackageId } from '../../../config/erpPackageConfig';
 import {
   MOCK_CUSTOMERS,
@@ -69,9 +70,20 @@ const MONTHLY_12M_REVENUE = [
 
 export const UnifiedDashboard: React.FC = () => {
   const navigate = useNavigate();
-  const { selectedCompany } = useAuth();
+  const { selectedCompany, user } = useAuth();
   const currentPkg: ErpPackageId = (selectedCompany?.packageType as ErpPackageId) || 'COMPLETE';
   const [revenuePeriod, setRevenuePeriod] = useState<'12m' | '6m'>('12m');
+
+  // Check if logged in as employee / technician
+  const isEmployee =
+    user?.role === 'employee' ||
+    user?.role === 'technician' ||
+    user?.email?.toLowerCase().includes('employee') ||
+    user?.email?.toLowerCase().includes('tech');
+
+  if (isEmployee) {
+    return <ServiceEmployeeDashboard />;
+  }
 
   // Package-Specific Conditional Rendering
   if (currentPkg === 'SALES') return <SalesDashboard />;

@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+﻿import React, { useState, useMemo } from 'react';
 import { Card, Table, Button, Input, Select, Tag, Space, Modal, Form, Typography, message, Upload } from 'antd';
 import { FileText, Download, Eye, Plus, Search, Printer, Folder, ShieldCheck, Clock, FileUp } from 'lucide-react';
 import dayjs from 'dayjs';
@@ -289,7 +289,7 @@ export const DocumentManagementPage: React.FC = () => {
           value={summaryMetrics.confidentialDocs}
           subtitle="Role-based access strictly gated"
           trend={{ value: 'Audited download trails', isPositive: true }}
-          icon={<ShieldCheck size={20} color="#7C3AED" />}
+          icon={<ShieldCheck size={20} color="#4C1D95" />}
           iconBgColor="#F5F3FF"
         />
         <KpiCard
@@ -422,3 +422,4 @@ export const DocumentManagementPage: React.FC = () => {
     </div>
   );
 };
+

@@ -75,12 +75,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       displayName = emailOrUsername.charAt(0).toUpperCase() + emailOrUsername.slice(1);
     }
 
+    // Determine actual role
+    const actualRole = matchedUser ? matchedUser.role : role;
+
     const newUser: User = {
       id: 'usr-' + Date.now(),
       name: displayName,
       email: emailOrUsername.includes('@') ? emailOrUsername : `${emailOrUsername.toLowerCase()}@universal-erp.io`,
-      role,
-      companyId: role === 'superadmin' ? undefined : chosenCompanyId,
+      role: actualRole,
+      companyId: actualRole === 'superadmin' ? undefined : chosenCompanyId,
       status: 'active',
     };
     setUser(newUser);

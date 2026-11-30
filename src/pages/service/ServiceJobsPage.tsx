@@ -1,51 +1,917 @@
-import React, { useState } from 'react';
-import { Table, Button, Modal, Form, Input, Select, Tag, message, Descriptions, Space, Card, Row, Col, DatePicker, TimePicker, Collapse } from 'antd';
+﻿import React, { useState } from 'react';
 import {
-  Plus, CheckCircle, XCircle, Wrench, LifeBuoy, Calendar, HardHat, MapPin,
-  FileCheck, ShieldAlert, Cpu, FileText, ThumbsUp, TrendingUp, User, Clock,
-  RotateCcw, Save, Building, Layers, CalendarCheck, Eye, Edit, Trash2, ListFilter, Download, Star
+  Table,
+  Button,
+  Input,
+  Modal,
+  Form,
+  Select,
+  message,
+  Space,
+  Tag,
+  Dropdown,
+} from 'antd';
+import {
+  HardHat,
+  Search,
+  Filter,
+  Plus,
+  Eye,
+  CheckCircle,
+  Clock,
+  Briefcase,
+  Wrench,
+  ChevronLeft,
+  ChevronRight,
+  ChevronDown,
+  MapPin,
+  User,
+  Calendar,
 } from 'lucide-react';
-import { TbStarFilled } from 'react-icons/tb';
-import { PageHeader, StatusBadge, GenericCrudToolbar } from '../../components';
-import {
-  MOCK_SERVICE_TICKETS, MOCK_JOBS, MOCK_TECHNICIANS, MOCK_AMCS,
-  MOCK_WARRANTIES, MOCK_SPARES, MOCK_SERVICE_BILLING, MOCK_FEEDBACK
-} from '../../mock/salesServiceData';
-import type { ServiceTicket, Job, Technician, AMCContract, WarrantyClaim, SparePart, ServiceBilling, CustomerFeedback } from '../../types';
-import { getStoredServiceRequests } from '../../services/serviceWorkflowStorage';
+
+export interface FieldJobRecord {
+  id: string;
+  jobNumber: string;
+  ticketReference: string;
+  clientName: string;
+  siteLocation: string;
+  scheduledDate: string;
+  scheduledTime: string;
+  technicianName: string;
+  jobType: 'Repair' | 'Inspection' | 'Installation' | 'Maintenance';
+  status: 'Scheduled' | 'In Progress' | 'Completed' | 'Pending';
+  scopeNotes?: string;
+}
+
+const INITIAL_JOBS: FieldJobRecord[] = [
+  {
+    id: '1',
+    jobNumber: 'JOB-9921',
+    ticketReference: 'TCK-2026-701',
+    clientName: 'Apex Precision Tools Ltd',
+    siteLocation: 'Plot 4B, Ambattur Industrial Estate, Chennai',
+    scheduledDate: '2026-11-16',
+    scheduledTime: '14:00',
+    technicianName: 'Murugan Selvam',
+    jobType: 'Repair',
+    status: 'Scheduled',
+    scopeNotes: 'Replace drive belt assembly and calibrate CNC milling axis spindle.',
+  },
+  {
+    id: '2',
+    jobNumber: 'JOB-9922',
+    ticketReference: 'TCK-2026-702',
+    clientName: 'Standard Textiles Mill',
+    siteLocation: 'Avinashi Road, Coimbatore',
+    scheduledDate: '2026-11-16',
+    scheduledTime: '11:30',
+    technicianName: 'Rajesh Kannan',
+    jobType: 'Inspection',
+    status: 'In Progress',
+    scopeNotes: 'Vibration audit on main transformer cooling fans and acoustic test.',
+  },
+  {
+    id: '3',
+    jobNumber: 'JOB-9923',
+    ticketReference: 'TCK-2026-703',
+    clientName: 'Omni Infra Ventures',
+    siteLocation: 'Guindy Industrial Area, Chennai',
+    scheduledDate: '2026-11-14',
+    scheduledTime: '10:00',
+    technicianName: 'Deepak Varma',
+    jobType: 'Maintenance',
+    status: 'Completed',
+    scopeNotes: 'Quarterly pump servicing, strainer clean-up and motor test run.',
+  },
+];
 
 export const ServiceJobsPage: React.FC = () => {
-  const [data] = useState<Job[]>(MOCK_JOBS);
-  const [search, setSearch] = useState('');
-  const columns = [
-    { title: 'Job #', dataIndex: 'jobNumber', key: 'jobNumber', render: (t: string) => <span style={{ fontWeight: 600, color: '#4C1D95' }}>{t}</span> },
-    { title: 'Ticket Reference', dataIndex: 'ticketNumber', key: 'ticketNumber' },
-    { title: 'Client & Site Location', dataIndex: 'clientName', key: 'clientName', render: (c: string, r: Job) => <div><div style={{ fontWeight: 600 }}>{c}</div><div style={{ fontSize: 12, color: '#6B7280' }}>{r.siteLocation}</div></div> },
-    { title: 'Scheduled Timing', dataIndex: 'scheduledDate', key: 'scheduledDate' },
-    { title: 'Technician Dispatched', dataIndex: 'technicianName', key: 'technicianName' },
-    { title: 'Job Type', dataIndex: 'jobType', key: 'jobType', render: (jt: string) => <Tag color="blue">{jt}</Tag> },
-    { title: 'Status', dataIndex: 'status', key: 'status', render: (st: string) => <StatusBadge status={st} /> },
-  ];
+  const [jobList, setJobList] = useState<FieldJobRecord[]>(INITIAL_JOBS);
+  const [searchText, setSearchText] = useState('');
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [selectedJob, setSelectedJob] = useState<FieldJobRecord | null>(null);
+  const [isViewModalOpen, setIsViewModalOpen] = useState(false);
+  const [form] = Form.useForm();
+
+  const handleCreateNew = (values: any) => {
+    const nextSeq = String(9920 + jobList.length + 1);
+    const newRecord: FieldJobRecord = {
+      id: String(Date.now()),
+      jobNumber: `JOB-${nextSeq}`,
+      ticketReference: values.ticketReference || 'TCK-2026-704',
+      clientName: values.clientName,
+      siteLocation: values.siteLocation || 'Industrial Complex, Chennai',
+      scheduledDate: values.scheduledDate || '2026-11-18',
+      scheduledTime: values.scheduledTime || '10:00',
+      technicianName: values.technicianName || 'Murugan Selvam',
+      jobType: values.jobType || 'Repair',
+      status: values.status || 'Scheduled',
+      scopeNotes: values.scopeNotes || 'Field service dispatched per client order.',
+    };
+
+    setJobList([newRecord, ...jobList]);
+    message.success(`Work Order ${newRecord.jobNumber} dispatched successfully!`);
+    setIsModalOpen(false);
+    form.resetFields();
+  };
+
+  const filteredRecords = jobList.filter(
+    (item) =>
+      item.jobNumber.toLowerCase().includes(searchText.toLowerCase()) ||
+      item.ticketReference.toLowerCase().includes(searchText.toLowerCase()) ||
+      item.clientName.toLowerCase().includes(searchText.toLowerCase()) ||
+      item.siteLocation.toLowerCase().includes(searchText.toLowerCase()) ||
+      item.technicianName.toLowerCase().includes(searchText.toLowerCase()) ||
+      item.jobType.toLowerCase().includes(searchText.toLowerCase()) ||
+      item.status.toLowerCase().includes(searchText.toLowerCase())
+  );
+
+  const renderStatusBadge = (status: FieldJobRecord['status']) => {
+    switch (status) {
+      case 'Scheduled':
+        return (
+          <span
+            style={{
+              backgroundColor: '#ECFDF5',
+              color: '#059669',
+              fontWeight: 700,
+              fontSize: 11,
+              padding: '4px 10px',
+              borderRadius: 20,
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 5,
+              border: '1px solid #A7F3D0',
+            }}
+          >
+            <CheckCircle size={12} /> Scheduled
+          </span>
+        );
+      case 'In Progress':
+        return (
+          <span
+            style={{
+              backgroundColor: '#FFF7ED',
+              color: '#D97706',
+              fontWeight: 700,
+              fontSize: 11,
+              padding: '4px 10px',
+              borderRadius: 20,
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 5,
+              border: '1px solid #FED7AA',
+            }}
+          >
+            <Clock size={12} /> In Progress
+          </span>
+        );
+      case 'Completed':
+        return (
+          <span
+            style={{
+              backgroundColor: '#EFF6FF',
+              color: '#2563EB',
+              fontWeight: 700,
+              fontSize: 11,
+              padding: '4px 10px',
+              borderRadius: 20,
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 5,
+              border: '1px solid #BFDBFE',
+            }}
+          >
+            <CheckCircle size={12} /> Completed
+          </span>
+        );
+      case 'Pending':
+        return (
+          <span
+            style={{
+              backgroundColor: '#F5F3FF',
+              color: '#4C1D95',
+              fontWeight: 700,
+              fontSize: 11,
+              padding: '4px 10px',
+              borderRadius: 20,
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 5,
+              border: '1px solid #DDD6FE',
+            }}
+          >
+            <Clock size={12} /> Pending
+          </span>
+        );
+      default:
+        return null;
+    }
+  };
+
+  const renderJobTypeBadge = (jobType: FieldJobRecord['jobType']) => {
+    switch (jobType) {
+      case 'Repair':
+        return (
+          <span
+            style={{
+              backgroundColor: '#EFF6FF',
+              color: '#2563EB',
+              fontSize: 11,
+              fontWeight: 700,
+              padding: '3px 10px',
+              borderRadius: 14,
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 5,
+              border: '1px solid #DBEAFE',
+            }}
+          >
+            <Wrench size={11} /> Repair
+          </span>
+        );
+      case 'Inspection':
+        return (
+          <span
+            style={{
+              backgroundColor: '#FAF5FF',
+              color: '#4C1D95',
+              fontSize: 11,
+              fontWeight: 700,
+              padding: '3px 10px',
+              borderRadius: 14,
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 5,
+              border: '1px solid #F3E8FF',
+            }}
+          >
+            <Search size={11} /> Inspection
+          </span>
+        );
+      case 'Maintenance':
+        return (
+          <span
+            style={{
+              backgroundColor: '#F0FDF4',
+              color: '#16A34A',
+              fontSize: 11,
+              fontWeight: 700,
+              padding: '3px 10px',
+              borderRadius: 14,
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 5,
+              border: '1px solid #DCFCE7',
+            }}
+          >
+            <CheckCircle size={11} /> Maintenance
+          </span>
+        );
+      case 'Installation':
+        return (
+          <span
+            style={{
+              backgroundColor: '#FFFBEB',
+              color: '#D97706',
+              fontSize: 11,
+              fontWeight: 700,
+              padding: '3px 10px',
+              borderRadius: 14,
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 5,
+              border: '1px solid #FEF3C7',
+            }}
+          >
+            <Plus size={11} /> Installation
+          </span>
+        );
+      default:
+        return null;
+    }
+  };
+
   return (
-    <div>
-      <PageHeader title="Field Job Management & Work Orders" subtitle="Dispatch and verify on-site customer service work orders." />
-      <GenericCrudToolbar searchPlaceholder="Search jobs..." onSearch={setSearch} />
-      <Card bordered={false}  style={{
-          backgroundColor: '#FFFFFF',
-          borderRadius: 20,
-          boxShadow: '0 12px 36px rgba(15, 23, 42, 0.08), 0 4px 12px rgba(15, 23, 42, 0.04)',
-          border: '1px solid rgba(226, 232, 240, 0.8)',
+    <div style={{ padding: '0 0 28px', maxWidth: 1600, margin: '0 auto' }}>
+      {/* 1. Header Hero Card matching screenshot */}
+      <div
+        style={{
+          borderRadius: 22,
+          background: 'linear-gradient(135deg, #F5F1FD 0%, #EDE7FB 100%)',
+          border: '1px solid #E4DAF8',
+          padding: '20px 24px',
+          boxShadow: '0 4px 20px rgba(84, 33, 168, 0.05)',
+          marginBottom: 16,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          flexWrap: 'wrap',
+          gap: 16,
+          position: 'relative',
           overflow: 'hidden',
-          marginTop: 16,
         }}
-        styles={{ body: { padding: '16px 20px' } }}
       >
-      <Table bordered={false} rowClassName={(_, idx) => (idx % 2 === 0 ? "bg-white" : "bg-[#FAFAFA]")} dataSource={data.filter(d => d.clientName.toLowerCase().includes(search.toLowerCase()))} columns={columns} rowKey="id" />
-      </Card>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+          <div
+            style={{
+              width: 48,
+              height: 48,
+              borderRadius: 14,
+              background: 'linear-gradient(135deg, #7544D6 0%, #5421A8 100%)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              boxShadow: '0 4px 12px rgba(84, 33, 168, 0.3)',
+              flexShrink: 0,
+            }}
+          >
+            <HardHat size={22} color="#FFFFFF" />
+          </div>
+          <div>
+            <h1
+              style={{
+                fontSize: 22,
+                fontWeight: 900,
+                color: '#1E1B4B',
+                margin: 0,
+                letterSpacing: '-0.3px',
+                lineHeight: 1.2,
+              }}
+            >
+              Field Job Management & Work Orders
+            </h1>
+            <p
+              style={{
+                fontSize: 12,
+                color: '#6B7280',
+                margin: '4px 0 0',
+                lineHeight: 1.3,
+              }}
+            >
+              Dispatch and verify on-site customer service work orders.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {/* 2. Search & Controls Bar */}
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          flexWrap: 'wrap',
+          gap: 12,
+          marginBottom: 16,
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flex: 1, minWidth: 280 }}>
+          <div
+            style={{
+              position: 'relative',
+              width: '100%',
+              maxWidth: 320,
+            }}
+          >
+            <Search
+              size={15}
+              color="#9CA3AF"
+              style={{ position: 'absolute', left: 14, top: '50%', transform: 'translateY(-50%)', zIndex: 1 }}
+            />
+            <Input
+              placeholder="Search jobs..."
+              value={searchText}
+              onChange={(e) => setSearchText(e.target.value)}
+              style={{
+                borderRadius: 22,
+                paddingLeft: 38,
+                backgroundColor: '#FFFFFF',
+                borderColor: '#ECE8F6',
+                height: 40,
+                fontSize: 13,
+                boxShadow: '0 2px 8px rgba(0,0,0,0.02)',
+              }}
+            />
+          </div>
+
+          <Button
+            icon={<Filter size={14} color="#4C1D95" />}
+            style={{
+              borderRadius: 22,
+              fontWeight: 600,
+              fontSize: 13,
+              borderColor: '#ECE8F6',
+              color: '#4C1D95',
+              height: 40,
+              padding: '0 18px',
+              backgroundColor: '#FFFFFF',
+              boxShadow: '0 2px 8px rgba(0,0,0,0.02)',
+            }}
+          >
+            Advanced Filters
+          </Button>
+        </div>
+
+        <Button
+          type="primary"
+          icon={<Plus size={15} />}
+          onClick={() => setIsModalOpen(true)}
+          style={{
+            background: 'linear-gradient(135deg, #7544D6 0%, #5421A8 100%)',
+            borderColor: '#5421A8',
+            borderRadius: 22,
+            fontWeight: 800,
+            height: 40,
+            padding: '0 20px',
+            boxShadow: '0 4px 14px rgba(84, 33, 168, 0.3)',
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 6,
+            fontSize: 13,
+          }}
+        >
+          Create Work Order
+        </Button>
+      </div>
+
+      {/* 3. High-Contrast Purple Header Table */}
+      <div
+        style={{
+          borderRadius: 20,
+          backgroundColor: '#FFFFFF',
+          border: '1px solid #ECE8F6',
+          boxShadow: '0 4px 20px rgba(84, 33, 168, 0.05)',
+          overflow: 'hidden',
+        }}
+      >
+        <div style={{ overflowX: 'auto', width: '100%' }}>
+          <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
+            <thead>
+              <tr style={{ background: 'linear-gradient(135deg, #4C1D95 0%, #3B0764 100%)', color: '#FFFFFF' }}>
+                <th style={{ padding: '14px 16px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                  Job #
+                </th>
+                <th style={{ padding: '14px 16px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                  Ticket Reference
+                </th>
+                <th style={{ padding: '14px 16px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                  Client & Site Location
+                </th>
+                <th style={{ padding: '14px 16px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                  Scheduled Timing
+                </th>
+                <th style={{ padding: '14px 16px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                  Technician Dispatched
+                </th>
+                <th style={{ padding: '14px 16px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                  Job Type
+                </th>
+                <th style={{ padding: '14px 16px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                  Status
+                </th>
+                <th style={{ padding: '14px 16px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px', textAlign: 'center' }}>
+                  Actions
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {filteredRecords.length === 0 ? (
+                <tr>
+                  <td colSpan={8} style={{ textAlign: 'center', padding: '36px 0', color: '#6B7280' }}>
+                    No matching work orders found.
+                  </td>
+                </tr>
+              ) : (
+                filteredRecords.map((item, index) => (
+                  <tr
+                    key={item.id}
+                    style={{
+                      borderBottom: '1px solid #F3F4F6',
+                      backgroundColor: index % 2 === 0 ? '#FFFFFF' : '#FAF9FE',
+                      transition: 'background-color 0.2s',
+                    }}
+                  >
+                    {/* Job # */}
+                    <td style={{ padding: '14px 16px' }}>
+                      <span
+                        style={{
+                          backgroundColor: '#F3E8FF',
+                          color: '#4C1D95',
+                          fontWeight: 800,
+                          fontSize: 11.5,
+                          padding: '4px 12px',
+                          borderRadius: 14,
+                          display: 'inline-block',
+                          letterSpacing: '0.2px',
+                        }}
+                      >
+                        {item.jobNumber}
+                      </span>
+                    </td>
+
+                    {/* Ticket Reference */}
+                    <td style={{ padding: '14px 16px' }}>
+                      <span style={{ fontSize: 12.5, color: '#374151', fontWeight: 600 }}>
+                        {item.ticketReference}
+                      </span>
+                    </td>
+
+                    {/* Client & Site Location */}
+                    <td style={{ padding: '14px 16px' }}>
+                      <div style={{ fontWeight: 800, color: '#1E1B4B', fontSize: 13 }}>
+                        {item.clientName}
+                      </div>
+                      <div style={{ color: '#6B7280', fontSize: 11, marginTop: 2 }}>
+                        {item.siteLocation}
+                      </div>
+                    </td>
+
+                    {/* Scheduled Timing */}
+                    <td style={{ padding: '14px 16px' }}>
+                      <div style={{ fontSize: 12.5, color: '#374151', fontWeight: 600 }}>
+                        {item.scheduledDate}
+                      </div>
+                      <div style={{ color: '#6B7280', fontSize: 11, marginTop: 2 }}>
+                        {item.scheduledTime}
+                      </div>
+                    </td>
+
+                    {/* Technician Dispatched */}
+                    <td style={{ padding: '14px 16px' }}>
+                      <span
+                        style={{
+                          fontSize: 12.5,
+                          color: '#374151',
+                          fontWeight: 600,
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: 6,
+                        }}
+                      >
+                        <User size={13} color="#4C1D95" />
+                        {item.technicianName}
+                      </span>
+                    </td>
+
+                    {/* Job Type */}
+                    <td style={{ padding: '14px 16px' }}>
+                      {renderJobTypeBadge(item.jobType)}
+                    </td>
+
+                    {/* Status */}
+                    <td style={{ padding: '14px 16px' }}>
+                      {renderStatusBadge(item.status)}
+                    </td>
+
+                    {/* Actions */}
+                    <td style={{ padding: '14px 16px', textAlign: 'center' }}>
+                      <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                        <Button
+                          size="small"
+                          onClick={() => {
+                            setSelectedJob(item);
+                            setIsViewModalOpen(true);
+                          }}
+                          style={{
+                            borderRadius: 16,
+                            borderColor: '#DDD6FE',
+                            color: '#4C1D95',
+                            fontSize: 11,
+                            fontWeight: 700,
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: 4,
+                            padding: '0 10px',
+                            height: 28,
+                            backgroundColor: '#FAF5FF',
+                          }}
+                        >
+                          <Eye size={12} /> View <ChevronDown size={11} />
+                        </Button>
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+
+        {/* Footer Pagination Bar */}
+        <div
+          style={{
+            padding: '12px 18px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'flex-end',
+            gap: 12,
+            borderTop: '1px solid #ECE8F6',
+            backgroundColor: '#FAF9FE',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+            <button
+              disabled
+              style={{
+                width: 28,
+                height: 28,
+                borderRadius: 14,
+                border: '1px solid #E5E7EB',
+                backgroundColor: '#FFFFFF',
+                color: '#9CA3AF',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                cursor: 'not-allowed',
+              }}
+            >
+              <ChevronLeft size={14} />
+            </button>
+            <span
+              style={{
+                width: 28,
+                height: 28,
+                borderRadius: 14,
+                backgroundColor: '#5421A8',
+                color: '#FFFFFF',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                fontSize: 12,
+                fontWeight: 800,
+              }}
+            >
+              1
+            </span>
+            <button
+              disabled
+              style={{
+                width: 28,
+                height: 28,
+                borderRadius: 14,
+                border: '1px solid #E5E7EB',
+                backgroundColor: '#FFFFFF',
+                color: '#9CA3AF',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                cursor: 'not-allowed',
+              }}
+            >
+              <ChevronRight size={14} />
+            </button>
+          </div>
+
+          <span
+            style={{
+              fontSize: 11.5,
+              fontWeight: 700,
+              color: '#374151',
+              backgroundColor: '#FFFFFF',
+              border: '1px solid #E5E7EB',
+              borderRadius: 14,
+              padding: '3px 8px',
+            }}
+          >
+            8 / page ▾
+          </span>
+        </div>
+      </div>
+
+      {/* Create Work Order Modal */}
+      <Modal
+        title={
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <div
+              style={{
+                width: 28,
+                height: 28,
+                borderRadius: 8,
+                backgroundColor: '#F3E8FF',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <HardHat size={16} color="#4C1D95" />
+            </div>
+            <span style={{ fontWeight: 800, fontSize: 16, color: '#1E1B4B' }}>
+              Dispatch On-Site Work Order
+            </span>
+          </div>
+        }
+        open={isModalOpen}
+        onCancel={() => {
+          setIsModalOpen(false);
+          form.resetFields();
+        }}
+        footer={null}
+        width={560}
+      >
+        <Form
+          form={form}
+          layout="vertical"
+          onFinish={handleCreateNew}
+          initialValues={{
+            jobType: 'Repair',
+            status: 'Scheduled',
+            technicianName: 'Murugan Selvam',
+          }}
+          style={{ marginTop: 16 }}
+        >
+          <Form.Item
+            name="clientName"
+            label={<span style={{ fontWeight: 700, fontSize: 12 }}>Customer / Client Name</span>}
+            rules={[{ required: true, message: 'Please enter client name' }]}
+          >
+            <Input placeholder="e.g. Apex Precision Tools Ltd" style={{ borderRadius: 10, height: 38 }} />
+          </Form.Item>
+
+          <Form.Item
+            name="siteLocation"
+            label={<span style={{ fontWeight: 700, fontSize: 12 }}>Site Location / Address</span>}
+            rules={[{ required: true, message: 'Please enter site location' }]}
+          >
+            <Input placeholder="e.g. Plot 4B, Ambattur Industrial Estate, Chennai" style={{ borderRadius: 10, height: 38 }} />
+          </Form.Item>
+
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+            <Form.Item
+              name="ticketReference"
+              label={<span style={{ fontWeight: 700, fontSize: 12 }}>Ticket Reference</span>}
+            >
+              <Input placeholder="e.g. TCK-2026-701" style={{ borderRadius: 10, height: 38 }} />
+            </Form.Item>
+
+            <Form.Item
+              name="jobType"
+              label={<span style={{ fontWeight: 700, fontSize: 12 }}>Job Type</span>}
+            >
+              <Select
+                style={{ height: 38 }}
+                options={[
+                  { label: 'Repair', value: 'Repair' },
+                  { label: 'Inspection', value: 'Inspection' },
+                  { label: 'Maintenance', value: 'Maintenance' },
+                  { label: 'Installation', value: 'Installation' },
+                ]}
+              />
+            </Form.Item>
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+            <Form.Item
+              name="technicianName"
+              label={<span style={{ fontWeight: 700, fontSize: 12 }}>Technician Dispatched</span>}
+            >
+              <Select
+                style={{ height: 38 }}
+                options={[
+                  { label: 'Murugan Selvam', value: 'Murugan Selvam' },
+                  { label: 'Rajesh Kannan', value: 'Rajesh Kannan' },
+                  { label: 'Deepak Varma', value: 'Deepak Varma' },
+                ]}
+              />
+            </Form.Item>
+
+            <Form.Item
+              name="status"
+              label={<span style={{ fontWeight: 700, fontSize: 12 }}>Status</span>}
+            >
+              <Select
+                style={{ height: 38 }}
+                options={[
+                  { label: 'Scheduled', value: 'Scheduled' },
+                  { label: 'In Progress', value: 'In Progress' },
+                  { label: 'Completed', value: 'Completed' },
+                  { label: 'Pending', value: 'Pending' },
+                ]}
+              />
+            </Form.Item>
+          </div>
+
+          <Form.Item
+            name="scopeNotes"
+            label={<span style={{ fontWeight: 700, fontSize: 12 }}>Scope of Work / Instructions</span>}
+          >
+            <Input.TextArea
+              rows={3}
+              placeholder="Instructions for technician on-site..."
+              style={{ borderRadius: 10 }}
+            />
+          </Form.Item>
+
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 20 }}>
+            <Button
+              onClick={() => {
+                setIsModalOpen(false);
+                form.resetFields();
+              }}
+              style={{ borderRadius: 18 }}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="primary"
+              htmlType="submit"
+              style={{
+                borderRadius: 18,
+                background: 'linear-gradient(135deg, #7544D6 0%, #5421A8 100%)',
+                borderColor: '#5421A8',
+                fontWeight: 700,
+              }}
+            >
+              Dispatch Work Order
+            </Button>
+          </div>
+        </Form>
+      </Modal>
+
+      {/* View Details Modal */}
+      <Modal
+        title={
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <span
+              style={{
+                backgroundColor: '#F3E8FF',
+                color: '#4C1D95',
+                fontWeight: 800,
+                fontSize: 12,
+                padding: '4px 10px',
+                borderRadius: 14,
+              }}
+            >
+              {selectedJob?.jobNumber}
+            </span>
+            <span style={{ fontWeight: 800, fontSize: 16, color: '#1E1B4B' }}>
+              Work Order Details
+            </span>
+          </div>
+        }
+        open={isViewModalOpen}
+        onCancel={() => setIsViewModalOpen(false)}
+        footer={[
+          <Button key="close" onClick={() => setIsViewModalOpen(false)} style={{ borderRadius: 18 }}>
+            Close
+          </Button>,
+        ]}
+        width={520}
+      >
+        {selectedJob && (
+          <div style={{ marginTop: 14, display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #F3F4F6', paddingBottom: 8 }}>
+              <span style={{ color: '#6B7280', fontSize: 12, fontWeight: 600 }}>Client:</span>
+              <span style={{ fontWeight: 800, color: '#1E1B4B', fontSize: 13 }}>{selectedJob.clientName}</span>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #F3F4F6', paddingBottom: 8 }}>
+              <span style={{ color: '#6B7280', fontSize: 12, fontWeight: 600 }}>Site Location:</span>
+              <span style={{ fontWeight: 700, color: '#374151', fontSize: 12 }}>{selectedJob.siteLocation}</span>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #F3F4F6', paddingBottom: 8 }}>
+              <span style={{ color: '#6B7280', fontSize: 12, fontWeight: 600 }}>Ticket Reference:</span>
+              <span style={{ fontWeight: 700, color: '#4C1D95', fontSize: 12 }}>{selectedJob.ticketReference}</span>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #F3F4F6', paddingBottom: 8 }}>
+              <span style={{ color: '#6B7280', fontSize: 12, fontWeight: 600 }}>Scheduled Timing:</span>
+              <span style={{ fontWeight: 600, color: '#374151', fontSize: 12 }}>{selectedJob.scheduledDate} {selectedJob.scheduledTime}</span>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #F3F4F6', paddingBottom: 8 }}>
+              <span style={{ color: '#6B7280', fontSize: 12, fontWeight: 600 }}>Technician:</span>
+              <span style={{ fontWeight: 700, color: '#1E1B4B', fontSize: 12.5 }}>{selectedJob.technicianName}</span>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #F3F4F6', paddingBottom: 8 }}>
+              <span style={{ color: '#6B7280', fontSize: 12, fontWeight: 600 }}>Job Type:</span>
+              <span>{renderJobTypeBadge(selectedJob.jobType)}</span>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #F3F4F6', paddingBottom: 8 }}>
+              <span style={{ color: '#6B7280', fontSize: 12, fontWeight: 600 }}>Status:</span>
+              <span>{renderStatusBadge(selectedJob.status)}</span>
+            </div>
+            <div>
+              <span style={{ color: '#6B7280', fontSize: 12, fontWeight: 600, display: 'block', marginBottom: 4 }}>
+                Scope Notes / Instructions:
+              </span>
+              <div
+                style={{
+                  backgroundColor: '#F9FAFB',
+                  border: '1px solid #E5E7EB',
+                  borderRadius: 10,
+                  padding: '10px 14px',
+                  color: '#374151',
+                  fontSize: 12.5,
+                  lineHeight: 1.4,
+                }}
+              >
+                {selectedJob.scopeNotes}
+              </div>
+            </div>
+          </div>
+        )}
+      </Modal>
     </div>
   );
 };
 
-// 3. Scheduling & Calendar
-
 export default ServiceJobsPage;
+

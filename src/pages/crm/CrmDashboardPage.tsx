@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import {
   Card,
   Input,
@@ -96,7 +96,7 @@ export const CrmDashboardPage: React.FC = () => {
       valueColor: '#111827',
       growthColor: '#10B981',
       icon: <BarChart3 size={18} color="#FFFFFF" />,
-      iconBg: '#8B5CF6',
+      iconBg: '#5B21B6',
       boxShadow: '0 4px 14px rgba(139, 92, 246, 0.08)',
     },
   ];
@@ -104,7 +104,7 @@ export const CrmDashboardPage: React.FC = () => {
   // Pipeline stages
   const pipelineStages = [
     { count: '1', label: 'New Lead', bg: '#0284C7' },
-    { count: '1', label: 'Contacted', bg: '#7C3AED' },
+    { count: '1', label: 'Contacted', bg: '#4C1D95' },
     { count: '1', label: 'Qualified', bg: '#10B981' },
     { count: '1', label: 'Proposal', bg: '#F97316' },
     { count: '1', label: 'Negotiation', bg: '#4338CA' },
@@ -114,7 +114,7 @@ export const CrmDashboardPage: React.FC = () => {
   // Lead Sources legend
   const leadSources = [
     { name: 'Website', leads: '28 Leads', pct: '32.5%', color: '#3B82F6' },
-    { name: 'Referral', leads: '42 Leads', pct: '45.2%', color: '#8B5CF6' },
+    { name: 'Referral', leads: '42 Leads', pct: '45.2%', color: '#5B21B6' },
     { name: 'Social Media', leads: '19 Leads', pct: '21%', color: '#F97316' },
     { name: 'Advertisement', leads: '15 Leads', pct: '18.5%', color: '#10B981' },
     { name: 'Direct Contact', leads: '34 Leads', pct: '38%', color: '#4338CA' },
@@ -772,7 +772,7 @@ export const CrmDashboardPage: React.FC = () => {
                   cy="80"
                   r="56"
                   fill="transparent"
-                  stroke="#8B5CF6"
+                  stroke="#5B21B6"
                   strokeWidth="24"
                   strokeDasharray="140 351"
                   strokeDashoffset="-90"
@@ -1313,3 +1313,4 @@ export const CrmDashboardPage: React.FC = () => {
     </div>
   );
 };
+

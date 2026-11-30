@@ -1,743 +1,887 @@
-import React, { useState } from 'react';
-import { Table, Button, Modal, Form, Input, Select, DatePicker, message, Descriptions, Card } from 'antd';
+﻿import React, { useState } from 'react';
 import {
+  Table,
+  Button,
+  Input,
+  Modal,
+  Form,
+  Select,
+  message,
+  Space,
+  Tag,
+  Dropdown,
+} from 'antd';
+import {
+  FileSpreadsheet,
+  FileText,
+  ClipboardCheck,
+  Search,
+  Filter,
+  Download,
   Plus,
   Eye,
-  Edit,
-  Trash2,
+  CheckCircle,
+  Clock,
+  Settings,
+  ShieldCheck,
   Calendar,
   User,
   Wrench,
-  Cog,
-  Zap,
-  Shield,
-  AlertCircle,
-  ListFilter,
-  Download,
   ChevronLeft,
   ChevronRight,
+  ChevronDown,
 } from 'lucide-react';
-import { PageHeader } from '../../components';
 
 export interface ServiceOrderItem {
   key: string;
-  orderNo: string;
+  orderId: string;
   customerName: string;
   serviceType: string;
+  status: 'Active / Approved' | 'Pending Review' | 'In Progress' | 'Completed';
+  orderDate: string;
   assignedEmployee: string;
-  scheduledDate: string;
-  priority: 'High' | 'Medium' | 'Low';
-  status: 'In Progress' | 'Assigned' | 'Scheduled' | 'Completed';
+  details?: string;
 }
 
 const INITIAL_SERVICE_ORDERS: ServiceOrderItem[] = [
   {
     key: '1',
-    orderNo: 'SO-1001',
-    customerName: 'Apex Tools',
+    orderId: 'SO-001',
+    customerName: 'Apex Precision Tools',
     serviceType: 'Machine Repair',
-    assignedEmployee: 'Murugan',
-    scheduledDate: '20-11-2026',
-    priority: 'High',
-    status: 'In Progress',
+    status: 'Active / Approved',
+    orderDate: '21-11-2026',
+    assignedEmployee: 'Murugan K',
+    details: 'Hydraulic leak inspection and high precision spindle repair.',
   },
   {
     key: '2',
-    orderNo: 'SO-1002',
+    orderId: 'SO-002',
     customerName: 'ABC Industries',
-    serviceType: 'IT Maintenance',
-    assignedEmployee: 'Dinesh',
-    scheduledDate: '20-11-2026',
-    priority: 'Medium',
-    status: 'Assigned',
+    serviceType: 'AC Maintenance',
+    status: 'Pending Review',
+    orderDate: '21-11-2026',
+    assignedEmployee: 'Compliance HQ',
+    details: 'HVAC cooling tower chemical descaling and airflow compliance test.',
   },
   {
     key: '3',
-    orderNo: 'SO-1003',
+    orderId: 'SO-003',
     customerName: 'Sri Traders',
-    serviceType: 'Electrical Repair',
-    assignedEmployee: 'Suresh',
-    scheduledDate: '21-11-2026',
-    priority: 'High',
-    status: 'Scheduled',
+    serviceType: 'Installation',
+    status: 'In Progress',
+    orderDate: '20-11-2026',
+    assignedEmployee: 'Suresh R',
+    details: 'Three-phase stabilizer and inverter installation work.',
   },
   {
     key: '4',
-    orderNo: 'SO-1004',
+    orderId: 'SO-004',
     customerName: 'Global Tech',
-    serviceType: 'AC Maintenance',
-    assignedEmployee: 'Kumar',
-    scheduledDate: '19-11-2026',
-    priority: 'Low',
+    serviceType: 'Electrical Repair',
     status: 'Completed',
+    orderDate: '19-11-2026',
+    assignedEmployee: 'Finance Lead',
+    details: 'Main circuit breaker replacement and load balancing signed off.',
   },
 ];
 
 export const ServiceOrdersPage: React.FC = () => {
-  const [data, setData] = useState<ServiceOrderItem[]>(INITIAL_SERVICE_ORDERS);
-  const [search, setSearch] = useState('');
+  const [orderList, setOrderList] = useState<ServiceOrderItem[]>(INITIAL_SERVICE_ORDERS);
+  const [searchText, setSearchText] = useState('');
+  const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedOrder, setSelectedOrder] = useState<ServiceOrderItem | null>(null);
-  const [viewModalOpen, setViewModalOpen] = useState(false);
-  const [editModalOpen, setEditModalOpen] = useState(false);
-  const [createModalOpen, setCreateModalOpen] = useState(false);
+  const [isViewModalOpen, setIsViewModalOpen] = useState(false);
   const [form] = Form.useForm();
-  const [editForm] = Form.useForm();
 
-  const filtered = data.filter(
-    (item) =>
-      item.orderNo.toLowerCase().includes(search.toLowerCase()) ||
-      item.customerName.toLowerCase().includes(search.toLowerCase()) ||
-      item.serviceType.toLowerCase().includes(search.toLowerCase()) ||
-      item.assignedEmployee.toLowerCase().includes(search.toLowerCase())
-  );
-
-  const handleDelete = (key: string) => {
-    setData((prev) => prev.filter((item) => item.key !== key));
-    message.success('Service order removed successfully');
+  const handleExportExcel = () => {
+    message.success('Exporting Service Orders to Excel...');
   };
 
-  const columns = [
-    {
-      title: 'Order No',
-      dataIndex: 'orderNo',
-      key: 'orderNo',
-      render: (val: string) => (
-        <span style={{ fontWeight: 700, color: '#4C1D95' }}>{val}</span>
-      ),
-    },
-    {
-      title: 'Customer Name',
-      dataIndex: 'customerName',
-      key: 'customerName',
-      render: (name: string) => (
-        <span style={{ fontWeight: 700, color: '#0F172A', fontSize: 13.5 }}>{name}</span>
-      ),
-    },
-    {
-      title: 'Service Type',
-      dataIndex: 'serviceType',
-      key: 'serviceType',
-      render: (t: string) => {
-        let icon = <Wrench size={13} color="#2563EB" />;
-        if (t === 'Machine Repair') icon = <Cog size={13} color="#2563EB" />;
-        else if (t === 'Electrical Repair') icon = <Zap size={13} color="#2563EB" />;
-        else if (t === 'AC Maintenance') icon = <Shield size={13} color="#2563EB" />;
+  const handleExportPDF = () => {
+    message.success('Exporting Service Orders to PDF...');
+  };
 
-        return (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <div
-              style={{
-                width: 26,
-                height: 26,
-                borderRadius: '50%',
-                backgroundColor: '#EFF6FF',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                flexShrink: 0,
-              }}
-            >
-              {icon}
-            </div>
-            <span style={{ color: '#1E293B', fontWeight: 600, fontSize: 12.5, whiteSpace: 'nowrap' }}>
-              {t}
-            </span>
-          </div>
-        );
-      },
-    },
-    {
-      title: 'Assigned Employee',
-      dataIndex: 'assignedEmployee',
-      key: 'assignedEmployee',
-      render: (emp: string) => (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: '#1E293B', fontWeight: 500, fontSize: 13 }}>
-          <User size={14} color="#2563EB" />
-          <span>{emp}</span>
-        </div>
-      ),
-    },
-    {
-      title: 'Scheduled Date',
-      dataIndex: 'scheduledDate',
-      key: 'scheduledDate',
-      render: (d: string) => (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: '#334155', fontSize: 12.5, fontWeight: 500 }}>
-          <Calendar size={14} color="#6D28D9" />
-          <span>{d}</span>
-        </div>
-      ),
-    },
-    {
-      title: 'Priority',
-      dataIndex: 'priority',
-      key: 'priority',
-      align: 'center' as const,
-      render: (p: string) => {
-        if (p === 'High') {
-          return (
-            <span
-              style={{
-                backgroundColor: '#FEE2E2',
-                color: '#DC2626',
-                fontWeight: 700,
-                fontSize: 11.5,
-                padding: '4px 12px',
-                borderRadius: 20,
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 5,
-              }}
-            >
-              <AlertCircle size={12} color="#DC2626" />
-              High
-            </span>
-          );
-        }
-        if (p === 'Medium') {
-          return (
-            <span
-              style={{
-                backgroundColor: '#FEF3C7',
-                color: '#D97706',
-                fontWeight: 700,
-                fontSize: 11.5,
-                padding: '4px 12px',
-                borderRadius: 20,
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 5,
-              }}
-            >
-              <span style={{ fontSize: 11, fontWeight: 900 }}>📶</span>
-              Medium
-            </span>
-          );
-        }
+  const handleCreateNew = (values: any) => {
+    const nextSeq = String(orderList.length + 1).padStart(3, '0');
+    const newRecord: ServiceOrderItem = {
+      key: String(Date.now()),
+      orderId: `SO-${nextSeq}`,
+      customerName: values.customerName,
+      serviceType: values.serviceType || 'Machine Repair',
+      status: values.status || 'Active / Approved',
+      orderDate: new Date().toLocaleDateString('en-GB', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+      }).replace(/\//g, '-'),
+      assignedEmployee: values.assignedEmployee || 'Murugan K',
+      details: values.details || 'Standard service work execution order.',
+    };
+
+    setOrderList([newRecord, ...orderList]);
+    message.success(`Service Order ${newRecord.orderId} created successfully!`);
+    setIsModalOpen(false);
+    form.resetFields();
+  };
+
+  const filteredRecords = orderList.filter(
+    (item) =>
+      item.orderId.toLowerCase().includes(searchText.toLowerCase()) ||
+      item.customerName.toLowerCase().includes(searchText.toLowerCase()) ||
+      item.serviceType.toLowerCase().includes(searchText.toLowerCase()) ||
+      item.assignedEmployee.toLowerCase().includes(searchText.toLowerCase()) ||
+      item.status.toLowerCase().includes(searchText.toLowerCase())
+  );
+
+  const renderStatusBadge = (status: ServiceOrderItem['status']) => {
+    switch (status) {
+      case 'Active / Approved':
         return (
           <span
             style={{
-              backgroundColor: '#DCFCE7',
-              color: '#16A34A',
+              backgroundColor: '#ECFDF5',
+              color: '#059669',
               fontWeight: 700,
-              fontSize: 11.5,
-              padding: '4px 12px',
+              fontSize: 11,
+              padding: '4px 10px',
               borderRadius: 20,
               display: 'inline-flex',
               alignItems: 'center',
               gap: 5,
+              border: '1px solid #A7F3D0',
             }}
           >
-            <span style={{ fontSize: 12 }}>↓</span>
-            Low
+            <CheckCircle size={12} /> Active / Approved
           </span>
         );
-      },
-    },
-    {
-      title: 'Status',
-      dataIndex: 'status',
-      key: 'status',
-      align: 'center' as const,
-      render: (st: string) => {
-        let bg = '#F3E8FF';
-        let text = '#6D28D9';
-        let dot = '#6D28D9';
-        if (st === 'In Progress') {
-          bg = '#DBEAFE';
-          text = '#1D4ED8';
-          dot = '#2563EB';
-        } else if (st === 'Completed') {
-          bg = '#DCFCE7';
-          text = '#15803D';
-          dot = '#16A34A';
-        } else if (st === 'Assigned') {
-          bg = '#FEF3C7';
-          text = '#B45309';
-          dot = '#D97706';
-        }
+      case 'Pending Review':
         return (
           <span
             style={{
-              backgroundColor: bg,
-              color: text,
+              backgroundColor: '#FFF7ED',
+              color: '#D97706',
               fontWeight: 700,
-              fontSize: 12,
-              padding: '4px 14px',
-              whiteSpace: 'nowrap',
+              fontSize: 11,
+              padding: '4px 10px',
               borderRadius: 20,
               display: 'inline-flex',
               alignItems: 'center',
-              gap: 6,
+              gap: 5,
+              border: '1px solid #FED7AA',
             }}
           >
-            <span style={{ fontSize: 9, color: dot }}>●</span> {st}
+            <Clock size={12} /> Pending Review
           </span>
         );
-      },
-    },
-    {
-      title: 'Actions',
-      key: 'actions',
-      align: 'center' as const,
-      render: (_: any, record: ServiceOrderItem) => (
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
-          <button
-            onClick={() => {
-              setSelectedOrder(record);
-              setViewModalOpen(true);
-            }}
-            title="View Details"
+      case 'In Progress':
+        return (
+          <span
             style={{
-              width: 28,
-              height: 28,
-              borderRadius: '50%',
               backgroundColor: '#EFF6FF',
-              border: 'none',
               color: '#2563EB',
-              display: 'flex',
+              fontWeight: 700,
+              fontSize: 11,
+              padding: '4px 10px',
+              borderRadius: 20,
+              display: 'inline-flex',
               alignItems: 'center',
-              justifyContent: 'center',
-              cursor: 'pointer',
-              padding: 0,
+              gap: 5,
+              border: '1px solid #BFDBFE',
             }}
           >
-            <Eye size={14} />
-          </button>
-          <button
-            onClick={() => {
-              setSelectedOrder(record);
-              editForm.setFieldsValue({
-                customerName: record.customerName,
-                serviceType: record.serviceType,
-                assignedEmployee: record.assignedEmployee,
-                priority: record.priority,
-                status: record.status,
-              });
-              setEditModalOpen(true);
-            }}
-            title="Edit Order"
+            <Settings size={12} /> In Progress
+          </span>
+        );
+      case 'Completed':
+        return (
+          <span
             style={{
-              width: 28,
-              height: 28,
-              borderRadius: 6,
-              backgroundColor: '#EFF6FF',
-              border: 'none',
-              color: '#2563EB',
-              display: 'flex',
+              backgroundColor: '#F5F3FF',
+              color: '#4C1D95',
+              fontWeight: 700,
+              fontSize: 11,
+              padding: '4px 10px',
+              borderRadius: 20,
+              display: 'inline-flex',
               alignItems: 'center',
-              justifyContent: 'center',
-              cursor: 'pointer',
-              padding: 0,
+              gap: 5,
+              border: '1px solid #DDD6FE',
             }}
           >
-            <Edit size={13} />
-          </button>
-          <button
-            onClick={() => handleDelete(record.key)}
-            title="Delete Order"
-            style={{
-              width: 28,
-              height: 28,
-              borderRadius: 6,
-              backgroundColor: '#FEE2E2',
-              border: 'none',
-              color: '#EF4444',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              cursor: 'pointer',
-              padding: 0,
-            }}
-          >
-            <Trash2 size={13} />
-          </button>
-        </div>
-      ),
-    },
-  ];
-
-  const handleCreateSubmit = (values: any) => {
-    const newRecord: ServiceOrderItem = {
-      key: String(Date.now()),
-      orderNo: `SO-100${data.length + 1}`,
-      customerName: values.customerName,
-      serviceType: values.serviceType,
-      assignedEmployee: values.assignedEmployee,
-      scheduledDate: values.scheduledDate ? values.scheduledDate.format('DD-MM-YYYY') : '20-11-2026',
-      priority: values.priority || 'Medium',
-      status: values.status || 'Scheduled',
-    };
-    setData([...data, newRecord]);
-    message.success('New service order created successfully!');
-    setCreateModalOpen(false);
-    form.resetFields();
-  };
-
-  const handleEditSubmit = (values: any) => {
-    if (!selectedOrder) return;
-    setData((prev) =>
-      prev.map((item) =>
-        item.key === selectedOrder.key
-          ? {
-              ...item,
-              customerName: values.customerName,
-              serviceType: values.serviceType,
-              assignedEmployee: values.assignedEmployee,
-              priority: values.priority,
-              status: values.status,
-            }
-          : item
-      )
-    );
-    message.success('Service order updated successfully!');
-    setEditModalOpen(false);
+            <CheckCircle size={12} /> Completed
+          </span>
+        );
+      default:
+        return null;
+    }
   };
 
   return (
-    <div>
-      <PageHeader
-        title="Service Orders"
-        subtitle="Manage and track scheduled customer service orders, field assignments, and work progress."
-        actions={
-          <Button
-            type="primary"
-            icon={<Plus size={15} />}
-            style={{
-              backgroundColor: '#4C1D95',
-              borderColor: '#4C1D95',
-              borderRadius: 10,
-              fontWeight: 600,
-            }}
-            onClick={() => setCreateModalOpen(true)}
-          >
-            Create Service Order
-          </Button>
-        }
-      />
-
-      {/* Scheduled Services Container with Image Card Style */}
-      <Card
-        bordered={false}
-        className="service-portal-card"
+    <div style={{ padding: '0 0 28px', maxWidth: 1600, margin: '0 auto' }}>
+      {/* 1. Header Hero Card matching screenshot */}
+      <div
         style={{
-          borderRadius: 24,
-          backgroundColor: '#FFFFFF',
-          boxShadow: '0 10px 30px rgba(15, 23, 42, 0.08), 0 2px 8px rgba(15, 23, 42, 0.04)',
-          border: '1px solid rgba(226, 232, 240, 0.9)',
+          borderRadius: 22,
+          background: 'linear-gradient(135deg, #F5F1FD 0%, #EDE7FB 100%)',
+          border: '1px solid #E4DAF8',
+          padding: '20px 24px',
+          boxShadow: '0 4px 20px rgba(84, 33, 168, 0.05)',
+          marginBottom: 16,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          flexWrap: 'wrap',
+          gap: 16,
+          position: 'relative',
           overflow: 'hidden',
-          marginTop: 16,
         }}
-        styles={{ body: { padding: 0 } }}
       >
-        {/* Header Bar */}
-        <div
-          style={{
-            backgroundColor: '#FFFFFF',
-            borderBottom: '1px solid #F1F5F9',
-            padding: '16px 20px',
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            flexWrap: 'wrap',
-            gap: 12,
-          }}
-        >
-          {/* Title with List icon */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, color: '#181433' }}>
-            <ListFilter size={18} color="#6E56CF" />
-            <span style={{ fontSize: 16, fontWeight: 700, color: '#181433' }}>
-              Service Orders
-            </span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+          <div
+            style={{
+              width: 48,
+              height: 48,
+              borderRadius: 14,
+              background: 'linear-gradient(135deg, #7544D6 0%, #5421A8 100%)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              boxShadow: '0 4px 12px rgba(84, 33, 168, 0.3)',
+              flexShrink: 0,
+            }}
+          >
+            <ClipboardCheck size={22} color="#FFFFFF" />
           </div>
-
-          {/* Controls: Search, Filter, Export */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            {/* Search Input */}
-            <div
+          <div>
+            <h1
               style={{
-                display: 'flex',
-                alignItems: 'center',
-                backgroundColor: '#FFFFFF',
-                borderRadius: 20,
-                padding: '6px 14px',
-                width: 240,
-                border: '1.5px solid #7C3AED',
+                fontSize: 22,
+                fontWeight: 900,
+                color: '#1E1B4B',
+                margin: 0,
+                letterSpacing: '-0.3px',
+                lineHeight: 1.2,
               }}
             >
-              <input
-                type="text"
-                placeholder="Search orders..."
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                style={{
-                  border: 'none',
-                  outline: 'none',
-                  fontSize: 12,
-                  width: '100%',
-                  color: '#1E293B',
-                  backgroundColor: 'transparent',
-                }}
-              />
-            </div>
-
-            {/* Filter Button */}
-            <button
-              onClick={() => message.info('Filter options')}
+              Service Orders
+            </h1>
+            <p
               style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 6,
-                backgroundColor: '#FFFFFF',
-                border: '1px solid #E2E8F0',
-                color: '#4B5563',
-                padding: '7px 16px',
-                borderRadius: 10,
                 fontSize: 12,
-                fontWeight: 600,
-                cursor: 'pointer',
-                boxShadow: '0 2px 8px rgba(0,0,0,0.04)',
-                transition: 'all 0.2s ease',
+                color: '#6B7280',
+                margin: '4px 0 0',
+                lineHeight: 1.3,
               }}
             >
-              <ListFilter size={13} color="#6E56CF" />
-              <span>Filter</span>
-            </button>
-
-            {/* Export Button */}
-            <button
-              onClick={() => message.success('Exporting service orders to CSV/Excel')}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 6,
-                backgroundColor: '#FFFFFF',
-                border: '1px solid #E2E8F0',
-                color: '#4B5563',
-                padding: '7px 16px',
-                borderRadius: 10,
-                fontSize: 12,
-                fontWeight: 600,
-                cursor: 'pointer',
-                boxShadow: '0 2px 8px rgba(0,0,0,0.04)',
-                transition: 'all 0.2s ease',
-              }}
-            >
-              <Download size={13} color="#4C1D95" />
-              <span>Export</span>
-            </button>
+              Enterprise multi-tenant data records, operational auditing, and real-time processing for Service Orders.
+            </p>
           </div>
         </div>
 
-        {/* Table */}
-        <Table
-          dataSource={filtered}
-          columns={columns}
-          rowKey="key"
-          pagination={false}
-          size="middle"
-          className="service-scheduling-table"
-          rowClassName={(_, index) => (index % 2 === 0 ? 'bg-white' : 'bg-[#FAFAFA]')}
-        />
+        {/* Action Buttons */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+          <Button
+            onClick={handleExportExcel}
+            icon={<FileSpreadsheet size={14} color="#16A34A" />}
+            style={{
+              borderRadius: 20,
+              fontWeight: 700,
+              fontSize: 12,
+              borderColor: '#E5E7EB',
+              color: '#374151',
+              height: 36,
+              padding: '0 14px',
+              backgroundColor: '#FFFFFF',
+              boxShadow: '0 2px 4px rgba(0,0,0,0.03)',
+            }}
+          >
+            Export Excel
+          </Button>
 
-        {/* Footer Bar matching screenshot: Showing entries + pagination */}
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            padding: '14px 20px',
-            borderTop: '1px solid #F1F5F9',
-            backgroundColor: '#FFFFFF',
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: '#4C1D95', fontWeight: 600 }}>
-            <span
+          <Button
+            onClick={handleExportPDF}
+            icon={<FileText size={14} color="#DC2626" />}
+            style={{
+              borderRadius: 20,
+              fontWeight: 700,
+              fontSize: 12,
+              borderColor: '#E5E7EB',
+              color: '#374151',
+              height: 36,
+              padding: '0 14px',
+              backgroundColor: '#FFFFFF',
+              boxShadow: '0 2px 4px rgba(0,0,0,0.03)',
+            }}
+          >
+            Export PDF
+          </Button>
+
+          <Button
+            type="primary"
+            icon={<Plus size={15} />}
+            onClick={() => setIsModalOpen(true)}
+            style={{
+              background: 'linear-gradient(135deg, #7544D6 0%, #5421A8 100%)',
+              borderColor: '#5421A8',
+              borderRadius: 24,
+              fontWeight: 800,
+              height: 36,
+              padding: '0 18px',
+              boxShadow: '0 4px 14px rgba(84, 33, 168, 0.3)',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 6,
+              fontSize: 12.5,
+            }}
+          >
+            Add New Record
+          </Button>
+        </div>
+      </div>
+
+      {/* 2. Search & Filter Bar */}
+      <div
+        style={{
+          borderRadius: 18,
+          backgroundColor: '#FFFFFF',
+          border: '1px solid #ECE8F6',
+          boxShadow: '0 2px 10px rgba(84, 33, 168, 0.03)',
+          padding: '12px 18px',
+          marginBottom: 16,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          flexWrap: 'wrap',
+          gap: 12,
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flex: 1, minWidth: 280 }}>
+          <div
+            style={{
+              position: 'relative',
+              width: '100%',
+              maxWidth: 360,
+            }}
+          >
+            <Search
+              size={15}
+              color="#9CA3AF"
+              style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', zIndex: 1 }}
+            />
+            <Input
+              placeholder="Search Service Orders..."
+              value={searchText}
+              onChange={(e) => setSearchText(e.target.value)}
               style={{
-                width: 20,
-                height: 20,
-                borderRadius: '50%',
-                backgroundColor: '#4C1D95',
-                color: '#FFFFFF',
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                fontSize: 11,
-                fontWeight: 900,
+                borderRadius: 20,
+                paddingLeft: 34,
+                backgroundColor: '#F9F8FD',
+                borderColor: '#ECE8F6',
+                height: 36,
+                fontSize: 12.5,
               }}
-            >
-              i
-            </span>
-            <span style={{ color: '#4C1D95' }}>
-              Showing 1 to {filtered.length} of {filtered.length} entries
-            </span>
+            />
           </div>
 
+          <Button
+            icon={<Filter size={14} color="#7544D6" />}
+            style={{
+              borderRadius: 20,
+              fontWeight: 600,
+              fontSize: 12,
+              borderColor: '#ECE8F6',
+              color: '#7544D6',
+              height: 36,
+              padding: '0 14px',
+              backgroundColor: '#F9F8FD',
+            }}
+          >
+            Advanced Filters
+          </Button>
+        </div>
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <span style={{ fontSize: 12, fontWeight: 600, color: '#6B7280' }}>
+            Showing {filteredRecords.length} live records
+          </span>
+          <span
+            style={{
+              backgroundColor: '#F3E8FF',
+              color: '#4C1D95',
+              fontSize: 11,
+              fontWeight: 700,
+              padding: '4px 10px',
+              borderRadius: 14,
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 4,
+            }}
+          >
+            <ShieldCheck size={12} /> VERIFIED TENANT ISOLATION
+          </span>
+        </div>
+      </div>
+
+      {/* 3. High-Contrast Purple Header Table */}
+      <div
+        style={{
+          borderRadius: 20,
+          backgroundColor: '#FFFFFF',
+          border: '1px solid #ECE8F6',
+          boxShadow: '0 4px 20px rgba(84, 33, 168, 0.05)',
+          overflow: 'hidden',
+        }}
+      >
+        <div style={{ overflowX: 'auto', width: '100%' }}>
+          <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
+            <thead>
+              <tr style={{ background: 'linear-gradient(135deg, #4C1D95 0%, #3B0764 100%)', color: '#FFFFFF' }}>
+                <th style={{ padding: '12px 14px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                  Order ID
+                </th>
+                <th style={{ padding: '12px 14px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                  Customer Name
+                </th>
+                <th style={{ padding: '12px 14px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                  Service Type
+                </th>
+                <th style={{ padding: '12px 14px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                  Status
+                </th>
+                <th style={{ padding: '12px 14px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                  Order Date
+                </th>
+                <th style={{ padding: '12px 14px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                  Assigned Employee
+                </th>
+                <th style={{ padding: '12px 14px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px', textAlign: 'center' }}>
+                  Actions
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {filteredRecords.length === 0 ? (
+                <tr>
+                  <td colSpan={7} style={{ textAlign: 'center', padding: '36px 0', color: '#6B7280' }}>
+                    No matching service orders found.
+                  </td>
+                </tr>
+              ) : (
+                filteredRecords.map((item, index) => (
+                  <tr
+                    key={item.key}
+                    style={{
+                      borderBottom: '1px solid #F3F4F6',
+                      backgroundColor: index % 2 === 0 ? '#FFFFFF' : '#FAF9FE',
+                      transition: 'background-color 0.2s',
+                    }}
+                  >
+                    {/* Order ID */}
+                    <td style={{ padding: '12px 14px' }}>
+                      <span
+                        style={{
+                          backgroundColor: '#F3E8FF',
+                          color: '#4C1D95',
+                          fontWeight: 800,
+                          fontSize: 11,
+                          padding: '4px 10px',
+                          borderRadius: 14,
+                          display: 'inline-block',
+                          letterSpacing: '0.2px',
+                        }}
+                      >
+                        {item.orderId}
+                      </span>
+                    </td>
+
+                    {/* Customer Name */}
+                    <td style={{ padding: '12px 14px' }}>
+                      <span style={{ fontWeight: 800, color: '#1E1B4B', fontSize: 12.5 }}>
+                        {item.customerName}
+                      </span>
+                    </td>
+
+                    {/* Service Type */}
+                    <td style={{ padding: '12px 14px' }}>
+                      <span
+                        style={{
+                          fontSize: 12,
+                          color: '#374151',
+                          fontWeight: 600,
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: 6,
+                        }}
+                      >
+                        <Wrench size={12} color="#4C1D95" />
+                        {item.serviceType}
+                      </span>
+                    </td>
+
+                    {/* Status */}
+                    <td style={{ padding: '12px 14px' }}>
+                      {renderStatusBadge(item.status)}
+                    </td>
+
+                    {/* Order Date */}
+                    <td style={{ padding: '12px 14px' }}>
+                      <span
+                        style={{
+                          fontSize: 12,
+                          color: '#374151',
+                          fontWeight: 600,
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: 6,
+                        }}
+                      >
+                        <Calendar size={13} color="#9CA3AF" />
+                        {item.orderDate}
+                      </span>
+                    </td>
+
+                    {/* Assigned Employee */}
+                    <td style={{ padding: '12px 14px' }}>
+                      <span
+                        style={{
+                          fontSize: 12,
+                          color: '#374151',
+                          fontWeight: 600,
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: 6,
+                        }}
+                      >
+                        <User size={13} color="#4C1D95" />
+                        {item.assignedEmployee}
+                      </span>
+                    </td>
+
+                    {/* Actions */}
+                    <td style={{ padding: '12px 14px', textAlign: 'center' }}>
+                      <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                        <Button
+                          size="small"
+                          onClick={() => {
+                            setSelectedOrder(item);
+                            setIsViewModalOpen(true);
+                          }}
+                          style={{
+                            borderRadius: 16,
+                            borderColor: '#DDD6FE',
+                            color: '#4C1D95',
+                            fontSize: 11,
+                            fontWeight: 700,
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: 4,
+                            padding: '0 10px',
+                            height: 28,
+                            backgroundColor: '#FAF5FF',
+                          }}
+                        >
+                          <Eye size={12} /> View <ChevronDown size={11} />
+                        </Button>
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+
+        {/* Footer Pagination Bar */}
+        <div
+          style={{
+            padding: '12px 18px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'flex-end',
+            gap: 12,
+            borderTop: '1px solid #ECE8F6',
+            backgroundColor: '#FAF9FE',
+          }}
+        >
           <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
             <button
               disabled
               style={{
                 width: 28,
                 height: 28,
-                borderRadius: '50%',
-                border: '1px solid #E2E8F0',
-                backgroundColor: '#F8FAFC',
-                color: '#94A3B8',
+                borderRadius: 14,
+                border: '1px solid #E5E7EB',
+                backgroundColor: '#FFFFFF',
+                color: '#9CA3AF',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
                 cursor: 'not-allowed',
-                fontSize: 12,
               }}
             >
               <ChevronLeft size={14} />
             </button>
-            <button
+            <span
               style={{
                 width: 28,
                 height: 28,
-                borderRadius: '50%',
-                border: 'none',
-                backgroundColor: '#4C1D95',
+                borderRadius: 14,
+                backgroundColor: '#5421A8',
                 color: '#FFFFFF',
-                fontWeight: 700,
-                cursor: 'pointer',
-                fontSize: 12,
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
+                fontSize: 12,
+                fontWeight: 800,
               }}
             >
               1
-            </button>
+            </span>
             <button
               disabled
               style={{
                 width: 28,
                 height: 28,
-                borderRadius: '50%',
-                border: '1px solid #E2E8F0',
-                backgroundColor: '#F8FAFC',
-                color: '#94A3B8',
+                borderRadius: 14,
+                border: '1px solid #E5E7EB',
+                backgroundColor: '#FFFFFF',
+                color: '#9CA3AF',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
                 cursor: 'not-allowed',
-                fontSize: 12,
               }}
             >
               <ChevronRight size={14} />
             </button>
           </div>
+
+          <span
+            style={{
+              fontSize: 11.5,
+              fontWeight: 700,
+              color: '#374151',
+              backgroundColor: '#FFFFFF',
+              border: '1px solid #E5E7EB',
+              borderRadius: 14,
+              padding: '3px 8px',
+            }}
+          >
+            8 / page ▾
+          </span>
         </div>
-      </Card>
+      </div>
+
+      {/* Add New Record Modal */}
+      <Modal
+        title={
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <div
+              style={{
+                width: 28,
+                height: 28,
+                borderRadius: 8,
+                backgroundColor: '#F3E8FF',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <ClipboardCheck size={16} color="#4C1D95" />
+            </div>
+            <span style={{ fontWeight: 800, fontSize: 16, color: '#1E1B4B' }}>
+              Add New Service Order
+            </span>
+          </div>
+        }
+        open={isModalOpen}
+        onCancel={() => {
+          setIsModalOpen(false);
+          form.resetFields();
+        }}
+        footer={null}
+        width={560}
+      >
+        <Form
+          form={form}
+          layout="vertical"
+          onFinish={handleCreateNew}
+          initialValues={{
+            status: 'Active / Approved',
+            serviceType: 'Machine Repair',
+            assignedEmployee: 'Murugan K',
+          }}
+          style={{ marginTop: 16 }}
+        >
+          <Form.Item
+            name="customerName"
+            label={<span style={{ fontWeight: 700, fontSize: 12 }}>Customer / Company Name</span>}
+            rules={[{ required: true, message: 'Please enter customer name' }]}
+          >
+            <Input placeholder="e.g. Apex Precision Tools" style={{ borderRadius: 10, height: 38 }} />
+          </Form.Item>
+
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+            <Form.Item
+              name="serviceType"
+              label={<span style={{ fontWeight: 700, fontSize: 12 }}>Service Type</span>}
+            >
+              <Select
+                style={{ height: 38 }}
+                options={[
+                  { label: 'Machine Repair', value: 'Machine Repair' },
+                  { label: 'AC Maintenance', value: 'AC Maintenance' },
+                  { label: 'Installation', value: 'Installation' },
+                  { label: 'Electrical Repair', value: 'Electrical Repair' },
+                ]}
+              />
+            </Form.Item>
+
+            <Form.Item
+              name="status"
+              label={<span style={{ fontWeight: 700, fontSize: 12 }}>Status</span>}
+            >
+              <Select
+                style={{ height: 38 }}
+                options={[
+                  { label: 'Active / Approved', value: 'Active / Approved' },
+                  { label: 'Pending Review', value: 'Pending Review' },
+                  { label: 'In Progress', value: 'In Progress' },
+                  { label: 'Completed', value: 'Completed' },
+                ]}
+              />
+            </Form.Item>
+          </div>
+
+          <Form.Item
+            name="assignedEmployee"
+            label={<span style={{ fontWeight: 700, fontSize: 12 }}>Assigned Employee</span>}
+          >
+            <Select
+              style={{ height: 38 }}
+              options={[
+                { label: 'Murugan K', value: 'Murugan K' },
+                { label: 'Compliance HQ', value: 'Compliance HQ' },
+                { label: 'Suresh R', value: 'Suresh R' },
+                { label: 'Finance Lead', value: 'Finance Lead' },
+              ]}
+            />
+          </Form.Item>
+
+          <Form.Item
+            name="details"
+            label={<span style={{ fontWeight: 700, fontSize: 12 }}>Order Description / Scope</span>}
+          >
+            <Input.TextArea
+              rows={3}
+              placeholder="Enter work details, scope or parts involved..."
+              style={{ borderRadius: 10 }}
+            />
+          </Form.Item>
+
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 20 }}>
+            <Button
+              onClick={() => {
+                setIsModalOpen(false);
+                form.resetFields();
+              }}
+              style={{ borderRadius: 18 }}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="primary"
+              htmlType="submit"
+              style={{
+                borderRadius: 18,
+                background: 'linear-gradient(135deg, #7544D6 0%, #5421A8 100%)',
+                borderColor: '#5421A8',
+                fontWeight: 700,
+              }}
+            >
+              Save Service Order
+            </Button>
+          </div>
+        </Form>
+      </Modal>
 
       {/* View Detail Modal */}
       <Modal
-        title={selectedOrder ? `Service Order - ${selectedOrder.orderNo}` : 'Service Order Details'}
-        open={viewModalOpen}
-        onCancel={() => setViewModalOpen(false)}
-        footer={<Button onClick={() => setViewModalOpen(false)}>Close</Button>}
+        title={
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <span
+              style={{
+                backgroundColor: '#F3E8FF',
+                color: '#4C1D95',
+                fontWeight: 800,
+                fontSize: 12,
+                padding: '4px 10px',
+                borderRadius: 14,
+              }}
+            >
+              {selectedOrder?.orderId}
+            </span>
+            <span style={{ fontWeight: 800, fontSize: 16, color: '#1E1B4B' }}>
+              Service Order Overview
+            </span>
+          </div>
+        }
+        open={isViewModalOpen}
+        onCancel={() => setIsViewModalOpen(false)}
+        footer={[
+          <Button key="close" onClick={() => setIsViewModalOpen(false)} style={{ borderRadius: 18 }}>
+            Close
+          </Button>,
+        ]}
+        width={500}
       >
         {selectedOrder && (
-          <Descriptions bordered column={1} size="small" style={{ marginTop: 12 }}>
-            <Descriptions.Item label="Order No">{selectedOrder.orderNo}</Descriptions.Item>
-            <Descriptions.Item label="Customer Name">{selectedOrder.customerName}</Descriptions.Item>
-            <Descriptions.Item label="Service Type">{selectedOrder.serviceType}</Descriptions.Item>
-            <Descriptions.Item label="Assigned Employee">{selectedOrder.assignedEmployee}</Descriptions.Item>
-            <Descriptions.Item label="Scheduled Date">{selectedOrder.scheduledDate}</Descriptions.Item>
-            <Descriptions.Item label="Priority">{selectedOrder.priority}</Descriptions.Item>
-            <Descriptions.Item label="Status">{selectedOrder.status}</Descriptions.Item>
-          </Descriptions>
+          <div style={{ marginTop: 14, display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #F3F4F6', paddingBottom: 8 }}>
+              <span style={{ color: '#6B7280', fontSize: 12, fontWeight: 600 }}>Customer Name:</span>
+              <span style={{ fontWeight: 800, color: '#1E1B4B', fontSize: 13 }}>{selectedOrder.customerName}</span>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #F3F4F6', paddingBottom: 8 }}>
+              <span style={{ color: '#6B7280', fontSize: 12, fontWeight: 600 }}>Service Type:</span>
+              <span style={{ fontWeight: 700, color: '#4C1D95', fontSize: 12.5 }}>{selectedOrder.serviceType}</span>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #F3F4F6', paddingBottom: 8 }}>
+              <span style={{ color: '#6B7280', fontSize: 12, fontWeight: 600 }}>Status:</span>
+              <span>{renderStatusBadge(selectedOrder.status)}</span>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #F3F4F6', paddingBottom: 8 }}>
+              <span style={{ color: '#6B7280', fontSize: 12, fontWeight: 600 }}>Order Date:</span>
+              <span style={{ fontWeight: 600, color: '#374151', fontSize: 12 }}>{selectedOrder.orderDate}</span>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #F3F4F6', paddingBottom: 8 }}>
+              <span style={{ color: '#6B7280', fontSize: 12, fontWeight: 600 }}>Assigned Employee:</span>
+              <span style={{ fontWeight: 700, color: '#1E1B4B', fontSize: 12.5 }}>{selectedOrder.assignedEmployee}</span>
+            </div>
+            <div>
+              <span style={{ color: '#6B7280', fontSize: 12, fontWeight: 600, display: 'block', marginBottom: 4 }}>
+                Scope & Details:
+              </span>
+              <div
+                style={{
+                  backgroundColor: '#F9FAFB',
+                  border: '1px solid #E5E7EB',
+                  borderRadius: 10,
+                  padding: '10px 14px',
+                  color: '#374151',
+                  fontSize: 12.5,
+                  lineHeight: 1.4,
+                }}
+              >
+                {selectedOrder.details}
+              </div>
+            </div>
+          </div>
         )}
-      </Modal>
-
-      {/* Edit Modal */}
-      <Modal
-        title={selectedOrder ? `Edit Service Order - ${selectedOrder.orderNo}` : 'Edit Order'}
-        open={editModalOpen}
-        onCancel={() => setEditModalOpen(false)}
-        footer={null}
-      >
-        <Form form={editForm} layout="vertical" onFinish={handleEditSubmit} style={{ marginTop: 12 }}>
-          <Form.Item label="Customer Name" name="customerName" rules={[{ required: true }]}>
-            <Input />
-          </Form.Item>
-          <Form.Item label="Service Type" name="serviceType" rules={[{ required: true }]}>
-            <Input />
-          </Form.Item>
-          <Form.Item label="Assigned Employee" name="assignedEmployee" rules={[{ required: true }]}>
-            <Input />
-          </Form.Item>
-          <Form.Item label="Priority" name="priority">
-            <Select>
-              <Select.Option value="High">High</Select.Option>
-              <Select.Option value="Medium">Medium</Select.Option>
-              <Select.Option value="Low">Low</Select.Option>
-            </Select>
-          </Form.Item>
-          <Form.Item label="Status" name="status">
-            <Select>
-              <Select.Option value="Scheduled">Scheduled</Select.Option>
-              <Select.Option value="Assigned">Assigned</Select.Option>
-              <Select.Option value="In Progress">In Progress</Select.Option>
-              <Select.Option value="Completed">Completed</Select.Option>
-            </Select>
-          </Form.Item>
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 20 }}>
-            <Button onClick={() => setEditModalOpen(false)}>Cancel</Button>
-            <Button type="primary" htmlType="submit" style={{ backgroundColor: '#4C1D95', borderColor: '#4C1D95' }}>
-              Save Changes
-            </Button>
-          </div>
-        </Form>
-      </Modal>
-
-      {/* Create Modal */}
-      <Modal
-        title="Create Service Order"
-        open={createModalOpen}
-        onCancel={() => setCreateModalOpen(false)}
-        footer={null}
-      >
-        <Form form={form} layout="vertical" onFinish={handleCreateSubmit} style={{ marginTop: 12 }}>
-          <Form.Item label="Customer Name" name="customerName" rules={[{ required: true }]}>
-            <Input placeholder="Customer Name" />
-          </Form.Item>
-          <Form.Item label="Service Type" name="serviceType" rules={[{ required: true }]}>
-            <Input placeholder="e.g. Machine Repair" />
-          </Form.Item>
-          <Form.Item label="Assigned Employee" name="assignedEmployee" rules={[{ required: true }]}>
-            <Input placeholder="Employee name" />
-          </Form.Item>
-          <Form.Item label="Scheduled Date" name="scheduledDate">
-            <DatePicker style={{ width: '100%' }} format="DD-MM-YYYY" />
-          </Form.Item>
-          <Form.Item label="Priority" name="priority" initialValue="Medium">
-            <Select>
-              <Select.Option value="High">High</Select.Option>
-              <Select.Option value="Medium">Medium</Select.Option>
-              <Select.Option value="Low">Low</Select.Option>
-            </Select>
-          </Form.Item>
-          <Form.Item label="Status" name="status" initialValue="Scheduled">
-            <Select>
-              <Select.Option value="Scheduled">Scheduled</Select.Option>
-              <Select.Option value="Assigned">Assigned</Select.Option>
-              <Select.Option value="In Progress">In Progress</Select.Option>
-              <Select.Option value="Completed">Completed</Select.Option>
-            </Select>
-          </Form.Item>
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 20 }}>
-            <Button onClick={() => setCreateModalOpen(false)}>Cancel</Button>
-            <Button type="primary" htmlType="submit" style={{ backgroundColor: '#4C1D95', borderColor: '#4C1D95' }}>
-              Create Order
-            </Button>
-          </div>
-        </Form>
       </Modal>
     </div>
   );
 };
 
 export default ServiceOrdersPage;
+

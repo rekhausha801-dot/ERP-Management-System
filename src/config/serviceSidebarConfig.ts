@@ -26,187 +26,169 @@ export const SERVICE_SIDEBAR_MENU_GROUPS: MenuGroupConfig[] = [
     allowedPackages: ['SERVICE', 'COMPLETE'],
   },
 
-  // 3. Service Requests & Intake Queue
+  // 3. Customer Management
+  {
+    key: 'service-customer-mgmt',
+    label: 'Customer Management',
+    iconName: 'Users',
+    section: 'services',
+    allowedPackages: ['SERVICE', 'COMPLETE'],
+    children: [
+      { key: 'cust-all', label: 'All Customers', path: '/app/customers', iconName: 'Users' },
+      { key: 'cust-contacts', label: 'Customer Contacts', path: '/app/customers/contacts', iconName: 'Contact2' },
+      { key: 'cust-groups', label: 'Customer Groups', path: '/app/customers/groups', iconName: 'Building2' },
+    ],
+  },
+
+  // 4. Service Requests & Intake Queue
   {
     key: 'service-requests-mgmt',
     label: 'Service Requests',
     iconName: 'FileText',
-    path: '/app/services/requests',
     section: 'services',
     allowedPackages: ['SERVICE', 'COMPLETE'],
     children: [
-      { key: 'sr-intake', label: 'Customer Requests Queue', path: '/app/services/requests', iconName: 'FileText' },
+      { key: 'sr-intake', label: 'All Requests Queue', path: '/app/services/requests', iconName: 'FileText' },
+      { key: 'sr-customer-requests', label: 'Customer Requests Portal', path: '/app/services/customer-request', iconName: 'MessageSquare' },
       { key: 'sr-enquiries', label: 'Service Enquiries', path: '/app/services/enquiries', iconName: 'HelpCircle' },
+      { key: 'sr-complaints', label: 'Complaint Management', path: '/app/services/complaints', iconName: 'ShieldAlert' },
+      { key: 'sr-tracking', label: 'Service Tracking', path: '/app/services/tracking', iconName: 'Clock' },
     ],
   },
 
-  // 4. Service Tickets
+  // 4. Service Management
   {
-    key: 'service-tickets-mgmt',
-    label: 'Service Tickets',
-    iconName: 'LifeBuoy',
-    path: '/app/services/tickets',
+    key: 'service-management-core',
+    label: 'Service Management',
+    iconName: 'Wrench',
     section: 'services',
     allowedPackages: ['SERVICE', 'COMPLETE'],
     children: [
-      { key: 'st-all', label: 'All Service Tickets', path: '/app/services/tickets', iconName: 'LifeBuoy' },
-      { key: 'st-categories', label: 'Ticket Categories', path: '/app/services/ticket-categories', iconName: 'Layers' },
-      { key: 'st-assignments', label: 'Ticket Assignments', path: '/app/services/ticket-assignments', iconName: 'UserCheck' },
-      { key: 'st-status', label: 'Ticket Status & Pipeline', path: '/app/services/ticket-status', iconName: 'Clock' },
+      { key: 'sm-dashboard', label: 'Operations Overview', path: '/app/services/operations-overview', iconName: 'LayoutDashboard' },
+      { key: 'sm-tickets', label: 'Service Tickets', path: '/app/services/tickets', iconName: 'LifeBuoy' },
+      { key: 'sm-quotations', label: 'Service Quotations', path: '/app/services/quotations', iconName: 'FileSpreadsheet' },
+      { key: 'sm-orders', label: 'Service Orders', path: '/app/services/orders', iconName: 'ShoppingBag' },
+      { key: 'sm-work-orders', label: 'Work Order Management', path: '/app/services/jobs', iconName: 'UserCheck' },
+      { key: 'sm-scheduling', label: 'Service Scheduling', path: '/app/services/scheduling', iconName: 'Calendar' },
+      { key: 'sm-technicians', label: 'Technician Management', path: '/app/services/technicians', iconName: 'HardHat' },
+      { key: 'sm-warranty', label: 'Warranty Management', path: '/app/services/warranty', iconName: 'ShieldAlert' },
+      { key: 'sm-amc', label: 'AMC & Contracts', path: '/app/services/amc', iconName: 'FileCheck' },
+      { key: 'sm-spares', label: 'Spares & Parts Management', path: '/app/services/spares-parts', iconName: 'Cpu' },
+      { key: 'sm-billing', label: 'Service Invoicing & Billing', path: '/app/services/billing', iconName: 'Receipt' },
+      { key: 'sm-sla', label: 'SLA Management', path: '/app/services/sla-management', iconName: 'Shield' },
+      { key: 'sm-feedback', label: 'Customer Feedback', path: '/app/services/feedback', iconName: 'ThumbsUp' },
     ],
   },
 
-  // 5. Service Quotations
+  // 4. Inventory Management
   {
-    key: 'service-quotations-mgmt',
-    label: 'Service Quotations',
-    iconName: 'FileSpreadsheet',
-    path: '/app/services/quotations',
-    section: 'services',
-    allowedPackages: ['SERVICE', 'COMPLETE'],
-  },
-
-  // 6. Service Orders
-  {
-    key: 'service-orders-mgmt',
-    label: 'Service Orders',
-    iconName: 'ShoppingBag',
-    path: '/app/services/orders',
-    section: 'services',
-    allowedPackages: ['SERVICE', 'COMPLETE'],
-  },
-
-  // 7. Work Orders & Field Jobs
-  {
-    key: 'service-jobs-mgmt',
-    label: 'Work Order Management',
-    iconName: 'Briefcase',
-    path: '/app/services/jobs',
+    key: 'service-inventory-mgmt',
+    label: 'Inventory Management',
+    iconName: 'Boxes',
     section: 'services',
     allowedPackages: ['SERVICE', 'COMPLETE'],
     children: [
-      { key: 'sj-jobs', label: 'Field Service Jobs', path: '/app/services/jobs', iconName: 'Briefcase' },
-      { key: 'sj-visits', label: 'Service Visits & Dispatch', path: '/app/services/visit-management', iconName: 'MapPin' },
-      { key: 'sj-job-cards', label: 'Electronic Job Cards', path: '/app/services/job-cards', iconName: 'FileCheck' },
+      { key: 'inv-dashboard', label: 'Inventory Dashboard', path: '/app/inventory/dashboard', iconName: 'LayoutDashboard' },
+      { key: 'inv-spare-parts', label: 'Spare Parts Management', path: '/app/services/spare-parts', iconName: 'Cpu' },
+      { key: 'inv-stock-in-out', label: 'Stock In / Stock Out', path: '/app/inventory/stock-in-out', iconName: 'Truck' },
+      { key: 'inv-stock-adjustment', label: 'Stock Adjustment', path: '/app/inventory/stock-adjustments', iconName: 'SlidersHorizontal' },
+      { key: 'inv-low-stock-alerts', label: 'Low Stock Alerts', path: '/app/inventory/low-stock-alerts', iconName: 'ShieldAlert' },
+      { key: 'inv-supplier-mgmt', label: 'Supplier Management', path: '/app/inventory/suppliers', iconName: 'Building2' },
+      { key: 'inv-purchase-orders', label: 'Purchase Orders', path: '/app/inventory/purchase-orders', iconName: 'ShoppingCart' },
+      { key: 'inv-stock-history', label: 'Stock History', path: '/app/inventory/stock-history', iconName: 'History' },
+      { key: 'inv-parts-usage', label: 'Service-wise Parts Usage', path: '/app/services/parts-consumption', iconName: 'Wrench' },
     ],
   },
 
-  // 8. Service Scheduling & Calendar Dispatch
+  // 5. Service Finance
   {
-    key: 'service-scheduling-mgmt',
-    label: 'Service Scheduling',
-    iconName: 'Calendar',
-    path: '/app/services/scheduling',
-    section: 'services',
-    allowedPackages: ['SERVICE', 'COMPLETE'],
-  },
-
-  // 9. Technician Management
-  {
-    key: 'service-technicians-mgmt',
-    label: 'Technician Management',
-    iconName: 'HardHat',
-    path: '/app/services/technicians',
+    key: 'service-finance-mgmt',
+    label: 'Service Finance',
+    iconName: 'Building2',
     section: 'services',
     allowedPackages: ['SERVICE', 'COMPLETE'],
     children: [
-      { key: 'st-techs', label: 'Technician Roster & Skills', path: '/app/services/technicians', iconName: 'HardHat' },
-      { key: 'st-assign', label: 'Technician Allocation', path: '/app/services/technician-assignments', iconName: 'UserCheck' },
+      { key: 'fin-dashboard', label: 'Finance Dashboard', path: '/app/finance/dashboard', iconName: 'Building2' },
+      { key: 'fin-income', label: 'Service Income', path: '/app/finance/income', iconName: 'IndianRupee' },
+      { key: 'fin-expenses', label: 'Expenses', path: '/app/finance/expenses', iconName: 'Wallet' },
+      { key: 'fin-customer-payments', label: 'Customer Payments', path: '/app/billing/payments-received', iconName: 'CreditCard' },
+      { key: 'fin-pending-payments', label: 'Pending Payments', path: '/app/billing/outstanding-receivables', iconName: 'Clock' },
+      { key: 'fin-payment-history', label: 'Payment History', path: '/app/billing/history', iconName: 'History' },
+      { key: 'fin-profit-loss', label: 'Profit & Loss', path: '/app/finance/profit-loss', iconName: 'TrendingUp' },
     ],
   },
 
-  // 10. Warranty Management
+  // 6. GST Management
   {
-    key: 'service-warranty-mgmt',
-    label: 'Warranty Management',
-    iconName: 'ShieldAlert',
-    path: '/app/services/warranty',
-    section: 'services',
-    allowedPackages: ['SERVICE', 'COMPLETE'],
-  },
-
-  // 11. AMC & Service Contracts
-  {
-    key: 'service-amc-mgmt',
-    label: 'AMC & Contracts',
-    iconName: 'FileCheck',
-    path: '/app/services/amc',
-    section: 'services',
-    allowedPackages: ['SERVICE', 'COMPLETE'],
-    children: [
-      { key: 'amc-contracts', label: 'Active AMC Contracts', path: '/app/services/amc', iconName: 'FileCheck' },
-      { key: 'amc-preventive', label: 'Preventive Maintenance', path: '/app/services/preventive-maintenance', iconName: 'Wrench' },
-    ],
-  },
-
-  // 12. Spares & Materials Used
-  {
-    key: 'service-spares-mgmt',
-    label: 'Spares & Parts Management',
-    iconName: 'Cpu',
-    path: '/app/services/spare-parts',
-    section: 'services',
-    allowedPackages: ['SERVICE', 'COMPLETE'],
-    children: [
-      { key: 'sp-inventory', label: 'Spare Parts Inventory', path: '/app/services/spare-parts', iconName: 'Cpu' },
-      { key: 'sp-consumption', label: 'Parts Consumption Log', path: '/app/services/parts-consumption', iconName: 'Layers' },
-    ],
-  },
-
-  // 13. Service Invoices & Billing
-  {
-    key: 'service-billing-mgmt',
-    label: 'Service Invoicing & Billing',
+    key: 'service-gst-mgmt',
+    label: 'GST Management',
     iconName: 'Receipt',
-    path: '/app/services/billing',
     section: 'services',
     allowedPackages: ['SERVICE', 'COMPLETE'],
     children: [
-      { key: 'sb-invoices', label: 'Service Invoices', path: '/app/services/billing', iconName: 'Receipt' },
-      { key: 'sb-payments', label: 'Service Payment Receipts', path: '/app/services/service-invoices', iconName: 'CreditCard' },
+      { key: 'gst-dashboard', label: 'GST Dashboard', path: '/app/finance/gst/dashboard', iconName: 'LayoutDashboard' },
+      { key: 'gst-settings', label: 'GST Configuration', path: '/app/finance/gst/settings', iconName: 'Settings' },
+      { key: 'gst-rates', label: 'GST Rates', path: '/app/finance/gst/rates', iconName: 'Percent' },
+      { key: 'gst-invoices', label: 'GST Invoices', path: '/app/finance/gst/e-invoice', iconName: 'FileText' },
+      { key: 'gst-itc', label: 'Input Tax Credit', path: '/app/finance/gst/itc', iconName: 'Wallet' },
+      { key: 'gst-returns', label: 'GST Returns', path: '/app/finance/gst/reports', iconName: 'FileSpreadsheet' },
     ],
   },
 
-  // 14. SLA & Performance Management
-  {
-    key: 'service-sla-mgmt',
-    label: 'SLA Management',
-    iconName: 'Shield',
-    path: '/app/services/sla-management',
-    section: 'services',
-    allowedPackages: ['SERVICE', 'COMPLETE'],
-  },
-
-  // 15. Customer Feedback & CSAT
-  {
-    key: 'service-feedback-mgmt',
-    label: 'Customer Feedback (CSAT)',
-    iconName: 'ThumbsUp',
-    path: '/app/services/feedback',
-    section: 'services',
-    allowedPackages: ['SERVICE', 'COMPLETE'],
-  },
-
-  // 16. Service Reports & Analytics
+  // 7. Reports & Analytics
   {
     key: 'service-reports-mgmt',
-    label: 'Service Reports & Analytics',
+    label: 'Reports',
     iconName: 'BarChart3',
-    path: '/app/reports/service',
-    section: 'services',
-    allowedPackages: ['SERVICE', 'COMPLETE'],
-  },
-
-  // 17. Service Settings
-  {
-    key: 'service-settings-mgmt',
-    label: 'Service Settings',
-    iconName: 'SlidersHorizontal',
-    path: '/app/services/settings/company',
     section: 'services',
     allowedPackages: ['SERVICE', 'COMPLETE'],
     children: [
-      { key: 'set-company-profile', label: 'Company Profile', path: '/app/services/settings/company', iconName: 'Briefcase' },
+      { key: 'rep-service-income', label: 'Service Income Report', path: '/app/reports/service-income', iconName: 'IndianRupee' },
+      { key: 'rep-expense', label: 'Expense Report', path: '/app/reports/expense', iconName: 'Wallet' },
+      { key: 'rep-payment', label: 'Payment Report', path: '/app/reports/payment', iconName: 'CreditCard' },
+      { key: 'rep-pending-payment', label: 'Pending Payment Report', path: '/app/reports/pending-payment', iconName: 'Clock' },
+      { key: 'rep-profit-loss', label: 'Profit & Loss Report', path: '/app/reports/profit-loss', iconName: 'TrendingUp' },
+      { key: 'rep-gst', label: 'GST Report', path: '/app/reports/gst', iconName: 'Receipt' },
+    ],
+  },
+
+  // 17. Employee Management (HR Suite for Service Operations)
+  {
+    key: 'service-employee-mgmt',
+    label: 'Employee Management',
+    iconName: 'Users',
+    section: 'services',
+    allowedPackages: ['SERVICE', 'COMPLETE'],
+    children: [
+      { key: 'emp-all', label: 'All Employees', path: '/app/services/employee/all', iconName: 'Users' },
+      { key: 'emp-add', label: 'Add Employee', path: '/app/services/employee/add', iconName: 'UserCheck' },
+      { key: 'emp-departments', label: 'Departments', path: '/app/services/employee/departments', iconName: 'Building2' },
+      { key: 'emp-designations', label: 'Designations', path: '/app/services/employee/designations', iconName: 'Briefcase' },
+      { key: 'emp-payslips', label: 'Payslips', path: '/app/services/employee/payslips', iconName: 'CreditCard' },
+      { key: 'emp-leave', label: 'Leave Management', path: '/app/services/employee/leave', iconName: 'Calendar' },
+      { key: 'emp-pf', label: 'PF Management', path: '/app/services/employee/pf', iconName: 'FileText' },
+      { key: 'emp-attendance', label: 'Attendance', path: '/app/services/employee/attendance', iconName: 'Clock' },
+    ],
+  },
+
+  // 17. Settings
+  {
+    key: 'service-settings-mgmt',
+    label: 'Settings',
+    iconName: 'Settings',
+    section: 'services',
+    allowedPackages: ['SERVICE', 'COMPLETE'],
+    children: [
+      { key: 'set-company-profile', label: 'Company Profile', path: '/app/settings', iconName: 'Briefcase' },
+      { key: 'set-branch-mgmt', label: 'Branch Management', path: '/app/settings/branches', iconName: 'Building2' },
+      { key: 'set-user-mgmt', label: 'User Management', path: '/app/settings/users', iconName: 'Users' },
+      { key: 'set-roles-perm', label: 'Roles & Permissions', path: '/app/settings/roles', iconName: 'ShieldCheck' },
+      { key: 'set-tax-settings', label: 'Tax Settings', path: '/app/settings/tax', iconName: 'Receipt' },
+      { key: 'set-notification-settings', label: 'Notification Settings', path: '/app/settings/notifications', iconName: 'Bell' },
+      { key: 'set-integrations', label: 'Integrations', path: '/app/settings/integrations', iconName: 'Plug' },
+      { key: 'set-import-export', label: 'Import / Export', path: '/app/settings/import-export', iconName: 'Database' },
+      { key: 'set-audit-logs', label: 'Audit Logs', path: '/app/settings/audit-logs', iconName: 'History' },
+      { key: 'set-system-settings', label: 'System Settings', path: '/app/settings/system', iconName: 'Settings' },
     ],
   },
 ];

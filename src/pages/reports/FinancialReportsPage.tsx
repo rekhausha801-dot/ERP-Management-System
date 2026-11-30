@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+﻿import React, { useState, useMemo } from 'react';
 import {
   Card,
   Table,
@@ -257,7 +257,7 @@ export const FinancialReportsPage: React.FC = () => {
           value={`₹${summaryMetrics.cashBankBalance.toLocaleString('en-IN')}`}
           subtitle="Current bank liquid assets"
           trend={{ value: 'Reconciled with HDFC/ICICI', isPositive: true }}
-          icon={<Wallet size={20} color="#7C3AED" />}
+          icon={<Wallet size={20} color="#4C1D95" />}
           iconBgColor="#F5F3FF"
         />
       </div>
@@ -612,3 +612,4 @@ export const FinancialReportsPage: React.FC = () => {
     </div>
   );
 };
+

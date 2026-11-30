@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import {
   Row,
   Col,
@@ -171,7 +171,7 @@ export const PurchaseOverviewPage: React.FC = () => {
             growth: `${suppliers.length} Vendors`,
             isPositive: true,
             isDark: false,
-            icon: <CreditCard size={20} color="#6D28D9" />,
+            icon: <CreditCard size={20} color="#4C1D95" />,
             pillExtra: 'Due Bills',
           },
         ]}
@@ -591,8 +591,8 @@ export const PurchaseOverviewPage: React.FC = () => {
                 <AreaChart data={MONTHLY_PROCUREMENT_TRENDS} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
                   <defs>
                     <linearGradient id="colorSpend" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#7C3AED" stopOpacity={0.4} />
-                      <stop offset="95%" stopColor="#7C3AED" stopOpacity={0.0} />
+                      <stop offset="5%" stopColor="#4C1D95" stopOpacity={0.4} />
+                      <stop offset="95%" stopColor="#4C1D95" stopOpacity={0.0} />
                     </linearGradient>
                     <linearGradient id="colorBudget" x1="0" y1="0" x2="0" y2="1">
                       <stop offset="5%" stopColor="#10B981" stopOpacity={0.2} />
@@ -604,7 +604,7 @@ export const PurchaseOverviewPage: React.FC = () => {
                   <YAxis stroke="#94A3B8" fontSize={12} unit="L" />
                   <RechartsTooltip />
                   <Legend />
-                  <Area type="monotone" dataKey="spend" name="Actual Spend (₹L)" stroke="#7C3AED" strokeWidth={3} fillOpacity={1} fill="url(#colorSpend)" />
+                  <Area type="monotone" dataKey="spend" name="Actual Spend (₹L)" stroke="#4C1D95" strokeWidth={3} fillOpacity={1} fill="url(#colorSpend)" />
                   <Area type="monotone" dataKey="budget" name="Approved Budget (₹L)" stroke="#10B981" strokeWidth={2} strokeDasharray="4 4" fillOpacity={1} fill="url(#colorBudget)" />
                 </AreaChart>
               </ResponsiveContainer>
@@ -700,7 +700,7 @@ export const PurchaseOverviewPage: React.FC = () => {
                       <Button
                         size="small"
                         type="primary"
-                        style={{ backgroundColor: '#7C3AED', borderColor: '#7C3AED', borderRadius: 8, fontSize: 11 }}
+                        style={{ backgroundColor: '#4C1D95', borderColor: '#4C1D95', borderRadius: 8, fontSize: 11 }}
                         onClick={() => navigate('/app/sales/grn')}
                       >
                         Create GRN
@@ -740,3 +740,4 @@ export const PurchaseOverviewPage: React.FC = () => {
     </div>
   );
 };
+

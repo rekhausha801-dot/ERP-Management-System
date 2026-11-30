@@ -529,7 +529,7 @@ export const LeadSourcesPage: React.FC = () => {
         onCancel={() => setIsModalOpen(false)}
         title={editingSource ? 'Edit Lead Acquisition Channel' : 'Add New Lead Acquisition Channel'}
         footer={null}
-        destroyOnClose
+        destroyOnHidden
       >
         <Form form={form} layout="vertical" onFinish={handleSave} style={{ marginTop: 16 }}>
           <Form.Item name="name" label="Source Name" rules={[{ required: true, message: 'Please enter channel name' }]}>

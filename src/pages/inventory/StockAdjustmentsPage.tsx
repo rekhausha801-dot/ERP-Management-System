@@ -397,7 +397,7 @@ export const StockAdjustmentsPage: React.FC = () => {
         title={`Adjustment Ledger Item: ${selectedAdjustment?.adjNumber}`}
         open={!!selectedAdjustment}
         onClose={() => setSelectedAdjustment(null)}
-        width={460}
+        size={460}
       >
         {selectedAdjustment && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>

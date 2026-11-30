@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+﻿import React, { useState, useMemo } from 'react';
 import {
   Table,
   Button,
@@ -1635,7 +1635,7 @@ export const CrmPipelinePage: React.FC = () => {
         }}
         footer={null}
         width={680}
-        destroyOnClose
+        destroyOnHidden
       >
         <Form
           form={form}
@@ -1821,7 +1821,7 @@ export const CrmPipelinePage: React.FC = () => {
         onCancel={() => setWinModalOpp(null)}
         footer={null}
         width={500}
-        destroyOnClose
+        destroyOnHidden
       >
         <Form form={winForm} layout="vertical" onFinish={handleWinDeal} style={{ marginTop: 14 }}>
           <Form.Item
@@ -1893,7 +1893,7 @@ export const CrmPipelinePage: React.FC = () => {
         onCancel={() => setLostModalOpp(null)}
         footer={null}
         width={480}
-        destroyOnClose
+        destroyOnHidden
       >
         <Form form={lostForm} layout="vertical" onFinish={handleLostDeal} style={{ marginTop: 14 }}>
           <Form.Item
@@ -1949,7 +1949,7 @@ export const CrmPipelinePage: React.FC = () => {
         onCancel={() => setNewActivityOpp(null)}
         footer={null}
         width={500}
-        destroyOnClose
+        destroyOnHidden
       >
         <Form form={activityForm} layout="vertical" onFinish={handleAddActivity} style={{ marginTop: 14 }}>
           <Row gutter={12}>
@@ -2044,8 +2044,8 @@ export const CrmPipelinePage: React.FC = () => {
         }
         open={!!viewOpp}
         onClose={() => setViewOpp(null)}
-        width={580}
-        destroyOnClose
+        size={580}
+        destroyOnHidden
       >
         {viewOpp && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
@@ -2330,7 +2330,7 @@ export const CrmPipelinePage: React.FC = () => {
                 <Timeline
                   style={{ marginTop: 8 }}
                   items={viewOpp.activities.map((a) => ({
-                    color: a.type === 'Meeting' ? '#16A34A' : a.type === 'Call' ? '#2563EB' : '#8B5CF6',
+                    color: a.type === 'Meeting' ? '#16A34A' : a.type === 'Call' ? '#2563EB' : '#5B21B6',
                     children: (
                       <div>
                         <div style={{ fontWeight: 700, fontSize: 12.5, color: '#0F172A' }}>
@@ -2383,3 +2383,4 @@ export const CrmPipelinePage: React.FC = () => {
 };
 
 export default CrmPipelinePage;
+

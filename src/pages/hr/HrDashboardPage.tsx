@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { Row, Col, Card, Table, Tag, Button, Progress, Avatar, Typography, Tabs, DatePicker, message, Modal, Form, Input, Select } from 'antd';
 import {
   Users,
@@ -127,7 +127,7 @@ export const HrDashboardPage: React.FC = () => {
             title="Pending Leave Approvals"
             value="3 Requests"
             trend={{ value: 'Requires Manager Action', isPositive: false }}
-            icon={<Clock size={20} color="#8B5CF6" />}
+            icon={<Clock size={20} color="#5B21B6" />}
             iconBgColor="#EDE9FE"
             onClick={() => navigate('/app/hr/leave-approval')}
           />
@@ -282,7 +282,7 @@ export const HrDashboardPage: React.FC = () => {
                   <div style={{ fontSize: 11, color: '#7E7A9B' }}>{ev.event}</div>
                 </div>
                 <div style={{ textAlign: 'right' }}>
-                  <Tag color="purple" style={{ borderRadius: 8, fontSize: 10, backgroundColor: '#F3E8FF', color: '#6D28D9', border: '1px solid #E9D5FF', fontWeight: 600 }}>{ev.tag}</Tag>
+                  <Tag color="purple" style={{ borderRadius: 8, fontSize: 10, backgroundColor: '#F3E8FF', color: '#4C1D95', border: '1px solid #E9D5FF', fontWeight: 600 }}>{ev.tag}</Tag>
                   <div style={{ fontSize: 10, color: '#A5A1BE', marginTop: 2 }}>{ev.date}</div>
                 </div>
               </div>
@@ -329,3 +329,4 @@ export const HrDashboardPage: React.FC = () => {
     </div>
   );
 };
+

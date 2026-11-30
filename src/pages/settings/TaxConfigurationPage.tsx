@@ -1,8 +1,7 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import {
   Tag,
   Button,
-  Space,
   Modal,
   Form,
   Input,
@@ -11,281 +10,373 @@ import {
   Switch,
   message,
   Tooltip,
-  Divider,
-  Row,
-  Col,
 } from 'antd';
 import {
-  Receipt,
-  Plus,
+  Settings,
   Search,
   FileSpreadsheet,
-  Download,
-  Percent,
-  CheckCircle2,
-  AlertCircle,
-  HelpCircle,
-  Edit2,
-  Trash2,
+  Plus,
+  Box,
+  Calendar,
   Shield,
-  Layers,
-  Sparkles,
-  ArrowUpRight,
+  Wrench,
+  ChevronRight,
+  ChevronLeft,
   Info,
-  Check,
+  CalendarDays,
+  CheckCircle2,
+  X,
+  Edit2,
+  Eye,
+  PenTool,
+  Home,
+  Zap,
 } from 'lucide-react';
-import { SalesModuleHeader } from '../sales/SalesPages';
-import { SalesKpiCardsRow } from '../../components/dashboard/SalesKpiCardsRow';
 
-export interface TaxRateItem {
-  key: string;
+export interface ServiceItem {
+  id: string;
   code: string;
-  taxName: string;
-  category: 'GST' | 'TCS' | 'TDS' | 'CESS' | 'EXEMPT';
-  hsnSacRange: string;
-  rate: number;
-  cgstRate: number;
-  sgstRate: number;
-  igstRate: number;
-  cessRate?: number;
-  appliesTo: 'Products & Services' | 'Only Goods' | 'Only Services' | 'Contracts';
-  reverseCharge: boolean;
-  status: 'Active' | 'Inactive';
+  name: string;
+  type: string;
+  amount: string;
+  status: 'Active' | 'Pending' | 'Completed';
+  date: string;
+  category: 'AMC' | 'Maintenance' | 'Installation';
 }
 
-const DEFAULT_TAX_RATES: TaxRateItem[] = [
+const INITIAL_SERVICES: ServiceItem[] = [
   {
-    key: '1',
-    code: 'GST-18',
-    taxName: 'Standard GST 18% (Industrial & Tech Services)',
-    category: 'GST',
-    hsnSacRange: '84000000 - 85999999 / 998300',
-    rate: 18,
-    cgstRate: 9,
-    sgstRate: 9,
-    igstRate: 18,
-    appliesTo: 'Products & Services',
-    reverseCharge: false,
+    id: '1',
+    code: 'SRV-001',
+    name: 'Standard Service Plan',
+    type: 'AMC Services',
+    amount: '₹1,500',
     status: 'Active',
+    date: '21-11-2026',
+    category: 'AMC',
   },
   {
-    key: '2',
-    code: 'GST-12',
-    taxName: 'Standard Lower GST 12% (Machinery & Parts)',
-    category: 'GST',
-    hsnSacRange: '84140000 - 84879000',
-    rate: 12,
-    cgstRate: 6,
-    sgstRate: 6,
-    igstRate: 12,
-    appliesTo: 'Only Goods',
-    reverseCharge: false,
-    status: 'Active',
+    id: '2',
+    code: 'SRV-002',
+    name: 'Premium Maintenance',
+    type: 'Maintenance',
+    amount: '₹2,500',
+    status: 'Pending',
+    date: '21-11-2026',
+    category: 'Maintenance',
   },
   {
-    key: '3',
-    code: 'GST-05',
-    taxName: 'Concessional GST 5% (Essential Commodities)',
-    category: 'GST',
-    hsnSacRange: '25010000 - 38240000',
-    rate: 5,
-    cgstRate: 2.5,
-    sgstRate: 2.5,
-    igstRate: 5,
-    appliesTo: 'Only Goods',
-    reverseCharge: false,
+    id: '3',
+    code: 'SRV-003',
+    name: 'Installation Support',
+    type: 'Installation',
+    amount: '₹1,200',
     status: 'Active',
+    date: '20-11-2026',
+    category: 'Installation',
   },
   {
-    key: '4',
-    code: 'GST-28',
-    taxName: 'Luxury / High Tech Equipment GST 28%',
-    category: 'GST',
-    hsnSacRange: '87080000 - 89030000',
-    rate: 28,
-    cgstRate: 14,
-    sgstRate: 14,
-    igstRate: 28,
-    appliesTo: 'Only Goods',
-    reverseCharge: false,
-    status: 'Active',
+    id: '4',
+    code: 'SRV-004',
+    name: 'Annual Maintenance',
+    type: 'Maintenance',
+    amount: '₹800',
+    status: 'Completed',
+    date: '19-11-2026',
+    category: 'Maintenance',
   },
   {
-    key: '5',
-    code: 'GST-NIL',
-    taxName: 'Exempt / Nil Rated (Zero Statutory Tax)',
-    category: 'EXEMPT',
-    hsnSacRange: '00000000 - 99999999',
-    rate: 0,
-    cgstRate: 0,
-    sgstRate: 0,
-    igstRate: 0,
-    appliesTo: 'Products & Services',
-    reverseCharge: false,
+    id: '5',
+    code: 'SRV-005',
+    name: 'Quarterly Checkup Service',
+    type: 'AMC Services',
+    amount: '₹1,800',
     status: 'Active',
+    date: '18-11-2026',
+    category: 'AMC',
   },
   {
-    key: '6',
-    code: 'TCS-0.1',
-    taxName: 'Tax Collected at Source (Sec 206C 1H)',
-    category: 'TCS',
-    hsnSacRange: 'Aggregate Sales > ₹50 Lakhs',
-    rate: 0.1,
-    cgstRate: 0,
-    sgstRate: 0,
-    igstRate: 0.1,
-    appliesTo: 'Contracts',
-    reverseCharge: false,
+    id: '6',
+    code: 'SRV-006',
+    name: 'Emergency Breakdown Repair',
+    type: 'Maintenance',
+    amount: '₹3,200',
     status: 'Active',
+    date: '17-11-2026',
+    category: 'Maintenance',
   },
   {
-    key: '7',
-    code: 'TDS-194C',
-    taxName: 'Contractor TDS Deduction (194C - 2%)',
-    category: 'TDS',
-    hsnSacRange: 'Labour & Engineering Contracts',
-    rate: 2,
-    cgstRate: 0,
-    sgstRate: 0,
-    igstRate: 2,
-    appliesTo: 'Only Services',
-    reverseCharge: true,
-    status: 'Active',
+    id: '7',
+    code: 'SRV-007',
+    name: 'Hardware Reconfiguration',
+    type: 'Installation',
+    amount: '₹1,600',
+    status: 'Completed',
+    date: '16-11-2026',
+    category: 'Installation',
   },
 ];
 
 export const TaxConfigurationPage: React.FC = () => {
-  const [taxRates, setTaxRates] = useState<TaxRateItem[]>(DEFAULT_TAX_RATES);
-  const [search, setSearch] = useState('');
-  const [categoryFilter, setCategoryFilter] = useState('ALL');
+  const [services, setServices] = useState<ServiceItem[]>(INITIAL_SERVICES);
+  const [activeTab, setActiveTab] = useState<'All Services' | 'AMC' | 'Maintenance' | 'Installation'>('All Services');
+  const [searchTerm, setSearchTerm] = useState('');
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [form] = Form.useForm();
+  const [viewModalOpen, setViewModalOpen] = useState(false);
+  const [selectedService, setSelectedService] = useState<ServiceItem | null>(null);
+  const [editingItem, setEditingItem] = useState<ServiceItem | null>(null);
 
-  const filteredRates = taxRates.filter((item) => {
+  // Form states
+  const [formCode, setFormCode] = useState('');
+  const [formName, setFormName] = useState('');
+  const [formType, setFormType] = useState('AMC Services');
+  const [formAmount, setFormAmount] = useState('₹1,500');
+  const [formStatus, setFormStatus] = useState<'Active' | 'Pending' | 'Completed'>('Active');
+  const [formCategory, setFormCategory] = useState<'AMC' | 'Maintenance' | 'Installation'>('AMC');
+
+  const filteredServices = services.filter((item) => {
+    const matchesCategory =
+      activeTab === 'All Services' ? true : item.category === activeTab;
     const matchesSearch =
-      item.taxName.toLowerCase().includes(search.toLowerCase()) ||
-      item.code.toLowerCase().includes(search.toLowerCase()) ||
-      item.hsnSacRange.toLowerCase().includes(search.toLowerCase());
-    const matchesCategory = categoryFilter === 'ALL' || item.category === categoryFilter;
-    return matchesSearch && matchesCategory;
+      item.code.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      item.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      item.type.toLowerCase().includes(searchTerm.toLowerCase());
+    return matchesCategory && matchesSearch;
   });
 
-  const handleAddTax = (values: any) => {
-    const rateVal = Number(values.rate || 0);
-    const isGst = values.category === 'GST';
-    const halfRate = isGst ? rateVal / 2 : 0;
+  const handleOpenAdd = () => {
+    setEditingItem(null);
+    setFormCode(`SRV-00${services.length + 1}`);
+    setFormName('');
+    setFormType('AMC Services');
+    setFormAmount('₹1,500');
+    setFormStatus('Active');
+    setFormCategory('AMC');
+    setIsModalOpen(true);
+  };
 
-    const newItem: TaxRateItem = {
-      key: `${taxRates.length + 1}`,
-      code: values.code.toUpperCase(),
-      taxName: values.taxName,
-      category: values.category,
-      hsnSacRange: values.hsnSacRange || 'Universal Applicability',
-      rate: rateVal,
-      cgstRate: halfRate,
-      sgstRate: halfRate,
-      igstRate: rateVal,
-      appliesTo: values.appliesTo || 'Products & Services',
-      reverseCharge: !!values.reverseCharge,
-      status: 'Active',
-    };
+  const handleOpenEdit = (item: ServiceItem) => {
+    setEditingItem(item);
+    setFormCode(item.code);
+    setFormName(item.name);
+    setFormType(item.type);
+    setFormAmount(item.amount);
+    setFormStatus(item.status);
+    setFormCategory(item.category);
+    setIsModalOpen(true);
+  };
 
-    setTaxRates([newItem, ...taxRates]);
+  const handleSave = () => {
+    if (!formCode || !formName) {
+      message.error('Please fill in service code and name');
+      return;
+    }
+    if (editingItem) {
+      setServices((prev) =>
+        prev.map((s) =>
+          s.id === editingItem.id
+            ? {
+                ...s,
+                code: formCode,
+                name: formName,
+                type: formType,
+                amount: formAmount,
+                status: formStatus,
+                category: formCategory,
+              }
+            : s
+        )
+      );
+      message.success(`Service ${formCode} updated successfully.`);
+    } else {
+      const newItem: ServiceItem = {
+        id: String(Date.now()),
+        code: formCode,
+        name: formName,
+        type: formType,
+        amount: formAmount,
+        status: formStatus,
+        date: new Date().toLocaleDateString('en-GB').replace(/\//g, '-'),
+        category: formCategory,
+      };
+      setServices((prev) => [...prev, newItem]);
+      message.success(`New Service ${formCode} created successfully.`);
+    }
     setIsModalOpen(false);
-    form.resetFields();
-    message.success(`New Tax Configuration ${newItem.code} saved successfully!`);
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-      {/* 1. Header Bar matching Sales Dashboard Exactly */}
-      <SalesModuleHeader
-        title="Tax Configuration & Statutory Slabs"
-        subtitle="Manage GST tax slabs, HSN/SAC mappings, reverse charge mechanisms, and GSTR compliance presets."
-        icon={<Receipt size={20} />}
-        searchPlaceholder="Search tax code, nomenclature, HSN/SAC..."
-        searchValue={search}
-        onSearchChange={setSearch}
-        primaryActionLabel="New Tax Slab"
-        onPrimaryAction={() => setIsModalOpen(true)}
-        extraActions={
-          <Button
-            icon={<FileSpreadsheet size={14} />}
-            onClick={() => message.success('Exporting GST Statutory Tariff Schedule...')}
-            style={{
-              borderRadius: 20,
-              fontWeight: 600,
-              fontSize: 12,
-              borderColor: '#ECE8F6',
-              color: '#4B5563',
-              height: 36,
-              padding: '0 14px',
-              backgroundColor: '#FFFFFF',
-            }}
-          >
-            Export Tariff Sheet
-          </Button>
-        }
-      />
-
-      {/* 2. Top 4 High-Impact Metric Cards matching Sales Dashboard Exactly */}
-      <SalesKpiCardsRow
-        cards={[
-          {
-            title: 'Active Tax Slabs',
-            value: `${taxRates.filter((t) => t.status === 'Active').length} Slabs`,
-            growth: 'GST Compliant',
-            isDark: true,
-            icon: <Receipt size={20} color="#5421A8" />,
-          },
-          {
-            title: 'Primary Standard Rate',
-            value: '18% GST',
-            growth: 'Industrial Std',
-            isDark: false,
-            icon: <Percent size={20} color="#10B981" />,
-          },
-          {
-            title: 'Mapped HSN Categories',
-            value: '14,200+ Codes',
-            growth: 'NIC Synced',
-            isDark: true,
-            icon: <Layers size={20} color="#F59E0B" />,
-          },
-          {
-            title: 'Reverse Charge (RCM)',
-            value: 'Configured',
-            growth: 'Automated',
-            isPositive: true,
-            isDark: false,
-            icon: <Shield size={20} color="#6D28D9" />,
-          },
-        ]}
-      />
-
-      {/* 3. Ultra-Premium Table Container Card */}
+    <div
+      style={{
+        backgroundColor: '#F8FAFC',
+        minHeight: '100vh',
+        padding: '20px 24px',
+        fontFamily:
+          '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
+      }}
+    >
+      {/* 1. HERO HEADER BANNER - SERVICE MANAGEMENT */}
       <div
         style={{
-          background: '#FFFFFF',
-          borderRadius: 20,
-          border: '1px solid #ECE8F6',
-          boxShadow: '0 8px 24px rgba(84, 33, 168, 0.05)',
+          position: 'relative',
+          background: 'linear-gradient(135deg, #F3EEFD 0%, #EDE6FD 45%, #E3D7FA 100%)',
+          borderRadius: '24px',
+          padding: '24px 32px',
+          marginBottom: '20px',
+          border: '1px solid #E4DAF8',
+          boxShadow: '0 4px 20px rgba(109, 40, 217, 0.05)',
           overflow: 'hidden',
           display: 'flex',
-          flexDirection: 'column',
+          alignItems: 'center',
+          justifyContent: 'space-between',
         }}
       >
-        {/* Table Top Header and Filter Bar */}
+        {/* Left Side: Icon + Title & Description + Controls */}
+        <div style={{ zIndex: 1, maxWidth: '720px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '16px', marginBottom: '16px' }}>
+            {/* Square rounded purple gear icon badge */}
+            <div
+              style={{
+                width: '64px',
+                height: '64px',
+                borderRadius: '18px',
+                background: 'linear-gradient(135deg, #6D28D9 0%, #4C1D95 100%)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                boxShadow: '0 8px 18px rgba(109, 40, 217, 0.3)',
+                flexShrink: 0,
+                color: '#ffffff',
+              }}
+            >
+              <Settings size={34} strokeWidth={2.2} />
+            </div>
+
+            <div>
+              <h1
+                style={{
+                  fontSize: '22px',
+                  fontWeight: 800,
+                  color: '#1E1B4B',
+                  margin: '0 0 6px 0',
+                  letterSpacing: '-0.3px',
+                }}
+              >
+                Service Management
+              </h1>
+              <p
+                style={{
+                  fontSize: '13px',
+                  color: '#64748B',
+                  margin: 0,
+                  fontWeight: 400,
+                }}
+              >
+                Manage GST services, AMC services, and service-related configurations.
+              </p>
+            </div>
+          </div>
+
+          {/* Search, Export Tariff Sheet, + New Service Buttons */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+            {/* Search Input Pill */}
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px',
+                backgroundColor: '#ffffff',
+                border: '1px solid #E2E8F0',
+                borderRadius: '24px',
+                padding: '8px 16px',
+                width: '260px',
+                boxShadow: '0 2px 6px rgba(0,0,0,0.02)',
+              }}
+            >
+              <Search size={15} color="#94A3B8" />
+              <input
+                type="text"
+                placeholder="Search service code, service name..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                style={{
+                  border: 'none',
+                  outline: 'none',
+                  fontSize: '12px',
+                  color: '#1E293B',
+                  width: '100%',
+                  backgroundColor: 'transparent',
+                }}
+              />
+            </div>
+
+            {/* Export Tariff Sheet Button */}
+            <button
+              onClick={() => message.success('Exporting Service Tariff Sheet...')}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                backgroundColor: '#ffffff',
+                color: '#1E1B4B',
+                border: '1px solid #E2E8F0',
+                borderRadius: '24px',
+                padding: '8px 18px',
+                fontSize: '12px',
+                fontWeight: 600,
+                cursor: 'pointer',
+                boxShadow: '0 2px 6px rgba(0,0,0,0.03)',
+              }}
+            >
+              <FileSpreadsheet size={14} color="#4C1D95" />
+              Export Tariff Sheet
+            </button>
+
+            {/* + New Service Button */}
+            <button
+              onClick={handleOpenAdd}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                background: 'linear-gradient(135deg, #6D28D9 0%, #4C1D95 100%)',
+                color: '#ffffff',
+                border: 'none',
+                borderRadius: '24px',
+                padding: '8px 20px',
+                fontSize: '12px',
+                fontWeight: 600,
+                cursor: 'pointer',
+                boxShadow: '0 4px 12px rgba(109, 40, 217, 0.35)',
+              }}
+            >
+              <Plus size={15} />
+              + New Service
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* 2. TOP 4 METRIC CARDS - EXACTLY MATCHING IMAGE */}
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(4, 1fr)',
+          gap: '12px',
+          marginBottom: '16px',
+        }}
+      >
+        {/* Metric 1: Total Services - Soft Purple Pill */}
         <div
           style={{
+            background: 'linear-gradient(135deg, #FBF8FF 0%, #F5EEFD 100%)',
+            border: '1px solid rgba(139, 92, 246, 0.2)',
+            borderRadius: 14,
+            padding: '10px 14px',
             display: 'flex',
-            justifyContent: 'space-between',
             alignItems: 'center',
-            padding: '16px 20px',
-            borderBottom: '1px solid #F3F0FA',
-            flexWrap: 'wrap',
-            gap: 12,
-            background: 'linear-gradient(180deg, #FFFFFF 0%, #FAF8FE 100%)',
+            justifyContent: 'space-between',
+            boxShadow: '0 4px 14px rgba(109, 40, 217, 0.04)',
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -293,466 +384,737 @@ export const TaxConfigurationPage: React.FC = () => {
               style={{
                 width: 36,
                 height: 36,
-                borderRadius: 10,
-                background: 'linear-gradient(135deg, #F3E8FF 0%, #EDE9FE 100%)',
+                borderRadius: '50%',
+                backgroundColor: '#EDE9FE',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                boxShadow: '0 2px 6px rgba(117, 68, 214, 0.12)',
-                flexShrink: 0,
+                color: '#4C1D95',
               }}
             >
-              <Receipt size={18} color="#7544D6" />
+              <Box size={18} />
             </div>
             <div>
-              <span style={{ fontSize: 15, fontWeight: 800, color: '#1E1B4B', letterSpacing: '-0.2px' }}>
-                Statutory Tax Classification Schedule
-              </span>
-              <div style={{ fontSize: 11, color: '#94A3B8', fontWeight: 500 }}>
-                Central GST, State GST, Integrated IGST, and Withholding Tax Slabs
+              <div style={{ fontSize: 11.5, fontWeight: 700, color: '#1E1B4B', lineHeight: 1.1 }}>
+                Total Services
+              </div>
+              <div style={{ fontSize: 19, fontWeight: 900, color: '#4C1D95', lineHeight: 1.1, marginTop: 2 }}>
+                7 Services
+              </div>
+              <div style={{ fontSize: 10, color: '#16A34A', fontWeight: 600, marginTop: 2 }}>
+                ↑ +12.5% - 1 Added
               </div>
             </div>
           </div>
+          <div
+            style={{
+              width: 24,
+              height: 24,
+              borderRadius: '50%',
+              backgroundColor: 'rgba(109, 40, 217, 0.1)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              color: '#4C1D95',
+              cursor: 'pointer',
+            }}
+          >
+            <ChevronRight size={14} />
+          </div>
+        </div>
 
-          {/* Quick Filter Pills */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-            {['ALL', 'GST', 'TCS', 'TDS', 'EXEMPT'].map((cat) => (
-              <button
-                key={cat}
-                onClick={() => setCategoryFilter(cat)}
-                style={{
-                  border: 'none',
-                  outline: 'none',
-                  cursor: 'pointer',
-                  borderRadius: 16,
-                  fontWeight: 700,
-                  fontSize: 11,
-                  height: 28,
-                  padding: '0 12px',
-                  transition: 'all 0.15s ease',
-                  background: categoryFilter === cat ? '#5421A8' : '#F1EDF9',
-                  color: categoryFilter === cat ? '#FFFFFF' : '#5C5470',
-                  boxShadow: categoryFilter === cat ? '0 2px 8px rgba(84, 33, 168, 0.25)' : 'none',
-                }}
-              >
-                {cat === 'ALL' ? 'All Slabs' : `${cat}`}
-              </button>
-            ))}
-            <div style={{ fontSize: 12, color: '#6B7280', fontWeight: 700, marginLeft: 6 }}>
-              Total: <strong style={{ color: '#5421A8' }}>{filteredRates.length}</strong>
+        {/* Metric 2: AMC Services - Soft Pastel Green Pill */}
+        <div
+          style={{
+            background: 'linear-gradient(135deg, #F8FFF9 0%, #EEFDF3 100%)',
+            border: '1px solid rgba(16, 185, 129, 0.2)',
+            borderRadius: 14,
+            padding: '10px 14px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            boxShadow: '0 4px 14px rgba(16, 185, 129, 0.04)',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <div
+              style={{
+                width: 36,
+                height: 36,
+                borderRadius: '50%',
+                backgroundColor: '#DCFCE7',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                color: '#10B981',
+              }}
+            >
+              <Calendar size={18} />
+            </div>
+            <div>
+              <div style={{ fontSize: 11.5, fontWeight: 700, color: '#1E1B4B', lineHeight: 1.1 }}>
+                AMC Services
+              </div>
+              <div style={{ fontSize: 19, fontWeight: 900, color: '#059669', lineHeight: 1.1, marginTop: 2 }}>
+                3 Services
+              </div>
+              <div style={{ fontSize: 10, color: '#16A34A', fontWeight: 600, marginTop: 2 }}>
+                ↑ +33.3% - 1 New
+              </div>
+            </div>
+          </div>
+          <div
+            style={{
+              width: 24,
+              height: 24,
+              borderRadius: '50%',
+              backgroundColor: 'rgba(16, 185, 129, 0.1)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              color: '#059669',
+              cursor: 'pointer',
+            }}
+          >
+            <ChevronRight size={14} />
+          </div>
+        </div>
+
+        {/* Metric 3: Service Contracts - Soft Peach / Warm Amber Pill */}
+        <div
+          style={{
+            background: 'linear-gradient(135deg, #FFFDF8 0%, #FFF5EB 100%)',
+            border: '1px solid rgba(245, 158, 11, 0.2)',
+            borderRadius: 14,
+            padding: '10px 14px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            boxShadow: '0 4px 14px rgba(245, 158, 11, 0.04)',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <div
+              style={{
+                width: 36,
+                height: 36,
+                borderRadius: '50%',
+                backgroundColor: '#FFE8CC',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                color: '#EA580C',
+              }}
+            >
+              <Shield size={18} />
+            </div>
+            <div>
+              <div style={{ fontSize: 11.5, fontWeight: 700, color: '#1E1B4B', lineHeight: 1.1 }}>
+                Service Contracts
+              </div>
+              <div style={{ fontSize: 19, fontWeight: 900, color: '#D97706', lineHeight: 1.1, marginTop: 2 }}>
+                4 Contracts
+              </div>
+              <div style={{ fontSize: 10, color: '#16A34A', fontWeight: 600, marginTop: 2 }}>
+                ↑ +20.0% - 1 Updated
+              </div>
+            </div>
+          </div>
+          <div
+            style={{
+              width: 24,
+              height: 24,
+              borderRadius: '50%',
+              backgroundColor: 'rgba(217, 119, 6, 0.1)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              color: '#D97706',
+              cursor: 'pointer',
+            }}
+          >
+            <ChevronRight size={14} />
+          </div>
+        </div>
+
+        {/* Metric 4: Active Services - Soft Sky Blue Pill */}
+        <div
+          style={{
+            background: 'linear-gradient(135deg, #F9FBFF 0%, #EFF6FF 100%)',
+            border: '1px solid rgba(59, 130, 246, 0.2)',
+            borderRadius: 14,
+            padding: '10px 14px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            boxShadow: '0 4px 14px rgba(59, 130, 246, 0.04)',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <div
+              style={{
+                width: 36,
+                height: 36,
+                borderRadius: '50%',
+                backgroundColor: '#DBEAFE',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                color: '#2563EB',
+              }}
+            >
+              <Wrench size={18} />
+            </div>
+            <div>
+              <div style={{ fontSize: 11.5, fontWeight: 700, color: '#1E1B4B', lineHeight: 1.1 }}>
+                Active Services
+              </div>
+              <div style={{ fontSize: 19, fontWeight: 900, color: '#1E3A8A', lineHeight: 1.1, marginTop: 2 }}>
+                7 Active
+              </div>
+              <div style={{ fontSize: 10, color: '#16A34A', fontWeight: 600, marginTop: 2 }}>
+                ↑ +0.0% - No Change
+              </div>
+            </div>
+          </div>
+          <div
+            style={{
+              width: 24,
+              height: 24,
+              borderRadius: '50%',
+              backgroundColor: 'rgba(37, 99, 235, 0.1)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              color: '#2563EB',
+              cursor: 'pointer',
+            }}
+          >
+            <ChevronRight size={14} />
+          </div>
+        </div>
+      </div>
+
+      {/* 3. SECTION HEADER WITH TABS */}
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          marginBottom: '14px',
+          flexWrap: 'wrap',
+          gap: '12px',
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+          <div
+            style={{
+              width: '32px',
+              height: '32px',
+              borderRadius: '8px',
+              backgroundColor: '#EDE9FE',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              color: '#4C1D95',
+            }}
+          >
+            <CalendarDays size={18} />
+          </div>
+          <div>
+            <h2 style={{ fontSize: '15px', fontWeight: 700, color: '#1E1B4B', margin: 0 }}>
+              Service Details Schedule
+            </h2>
+            <div style={{ fontSize: '12px', color: '#64748B' }}>
+              View and manage all service schedules and configurations.
             </div>
           </div>
         </div>
 
-        {/* Custom Ultra-Clean Premium HTML Table */}
-        <div style={{ overflowX: 'auto', width: '100%' }}>
-          <table style={{ width: '100%', borderCollapse: 'separate', borderSpacing: 0, textAlign: 'left' }}>
+        {/* Tab Pills: All Services, AMC, Maintenance, Installation + Total Count */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+          {(['All Services', 'AMC', 'Maintenance', 'Installation'] as const).map((tab) => {
+            const isSelected = activeTab === tab;
+            return (
+              <button
+                key={tab}
+                onClick={() => setActiveTab(tab)}
+                style={{
+                  padding: '6px 14px',
+                  borderRadius: '16px',
+                  border: isSelected ? 'none' : '1px solid transparent',
+                  backgroundColor: isSelected ? '#4C1D95' : 'transparent',
+                  color: isSelected ? '#ffffff' : '#64748B',
+                  fontSize: '12px',
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                  transition: 'all 0.15s',
+                }}
+              >
+                {tab}
+              </button>
+            );
+          })}
+          <div
+            style={{
+              marginLeft: '8px',
+              fontSize: '13px',
+              fontWeight: 700,
+              color: '#1E1B4B',
+            }}
+          >
+            Total: <span style={{ color: '#4C1D95' }}>{services.length}</span>
+          </div>
+        </div>
+      </div>
+
+      {/* 4. SERVICE SCHEDULE TABLE (Deep Purple Header Theme) */}
+      <div
+        style={{
+          backgroundColor: '#ffffff',
+          borderRadius: '18px',
+          boxShadow: '0 4px 16px rgba(0,0,0,0.03)',
+          overflow: 'hidden',
+          border: '1px solid #E2E8F0',
+          marginBottom: '16px',
+        }}
+      >
+        <div style={{ overflowX: 'auto' }}>
+          <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
             <thead>
-              <tr style={{ backgroundColor: '#FAF9FE' }}>
-                <th
-                  style={{
-                    padding: '12px 18px',
-                    fontSize: 11,
-                    color: '#6B7280',
-                    fontWeight: 800,
-                    textTransform: 'uppercase',
-                    letterSpacing: '0.4px',
-                    width: 160,
-                  }}
-                >
-                  Tax Code & Rate
+              <tr
+                style={{
+                  background: 'linear-gradient(90deg, #4C1D95 0%, #3B0764 100%)',
+                  color: '#ffffff',
+                }}
+              >
+                <th style={{ padding: '16px 20px', fontSize: '11px', fontWeight: 800, letterSpacing: '0.6px', textTransform: 'uppercase' }}>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><Box size={13} /> Service ID</span>
                 </th>
-                <th
-                  style={{
-                    padding: '12px 18px',
-                    fontSize: 11,
-                    color: '#6B7280',
-                    fontWeight: 800,
-                    textTransform: 'uppercase',
-                    letterSpacing: '0.4px',
-                    minWidth: 280,
-                  }}
-                >
-                  Statutory Description
+                <th style={{ padding: '16px 20px', fontSize: '11px', fontWeight: 800, letterSpacing: '0.6px', textTransform: 'uppercase' }}>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><Wrench size={13} /> Service Name</span>
                 </th>
-                <th
-                  style={{
-                    padding: '12px 18px',
-                    fontSize: 11,
-                    color: '#6B7280',
-                    fontWeight: 800,
-                    textTransform: 'uppercase',
-                    letterSpacing: '0.4px',
-                    minWidth: 240,
-                  }}
-                >
-                  Jurisdiction Breakdown
+                <th style={{ padding: '16px 20px', fontSize: '11px', fontWeight: 800, letterSpacing: '0.6px', textTransform: 'uppercase' }}>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><Settings size={13} /> Service Type</span>
                 </th>
-                <th
-                  style={{
-                    padding: '12px 18px',
-                    fontSize: 11,
-                    color: '#6B7280',
-                    fontWeight: 800,
-                    textTransform: 'uppercase',
-                    letterSpacing: '0.4px',
-                    width: 140,
-                    textAlign: 'center',
-                  }}
-                >
-                  RCM Status
+                <th style={{ padding: '16px 20px', fontSize: '11px', fontWeight: 800, letterSpacing: '0.6px', textTransform: 'uppercase' }}>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>₹ Amount</span>
                 </th>
-                <th
-                  style={{
-                    padding: '12px 18px',
-                    fontSize: 11,
-                    color: '#6B7280',
-                    fontWeight: 800,
-                    textTransform: 'uppercase',
-                    letterSpacing: '0.4px',
-                    width: 130,
-                    textAlign: 'right',
-                  }}
-                >
-                  Actions
+                <th style={{ padding: '16px 20px', fontSize: '11px', fontWeight: 800, letterSpacing: '0.6px', textTransform: 'uppercase' }}>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><CheckCircle2 size={13} /> Status</span>
+                </th>
+                <th style={{ padding: '16px 20px', fontSize: '11px', fontWeight: 800, letterSpacing: '0.6px', textTransform: 'uppercase' }}>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><Calendar size={13} /> Date</span>
+                </th>
+                <th style={{ padding: '16px 20px', fontSize: '11px', fontWeight: 800, letterSpacing: '0.6px', textTransform: 'uppercase', textAlign: 'center' }}>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><Zap size={13} /> Actions</span>
                 </th>
               </tr>
             </thead>
             <tbody>
-              {filteredRates.length === 0 ? (
-                <tr>
-                  <td colSpan={5} style={{ padding: '40px', textAlign: 'center', color: '#9CA3AF', fontSize: 13 }}>
-                    No statutory tax rates match your search criteria.
-                  </td>
-                </tr>
-              ) : (
-                filteredRates.map((t, idx) => (
+              {filteredServices.map((item, index) => {
+                return (
                   <tr
-                    key={t.key}
+                    key={item.id}
                     style={{
-                      transition: 'background-color 0.15s ease',
-                      backgroundColor: idx % 2 === 0 ? '#FFFFFF' : '#FCFBFE',
+                      borderBottom: index === filteredServices.length - 1 ? 'none' : '1px solid #F1F5F9',
+                      transition: 'background-color 0.15s',
                     }}
-                    onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#F6F2FD')}
-                    onMouseLeave={(e) =>
-                      (e.currentTarget.style.backgroundColor = idx % 2 === 0 ? '#FFFFFF' : '#FCFBFE')
-                    }
+                    onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#FAF8FF')}
+                    onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'transparent')}
                   >
-                    {/* 1. Tax Code & Rate */}
-                    <td style={{ padding: '14px 18px', borderBottom: '1px solid #F3F0FA', whiteSpace: 'nowrap' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                        <div
-                          style={{
-                            width: 44,
-                            height: 44,
-                            borderRadius: 12,
-                            background: 'linear-gradient(135deg, #F3EEFF 0%, #E9DEFF 100%)',
-                            border: '1px solid #DDD3F5',
-                            display: 'flex',
-                            flexDirection: 'column',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            flexShrink: 0,
-                            boxShadow: '0 2px 6px rgba(117, 68, 214, 0.08)',
-                          }}
-                        >
-                          <span style={{ fontSize: 13, fontWeight: 900, color: '#5421A8', lineHeight: 1 }}>
-                            {t.rate}%
-                          </span>
-                          <span style={{ fontSize: 9, fontWeight: 800, color: '#7544D6', textTransform: 'uppercase', marginTop: 2 }}>
-                            {t.category}
-                          </span>
-                        </div>
-                        <div>
-                          <div style={{ fontWeight: 800, color: '#1E1B4B', fontSize: 13.5 }}>{t.code}</div>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 4, marginTop: 2 }}>
-                            <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#16A34A' }} />
-                            <span style={{ fontSize: 10.5, fontWeight: 700, color: '#16A34A' }}>Active</span>
-                          </div>
-                        </div>
+                    {/* Service ID Badge */}
+                    <td style={{ padding: '16px 20px' }}>
+                      <span
+                        style={{
+                          backgroundColor: '#F3E8FF',
+                          color: '#4C1D95',
+                          fontWeight: 800,
+                          fontSize: '12px',
+                          padding: '4px 12px',
+                          borderRadius: '16px',
+                          display: 'inline-block',
+                        }}
+                      >
+                        {item.code}
+                      </span>
+                    </td>
+
+                    {/* Service Name */}
+                    <td style={{ padding: '16px 20px' }}>
+                      <div style={{ fontSize: '13px', fontWeight: 700, color: '#1E293B' }}>
+                        {item.name}
                       </div>
                     </td>
 
-                    {/* 2. Statutory Description */}
-                    <td style={{ padding: '14px 18px', borderBottom: '1px solid #F3F0FA' }}>
-                      <div style={{ fontWeight: 800, color: '#1E1B4B', fontSize: 13.5, lineHeight: 1.3 }}>
-                        {t.taxName}
-                      </div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 4 }}>
-                        <span
-                          style={{
-                            backgroundColor: '#F3EEFF',
-                            color: '#7544D6',
-                            fontWeight: 700,
-                            fontSize: 11,
-                            padding: '2px 8px',
-                            borderRadius: 6,
-                          }}
-                        >
-                          HSN/SAC: {t.hsnSacRange}
-                        </span>
-                        <span style={{ fontSize: 11, color: '#64748B', fontWeight: 600 }}>
-                          Scope: <strong style={{ color: '#334155' }}>{t.appliesTo}</strong>
-                        </span>
-                      </div>
+                    {/* Service Type with Icon Badge */}
+                    <td style={{ padding: '16px 20px' }}>
+                      <span
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '6px',
+                          backgroundColor: item.type.includes('AMC')
+                            ? '#F5F3FF'
+                            : item.type.includes('Installation')
+                            ? '#EFF6FF'
+                            : '#F0FDF4',
+                          color: item.type.includes('AMC')
+                            ? '#4C1D95'
+                            : item.type.includes('Installation')
+                            ? '#2563EB'
+                            : '#16A34A',
+                          border: `1px solid ${
+                            item.type.includes('AMC')
+                              ? '#DDD6FE'
+                              : item.type.includes('Installation')
+                              ? '#BFDBFE'
+                              : '#BBF7D0'
+                          }`,
+                          borderRadius: '14px',
+                          padding: '4px 12px',
+                          fontSize: '11px',
+                          fontWeight: 700,
+                        }}
+                      >
+                        {item.type.includes('AMC') ? (
+                          <PenTool size={11} />
+                        ) : item.type.includes('Installation') ? (
+                          <Home size={11} />
+                        ) : (
+                          <Settings size={11} />
+                        )}
+                        {item.type}
+                      </span>
                     </td>
 
-                    {/* 3. Jurisdiction Breakdown */}
-                    <td style={{ padding: '14px 18px', borderBottom: '1px solid #F3F0FA', whiteSpace: 'nowrap' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                        <div
-                          style={{
-                            background: '#F8FAFC',
-                            border: '1px solid #E2E8F0',
-                            borderRadius: 8,
-                            padding: '3px 8px',
-                            fontSize: 11,
-                          }}
-                        >
-                          <span style={{ color: '#64748B', fontWeight: 700 }}>CGST</span>{' '}
-                          <strong style={{ color: '#1E1B4B' }}>{t.cgstRate}%</strong>
-                        </div>
-                        <div
-                          style={{
-                            background: '#F8FAFC',
-                            border: '1px solid #E2E8F0',
-                            borderRadius: 8,
-                            padding: '3px 8px',
-                            fontSize: 11,
-                          }}
-                        >
-                          <span style={{ color: '#64748B', fontWeight: 700 }}>SGST</span>{' '}
-                          <strong style={{ color: '#1E1B4B' }}>{t.sgstRate}%</strong>
-                        </div>
-                        <div
-                          style={{
-                            background: 'linear-gradient(135deg, #FAF5FF 0%, #F3E8FF 100%)',
-                            border: '1px solid #DDD6FE',
-                            borderRadius: 8,
-                            padding: '3px 10px',
-                            fontSize: 11,
-                          }}
-                        >
-                          <span style={{ color: '#6D28D9', fontWeight: 700 }}>IGST</span>{' '}
-                          <strong style={{ color: '#4C1D95' }}>{t.igstRate}%</strong>
-                        </div>
-                      </div>
+                    {/* Amount */}
+                    <td style={{ padding: '16px 20px' }}>
+                      <span style={{ fontSize: '13.5px', fontWeight: 800, color: '#1E293B' }}>
+                        {item.amount}
+                      </span>
                     </td>
 
-                    {/* 4. RCM Status */}
-                    <td style={{ padding: '14px 18px', borderBottom: '1px solid #F3F0FA', textAlign: 'center' }}>
-                      {t.reverseCharge ? (
-                        <span
-                          style={{
-                            backgroundColor: '#FEF3C7',
-                            color: '#B45309',
-                            fontWeight: 700,
-                            fontSize: 11,
-                            padding: '3px 10px',
-                            borderRadius: 12,
-                            display: 'inline-block',
-                            border: '1px solid #FDE68A',
-                          }}
-                        >
-                          RCM Active
-                        </span>
-                      ) : (
-                        <span style={{ color: '#94A3B8', fontSize: 12, fontWeight: 600 }}>Standard</span>
-                      )}
+                    {/* Status */}
+                    <td style={{ padding: '16px 20px' }}>
+                      <span
+                        style={{
+                          display: 'inline-block',
+                          backgroundColor:
+                            item.status === 'Active'
+                              ? '#ECFDF5'
+                              : item.status === 'Pending'
+                              ? '#FEF3C7'
+                              : '#F5F3FF',
+                          color:
+                            item.status === 'Active'
+                              ? '#15803D'
+                              : item.status === 'Pending'
+                              ? '#B45309'
+                              : '#4C1D95',
+                          borderRadius: '14px',
+                          padding: '4px 12px',
+                          fontSize: '11px',
+                          fontWeight: 700,
+                        }}
+                      >
+                        ● {item.status}
+                      </span>
                     </td>
 
-                    {/* 5. Actions */}
-                    <td style={{ padding: '14px 18px', borderBottom: '1px solid #F3F0FA', textAlign: 'right' }}>
-                      <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                    {/* Date */}
+                    <td style={{ padding: '16px 20px', fontSize: '12.5px', color: '#64748B' }}>
+                      {item.date}
+                    </td>
+
+                    {/* Actions: Edit & View */}
+                    <td style={{ padding: '16px 20px', textAlign: 'center' }}>
+                      <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
                         <button
-                          onClick={() => message.info(`Configuring rules for ${t.code}`)}
+                          onClick={() => handleOpenEdit(item)}
                           style={{
-                            background: '#F3EEFF',
-                            border: '1px solid #DDD6FE',
-                            color: '#5421A8',
-                            borderRadius: 8,
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '4px',
+                            backgroundColor: '#ffffff',
+                            border: '1px solid #E2E8F0',
+                            borderRadius: '16px',
+                            padding: '4px 12px',
+                            fontSize: '11px',
                             fontWeight: 700,
-                            fontSize: 11.5,
-                            padding: '4px 10px',
+                            color: '#4C1D95',
                             cursor: 'pointer',
                           }}
                         >
-                          Edit
+                          <Edit2 size={11} /> Edit
                         </button>
                         <button
-                          onClick={() => message.warning(`Tax code ${t.code} is system protected`)}
+                          onClick={() => {
+                            setSelectedService(item);
+                            setViewModalOpen(true);
+                          }}
                           style={{
-                            background: 'transparent',
-                            border: 'none',
-                            color: '#EF4444',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '4px',
+                            backgroundColor: '#ffffff',
+                            border: '1px solid #E2E8F0',
+                            borderRadius: '16px',
+                            padding: '4px 12px',
+                            fontSize: '11px',
                             fontWeight: 700,
-                            fontSize: 11.5,
-                            padding: '4px 6px',
+                            color: '#1E1B4B',
                             cursor: 'pointer',
                           }}
                         >
-                          Disable
+                          <Eye size={11} /> View
                         </button>
                       </div>
                     </td>
                   </tr>
-                ))
-              )}
+                );
+              })}
             </tbody>
           </table>
         </div>
       </div>
 
-      {/* 4. ADD TAX MODAL */}
-      <Modal
-        title={null}
-        open={isModalOpen}
-        onCancel={() => setIsModalOpen(false)}
-        footer={null}
-        width={680}
-        styles={{ body: { padding: 0 } }}
+      {/* 5. FOOTER PAGINATION BAR */}
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          padding: '4px 8px',
+        }}
       >
-        <div style={{ borderRadius: 20, overflow: 'hidden', background: '#FFFFFF' }}>
-          {/* Modal Header */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px', color: '#1E293B', fontWeight: 600 }}>
           <div
             style={{
-              background: 'linear-gradient(135deg, #2D1065 0%, #4C1D95 60%, #6D28D9 100%)',
-              padding: '20px 24px',
+              width: '18px',
+              height: '18px',
+              borderRadius: '50%',
+              backgroundColor: '#4C1D95',
+              color: '#ffffff',
               display: 'flex',
               alignItems: 'center',
-              justifyContent: 'space-between',
-              color: '#FFFFFF',
+              justifyContent: 'center',
+              fontSize: '11px',
             }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-              <div
-                style={{
-                  width: 44,
-                  height: 44,
-                  borderRadius: 14,
-                  background: 'rgba(255, 255, 255, 0.18)',
-                  backdropFilter: 'blur(8px)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  border: '1px solid rgba(255, 255, 255, 0.25)',
-                }}
-              >
-                <Percent size={22} color="#FFFFFF" strokeWidth={2.4} />
-              </div>
-              <div>
-                <h3 style={{ margin: 0, fontSize: 17, fontWeight: 800, color: '#FFFFFF' }}>
-                  Create Statutory Tax Slabs
-                </h3>
-                <div style={{ fontSize: 11.5, color: 'rgba(255, 255, 255, 0.8)', marginTop: 2 }}>
-                  Central Goods & Services Tax (CGST), SGST, IGST or Withholding TDS/TCS
-                </div>
-              </div>
-            </div>
+            i
+          </div>
+          <span>Total Services : {filteredServices.length}</span>
+        </div>
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
             <button
-              onClick={() => setIsModalOpen(false)}
+              disabled
               style={{
-                background: 'rgba(255, 255, 255, 0.12)',
-                border: '1px solid rgba(255, 255, 255, 0.2)',
-                width: 30,
-                height: 30,
+                width: '30px',
+                height: '30px',
                 borderRadius: '50%',
+                border: '1px solid #E2E8F0',
+                backgroundColor: '#ffffff',
+                color: '#94A3B8',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                cursor: 'not-allowed',
+              }}
+            >
+              <ChevronLeft size={16} />
+            </button>
+            <button
+              style={{
+                width: '30px',
+                height: '30px',
+                borderRadius: '50%',
+                border: 'none',
+                backgroundColor: '#4C1D95',
+                color: '#ffffff',
+                fontWeight: 700,
+                fontSize: '12px',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
                 cursor: 'pointer',
-                color: '#FFFFFF',
               }}
             >
-              ✕
+              1
+            </button>
+            <button
+              disabled
+              style={{
+                width: '30px',
+                height: '30px',
+                borderRadius: '50%',
+                border: '1px solid #E2E8F0',
+                backgroundColor: '#ffffff',
+                color: '#94A3B8',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                cursor: 'not-allowed',
+              }}
+            >
+              <ChevronRight size={16} />
             </button>
           </div>
 
-          <div style={{ padding: '24px' }}>
-            <Form form={form} layout="vertical" onFinish={handleAddTax} initialValues={{ category: 'GST', rate: 18, appliesTo: 'Products & Services' }}>
-              <Row gutter={16}>
-                <Col span={12}>
-                  <Form.Item name="code" label="Tax Code Identifier" rules={[{ required: true, message: 'Code required (e.g. GST-18)' }]}>
-                    <Input placeholder="e.g. GST-18, TCS-0.1" size="large" style={{ borderRadius: 10 }} />
-                  </Form.Item>
-                </Col>
-                <Col span={12}>
-                  <Form.Item name="category" label="Tax Classification" rules={[{ required: true }]}>
-                    <Select
-                      size="large"
-                      options={[
-                        { value: 'GST', label: 'GST (Goods and Services Tax)' },
-                        { value: 'TCS', label: 'TCS (Tax Collected at Source)' },
-                        { value: 'TDS', label: 'TDS (Tax Deducted at Source)' },
-                        { value: 'EXEMPT', label: 'Exempt / Zero Rated' },
-                      ]}
-                    />
-                  </Form.Item>
-                </Col>
-                <Col span={24}>
-                  <Form.Item name="taxName" label="Official Tax Nomenclature" rules={[{ required: true }]}>
-                    <Input placeholder="e.g. Industrial Machinery and Spare Parts" size="large" style={{ borderRadius: 10 }} />
-                  </Form.Item>
-                </Col>
-                <Col span={12}>
-                  <Form.Item name="rate" label="Applicable Tax Rate (%)" rules={[{ required: true }]}>
-                    <InputNumber min={0} max={100} step={0.1} size="large" style={{ width: '100%', borderRadius: 10 }} />
-                  </Form.Item>
-                </Col>
-                <Col span={12}>
-                  <Form.Item name="appliesTo" label="Application Boundary">
-                    <Select
-                      size="large"
-                      options={[
-                        { value: 'Products & Services', label: 'Products & Services' },
-                        { value: 'Only Goods', label: 'Only Goods' },
-                        { value: 'Only Services', label: 'Only Services' },
-                        { value: 'Contracts', label: 'Contracts' },
-                      ]}
-                    />
-                  </Form.Item>
-                </Col>
-                <Col span={24}>
-                  <Form.Item name="hsnSacRange" label="Associated HSN / SAC Code Pattern">
-                    <Input placeholder="e.g. 84000000 - 84999999" size="large" style={{ borderRadius: 10 }} />
-                  </Form.Item>
-                </Col>
-                <Col span={24}>
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: '#F8FAFC', padding: '12px 16px', borderRadius: 12, border: '1px solid #E2E8F0' }}>
-                    <div>
-                      <div style={{ fontWeight: 700, fontSize: 13, color: '#1E1B4B' }}>Reverse Charge Mechanism (RCM)</div>
-                      <div style={{ fontSize: 11.5, color: '#64748B' }}>Enable if tax liability rests on the recipient instead of supplier</div>
-                    </div>
-                    <Form.Item name="reverseCharge" valuePropName="checked" noStyle>
-                      <Switch />
-                    </Form.Item>
-                  </div>
-                </Col>
-              </Row>
+          <select
+            style={{
+              border: '1px solid #E2E8F0',
+              borderRadius: '8px',
+              padding: '5px 10px',
+              fontSize: '12px',
+              color: '#1E293B',
+              backgroundColor: '#ffffff',
+              outline: 'none',
+              cursor: 'pointer',
+            }}
+          >
+            <option>10 / page</option>
+            <option>20 / page</option>
+            <option>50 / page</option>
+          </select>
+        </div>
+      </div>
 
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 12, marginTop: 24 }}>
-                <Button onClick={() => setIsModalOpen(false)} style={{ borderRadius: 20, height: 38, padding: '0 20px', fontWeight: 600 }}>
-                  Cancel
-                </Button>
-                <Button
-                  type="primary"
-                  htmlType="submit"
-                  style={{
-                    background: 'linear-gradient(135deg, #3B1678 0%, #581C87 50%, #6D28D9 100%)',
-                    border: 'none',
-                    borderRadius: 20,
-                    height: 38,
-                    padding: '0 24px',
-                    fontWeight: 800,
-                  }}
-                >
-                  Save Tax Slab
-                </Button>
-              </div>
-            </Form>
+      {/* Add / Edit Service Modal */}
+      <Modal
+        title={editingItem ? `Edit Service - ${editingItem.code}` : 'Create New Service'}
+        open={isModalOpen}
+        onCancel={() => setIsModalOpen(false)}
+        onOk={handleSave}
+        okText={editingItem ? 'Save Changes' : 'Create Service'}
+        okButtonProps={{
+          style: {
+            background: 'linear-gradient(135deg, #4C1D95 0%, #3B0764 100%)',
+            borderColor: '#4C1D95',
+            borderRadius: 8,
+            fontWeight: 700,
+          },
+        }}
+      >
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 14, paddingTop: 10 }}>
+          <div>
+            <label style={{ fontSize: 12, fontWeight: 700, color: '#374151', display: 'block', marginBottom: 4 }}>
+              Service ID
+            </label>
+            <Input value={formCode} onChange={(e) => setFormCode(e.target.value)} />
+          </div>
+          <div>
+            <label style={{ fontSize: 12, fontWeight: 700, color: '#374151', display: 'block', marginBottom: 4 }}>
+              Service Name
+            </label>
+            <Input value={formName} onChange={(e) => setFormName(e.target.value)} placeholder="e.g. Standard Service Plan" />
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+            <div>
+              <label style={{ fontSize: 12, fontWeight: 700, color: '#374151', display: 'block', marginBottom: 4 }}>
+                Service Type
+              </label>
+              <Select
+                value={formType}
+                onChange={(val) => setFormType(val)}
+                style={{ width: '100%' }}
+                options={[
+                  { value: 'AMC Services', label: 'AMC Services' },
+                  { value: 'Maintenance', label: 'Maintenance' },
+                  { value: 'Installation', label: 'Installation' },
+                ]}
+              />
+            </div>
+            <div>
+              <label style={{ fontSize: 12, fontWeight: 700, color: '#374151', display: 'block', marginBottom: 4 }}>
+                Category
+              </label>
+              <Select
+                value={formCategory}
+                onChange={(val) => setFormCategory(val as any)}
+                style={{ width: '100%' }}
+                options={[
+                  { value: 'AMC', label: 'AMC' },
+                  { value: 'Maintenance', label: 'Maintenance' },
+                  { value: 'Installation', label: 'Installation' },
+                ]}
+              />
+            </div>
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+            <div>
+              <label style={{ fontSize: 12, fontWeight: 700, color: '#374151', display: 'block', marginBottom: 4 }}>
+                Amount
+              </label>
+              <Input value={formAmount} onChange={(e) => setFormAmount(e.target.value)} placeholder="₹1,500" />
+            </div>
+            <div>
+              <label style={{ fontSize: 12, fontWeight: 700, color: '#374151', display: 'block', marginBottom: 4 }}>
+                Status
+              </label>
+              <Select
+                value={formStatus}
+                onChange={(val) => setFormStatus(val as any)}
+                style={{ width: '100%' }}
+                options={[
+                  { value: 'Active', label: 'Active' },
+                  { value: 'Pending', label: 'Pending' },
+                  { value: 'Completed', label: 'Completed' },
+                ]}
+              />
+            </div>
           </div>
         </div>
+      </Modal>
+
+      {/* View Details Modal */}
+      <Modal
+        title={
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#4C1D95', fontWeight: 800 }}>
+            <Eye size={18} />
+            <span>Service Details - {selectedService?.code}</span>
+          </div>
+        }
+        open={viewModalOpen}
+        onCancel={() => setViewModalOpen(false)}
+        footer={null}
+        width={450}
+      >
+        {selectedService && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12, paddingTop: 10 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0', borderBottom: '1px solid #F3F4F6' }}>
+              <span style={{ color: '#6B7280' }}>Service ID:</span>
+              <span style={{ fontWeight: 800, color: '#4C1D95' }}>{selectedService.code}</span>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0', borderBottom: '1px solid #F3F4F6' }}>
+              <span style={{ color: '#6B7280' }}>Service Name:</span>
+              <span style={{ fontWeight: 700, color: '#111827' }}>{selectedService.name}</span>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0', borderBottom: '1px solid #F3F4F6' }}>
+              <span style={{ color: '#6B7280' }}>Service Type:</span>
+              <span style={{ fontWeight: 600, color: '#4B5563' }}>{selectedService.type}</span>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0', borderBottom: '1px solid #F3F4F6' }}>
+              <span style={{ color: '#6B7280' }}>Amount:</span>
+              <span style={{ fontWeight: 800, color: '#111827' }}>{selectedService.amount}</span>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0', borderBottom: '1px solid #F3F4F6' }}>
+              <span style={{ color: '#6B7280' }}>Status:</span>
+              <span style={{ backgroundColor: '#ECFDF5', color: '#15803D', fontWeight: 800, padding: '2px 10px', borderRadius: 12 }}>
+                {selectedService.status}
+              </span>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0' }}>
+              <span style={{ color: '#6B7280' }}>Date:</span>
+              <span style={{ fontWeight: 600, color: '#6B7280' }}>{selectedService.date}</span>
+            </div>
+          </div>
+        )}
       </Modal>
     </div>
   );
 };
+export default TaxConfigurationPage;
+

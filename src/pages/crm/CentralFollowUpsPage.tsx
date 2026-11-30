@@ -1297,7 +1297,7 @@ export const CentralFollowUpsPage: React.FC = () => {
         }}
         footer={null}
         width={680}
-        destroyOnClose
+        destroyOnHidden
       >
         <Form
           form={form}
@@ -1522,7 +1522,7 @@ export const CentralFollowUpsPage: React.FC = () => {
         onCancel={() => setCompleteModalFlw(null)}
         footer={null}
         width={500}
-        destroyOnClose
+        destroyOnHidden
       >
         <Form form={completeForm} layout="vertical" onFinish={handleCompleteFollowUp} style={{ marginTop: 14 }}>
           <Form.Item
@@ -1588,7 +1588,7 @@ export const CentralFollowUpsPage: React.FC = () => {
         onCancel={() => setRescheduleModalFlw(null)}
         footer={null}
         width={450}
-        destroyOnClose
+        destroyOnHidden
       >
         <Form form={rescheduleForm} layout="vertical" onFinish={handleRescheduleFollowUp} style={{ marginTop: 14 }}>
           <Row gutter={12}>
@@ -1661,8 +1661,8 @@ export const CentralFollowUpsPage: React.FC = () => {
         }
         open={!!viewFlw}
         onClose={() => setViewFlw(null)}
-        width={550}
-        destroyOnClose
+        size={550}
+        destroyOnHidden
       >
         {viewFlw && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>

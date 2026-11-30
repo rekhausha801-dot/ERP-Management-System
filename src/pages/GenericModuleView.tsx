@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { Card, Table, Button, Input, Tag, Space, Typography, Modal, Form, Select, DatePicker, message, Tooltip, Row, Col, Descriptions } from 'antd';
-import { Plus, Search, Filter, Download, FileSpreadsheet, FileText, ArrowLeft, CheckCircle, XCircle, Clock, AlertTriangle, Eye, Edit, Trash2 } from 'lucide-react';
+import { Plus, Search, Filter, Download, FileSpreadsheet, FileText, ArrowLeft, CheckCircle, XCircle, Clock, AlertTriangle, Eye, Edit, Trash2, Plug, Bell } from 'lucide-react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { PageHeader } from '../components';
 
@@ -55,6 +55,15 @@ export function getMockRecordsForModule(moduleName: string) {
     ];
   }
 
+  if (norm.includes('audit')) {
+    return [
+      { key: '1', logId: 'LOG-1001', user: 'Admin', module: 'Employee Management', action: 'Created', description: 'New employee EMP-048 added', dateTime: '23-11-2026 10:15 AM', status: 'Success' },
+      { key: '2', logId: 'LOG-1002', user: 'Service Manager', module: 'Service Requests', action: 'Approved', description: 'Request SR-102 approved', dateTime: '23-11-2026 10:20 AM', status: 'Success' },
+      { key: '3', logId: 'LOG-1003', user: 'Admin', module: 'Payroll', action: 'Updated', description: 'Employee salary details modified', dateTime: '23-11-2026 10:30 AM', status: 'Success' },
+      { key: '4', logId: 'LOG-1004', user: 'Technician', module: 'Attendance', action: 'Login', description: 'User logged into the system', dateTime: '23-11-2026 10:45 AM', status: 'Success' },
+    ];
+  }
+
   // Default dynamic commercial/service enterprise data
   return [
     { key: '1', code: `REC-${Math.floor(1000 + Math.random() * 9000)}`, name: `${moduleName} Standard Entry 1`, category: 'Enterprise Core', ...(norm.includes('pricing') ? { amount: '₹4,50,000' } : {}), status: 'Active / Approved', date: '2026-11-16', updatedBy: 'Admin Team' },
@@ -78,6 +87,7 @@ export const GenericModuleView: React.FC<{
   const [form] = Form.useForm();
 
   const autoTitle = title || location.pathname.split('/').pop()?.replace(/-/g, ' ').toUpperCase() || 'Module View';
+  const isAuditLog = autoTitle.toLowerCase().includes('audit');
   const [dataRecords, setDataRecords] = useState<any[]>(() => getMockRecordsForModule(autoTitle));
 
   const handleAcceptRecord = (rec: any) => {
@@ -159,28 +169,56 @@ export const GenericModuleView: React.FC<{
 
   return (
     <div style={{ paddingBottom: 24 }}>
-      <PageHeader
-        title={autoTitle}
-        subtitle={description || `Enterprise multi-tenant data records, operational auditing, and real-time processing for ${autoTitle}.`}
-        actions={
-          <Space>
-            <Button icon={<FileSpreadsheet size={15} color="#10B981" />} onClick={() => message.success(`Exporting ${autoTitle} to Excel...`)}>
-              Export Excel
-            </Button>
-            <Button icon={<FileText size={15} color="#EF4444" />} onClick={() => message.success(`Generating ${autoTitle} PDF Report...`)}>
-              Export PDF
-            </Button>
-            <Button
-              type="primary"
-              icon={<Plus size={15} />}
-              style={{ backgroundColor: '#4C1D95', borderColor: '#4C1D95', borderRadius: 12, fontWeight: 600 }}
-              onClick={() => setIsModalOpen(true)}
-            >
-              Add New Record
-            </Button>
-          </Space>
-        }
-      />
+      {/* Header Banner matching Notification Settings Image */}
+      <div
+        style={{
+          background: 'linear-gradient(135deg, #F3EEFD 0%, #EDE6FD 45%, #E3D7FA 100%)',
+          borderRadius: 24,
+          padding: '24px 32px',
+          marginBottom: 20,
+          border: '1px solid #E4DAF8',
+          boxShadow: '0 4px 20px rgba(109, 40, 217, 0.05)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          position: 'relative',
+          overflow: 'hidden',
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: 18, zIndex: 1 }}>
+          <div
+            style={{
+              width: 56,
+              height: 56,
+              borderRadius: 18,
+              background: 'linear-gradient(135deg, #4C1D95 0%, #3B0764 100%)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              boxShadow: '0 6px 16px rgba(91, 33, 182, 0.3)',
+              color: '#FFFFFF',
+              flexShrink: 0,
+            }}
+          >
+            {autoTitle.toLowerCase().includes('notification') ? (
+              <Bell size={26} color="#FFFFFF" />
+            ) : autoTitle.toLowerCase().includes('payment') || autoTitle.toLowerCase().includes('invoice') ? (
+              <FileText size={26} color="#FFFFFF" />
+            ) : (
+              <Plug size={26} color="#FFFFFF" />
+            )}
+          </div>
+          <div>
+            <h1 style={{ fontSize: 22, fontWeight: 900, color: '#1E1B4B', margin: '0 0 4px 0', letterSpacing: '-0.3px' }}>
+              {autoTitle}
+            </h1>
+            <p style={{ fontSize: 13, color: '#64748B', margin: 0, fontWeight: 400 }}>
+              {description || `Enterprise multi-tenant data records, operational settings, and real-time processing for ${autoTitle}.`}
+            </p>
+          </div>
+        </div>
+
+      </div>
 
       {/* Control / Filter Bar */}
       <Card
@@ -188,7 +226,7 @@ export const GenericModuleView: React.FC<{
         style={{
           borderRadius: 16,
           backgroundColor: '#FFFFFF',
-          boxShadow: '0 10px 30px rgba(15, 23, 42, 0.08), 0 2px 8px rgba(15, 23, 42, 0.04)',
+          boxShadow: '0 2px 10px rgba(15, 23, 42, 0.03)',
           border: '1px solid rgba(226, 232, 240, 0.8)',
           marginBottom: 16,
         }}
@@ -212,7 +250,8 @@ export const GenericModuleView: React.FC<{
             <Button
               icon={<Filter size={14} />}
               style={{
-                borderRadius: 10,
+                borderRadius: 12,
+                fontWeight: 600,
                 boxShadow: '0 2px 8px rgba(15, 23, 42, 0.04)',
                 border: '1px solid rgba(226, 232, 240, 0.8)',
               }}
@@ -228,14 +267,263 @@ export const GenericModuleView: React.FC<{
         </div>
       </Card>
 
-      {/* Main Data Table */}
-      <Table
-        dataSource={filteredData}
-        columns={allColumns}
-        pagination={{ pageSize: 8, showSizeChanger: true }}
-        bordered={false}
-        size="middle"
-      />
+      {/* Main Data Table - Deep Purple Gradient Header Matching Image */}
+      <div
+        style={{
+          borderRadius: 20,
+          backgroundColor: '#FFFFFF',
+          border: '1px solid #ECE8F6',
+          boxShadow: '0 4px 20px rgba(84, 33, 168, 0.05)',
+          overflow: 'hidden',
+          marginBottom: 16,
+        }}
+      >
+        <div style={{ overflowX: 'auto' }}>
+          {isAuditLog ? (
+            <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
+              <thead>
+                <tr style={{ background: 'linear-gradient(135deg, #4C1D95 0%, #3B0764 100%)', color: '#FFFFFF' }}>
+                  <th style={{ padding: '16px 20px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.6px' }}>
+                    Log ID
+                  </th>
+                  <th style={{ padding: '16px 20px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.6px' }}>
+                    User
+                  </th>
+                  <th style={{ padding: '16px 20px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.6px' }}>
+                    Module
+                  </th>
+                  <th style={{ padding: '16px 20px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.6px' }}>
+                    Action
+                  </th>
+                  <th style={{ padding: '16px 20px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.6px' }}>
+                    Description
+                  </th>
+                  <th style={{ padding: '16px 20px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.6px' }}>
+                    Date & Time
+                  </th>
+                  <th style={{ padding: '16px 20px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.6px' }}>
+                    Status
+                  </th>
+                  <th style={{ padding: '16px 20px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.6px', textAlign: 'center' }}>
+                    Actions
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredData.map((row: any, idx: number) => (
+                  <tr
+                    key={row.key || idx}
+                    style={{
+                      borderBottom: idx === filteredData.length - 1 ? 'none' : '1px solid #F3F4F6',
+                      backgroundColor: idx % 2 === 0 ? '#FFFFFF' : '#FAF9FE',
+                      transition: 'background-color 0.15s',
+                    }}
+                    onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#F5F3FF')}
+                    onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = idx % 2 === 0 ? '#FFFFFF' : '#FAF9FE')}
+                  >
+                    <td style={{ padding: '14px 20px' }}>
+                      <span
+                        style={{
+                          backgroundColor: '#F3E8FF',
+                          color: '#4C1D95',
+                          fontWeight: 800,
+                          fontSize: 12,
+                          padding: '4px 10px',
+                          borderRadius: 14,
+                          display: 'inline-block',
+                        }}
+                      >
+                        {row.logId || row.code}
+                      </span>
+                    </td>
+                    <td style={{ padding: '14px 20px', fontWeight: 700, color: '#1E1B4B', fontSize: 13 }}>
+                      {row.user || row.name || '-'}
+                    </td>
+                    <td style={{ padding: '14px 20px', fontSize: 12.5, color: '#4B5563', fontWeight: 600 }}>
+                      {row.module || row.category || '-'}
+                    </td>
+                    <td style={{ padding: '14px 20px', fontSize: 12.5, color: '#1E1B4B', fontWeight: 600 }}>
+                      {row.action || '-'}
+                    </td>
+                    <td style={{ padding: '14px 20px', fontSize: 12.5, color: '#475569' }}>
+                      {row.description || row.details || '-'}
+                    </td>
+                    <td style={{ padding: '14px 20px', fontSize: 12.5, color: '#64748B', whiteSpace: 'nowrap' }}>
+                      {row.dateTime || row.date || '23-11-2026 10:15 AM'}
+                    </td>
+                    <td style={{ padding: '14px 20px' }}>
+                      <span style={{ backgroundColor: '#ECFDF5', color: '#15803D', padding: '4px 12px', borderRadius: 16, fontSize: 11, fontWeight: 700 }}>
+                        ● {row.status || 'Success'}
+                      </span>
+                    </td>
+                    <td style={{ padding: '14px 20px', textAlign: 'center' }}>
+                      <button
+                        onClick={() => {
+                          setSelectedRecord(row);
+                          setViewModalOpen(true);
+                        }}
+                        style={{
+                          backgroundColor: '#FAF5FF',
+                          border: '1px solid #E9D5FF',
+                          color: '#4C1D95',
+                          padding: '5px 14px',
+                          borderRadius: 16,
+                          fontSize: 11,
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: 4,
+                        }}
+                      >
+                        <Eye size={12} /> View
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ) : (
+          <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
+            <thead>
+              <tr style={{ background: 'linear-gradient(135deg, #4C1D95 0%, #3B0764 100%)', color: '#FFFFFF' }}>
+                <th style={{ padding: '16px 20px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.6px' }}>
+                  Code
+                </th>
+                <th style={{ padding: '16px 20px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.6px' }}>
+                  Name
+                </th>
+                <th style={{ padding: '16px 20px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.6px' }}>
+                  Category
+                </th>
+                <th style={{ padding: '16px 20px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.6px' }}>
+                  Status
+                </th>
+                <th style={{ padding: '16px 20px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.6px' }}>
+                  Date
+                </th>
+                <th style={{ padding: '16px 20px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.6px' }}>
+                  Updated By
+                </th>
+                <th style={{ padding: '16px 20px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.6px', textAlign: 'center' }}>
+                  Actions
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {filteredData.map((row: any, idx: number) => (
+                <tr
+                  key={row.key || idx}
+                  style={{
+                    borderBottom: idx === filteredData.length - 1 ? 'none' : '1px solid #F3F4F6',
+                    backgroundColor: idx % 2 === 0 ? '#FFFFFF' : '#FAF9FE',
+                    transition: 'background-color 0.15s',
+                  }}
+                  onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#F5F3FF')}
+                  onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = idx % 2 === 0 ? '#FFFFFF' : '#FAF9FE')}
+                >
+                  <td style={{ padding: '14px 20px' }}>
+                    <span
+                      style={{
+                        backgroundColor: '#F3E8FF',
+                        color: '#4C1D95',
+                        fontWeight: 800,
+                        fontSize: 12,
+                        padding: '4px 10px',
+                        borderRadius: 14,
+                        display: 'inline-block',
+                      }}
+                    >
+                      {row.code}
+                    </span>
+                  </td>
+                  <td style={{ padding: '14px 20px', fontWeight: 700, color: '#1E1B4B', fontSize: 13 }}>
+                    {row.name || row.supplier || row.client || '-'}
+                  </td>
+                  <td style={{ padding: '14px 20px', fontSize: 12.5, color: '#4B5563', fontWeight: 600 }}>
+                    {row.category || row.department || row.warehouse || row.account || '-'}
+                  </td>
+                  <td style={{ padding: '14px 20px' }}>
+                    {String(row.status || '').includes('Active') || String(row.status || '').includes('Approved') || String(row.status || '').includes('Completed') ? (
+                      <span style={{ backgroundColor: '#ECFDF5', color: '#15803D', padding: '4px 12px', borderRadius: 16, fontSize: 11, fontWeight: 700 }}>
+                        ● {row.status}
+                      </span>
+                    ) : String(row.status || '').includes('Pending') || String(row.status || '').includes('Processing') ? (
+                      <span style={{ backgroundColor: '#FEF3C7', color: '#B45309', padding: '4px 12px', borderRadius: 16, fontSize: 11, fontWeight: 700 }}>
+                        ● {row.status}
+                      </span>
+                    ) : (
+                      <span style={{ backgroundColor: '#F1F5F9', color: '#64748B', padding: '4px 12px', borderRadius: 16, fontSize: 11, fontWeight: 700 }}>
+                        ● {row.status}
+                      </span>
+                    )}
+                  </td>
+                  <td style={{ padding: '14px 20px', fontSize: 12.5, color: '#64748B' }}>
+                    {row.date || row.createdDate || row.joiningDate || row.nextDueDate || '2026-11-15'}
+                  </td>
+                  <td style={{ padding: '14px 20px', fontSize: 12.5, color: '#475569', fontWeight: 600 }}>
+                    {row.updatedBy || row.approvedBy || row.assignedTech || 'Admin Team'}
+                  </td>
+                  <td style={{ padding: '14px 20px', textAlign: 'center' }}>
+                    <button
+                      onClick={() => {
+                        setSelectedRecord(row);
+                        setViewModalOpen(true);
+                      }}
+                      style={{
+                        backgroundColor: '#FAF5FF',
+                        border: '1px solid #E9D5FF',
+                        color: '#4C1D95',
+                        padding: '5px 14px',
+                        borderRadius: 16,
+                        fontSize: 11,
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 4,
+                      }}
+                    >
+                      <Eye size={12} /> View
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          )}
+        </div>
+
+        {/* Bottom Total Records & Pagination */}
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            padding: '14px 20px',
+            borderTop: '1px solid #F1F5F9',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, fontWeight: 700, color: '#4C1D95' }}>
+            <span style={{ width: 18, height: 18, borderRadius: '50%', backgroundColor: '#4C1D95', color: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11 }}>
+              i
+            </span>
+            <span>Total Records : {filteredData.length}</span>
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              <button disabled style={{ width: 28, height: 28, borderRadius: 8, border: '1px solid #E2E8F0', backgroundColor: '#FFFFFF', color: '#94A3B8', cursor: 'not-allowed' }}>&lt;</button>
+              <span style={{ width: 28, height: 28, borderRadius: 8, backgroundColor: '#4C1D95', color: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: 12 }}>1</span>
+              <button disabled style={{ width: 28, height: 28, borderRadius: 8, border: '1px solid #E2E8F0', backgroundColor: '#FFFFFF', color: '#94A3B8', cursor: 'not-allowed' }}>&gt;</button>
+            </div>
+            <select style={{ border: '1px solid #E2E8F0', borderRadius: 8, padding: '4px 8px', fontSize: 12, outline: 'none', cursor: 'pointer' }}>
+              <option>10 / page</option>
+              <option>20 / page</option>
+            </select>
+          </div>
+        </div>
+      </div>
 
       {/* Add New Record Modal */}
       <Modal
@@ -284,7 +572,7 @@ export const GenericModuleView: React.FC<{
               {autoTitle} – Record Details
             </span>
             {selectedRecord && selectedRecord.code && (
-              <span style={{ color: '#A855F7', fontWeight: 600, fontSize: 13 }}>
+              <span style={{ color: '#5B21B6', fontWeight: 600, fontSize: 13 }}>
                 ({selectedRecord.code})
               </span>
             )}
@@ -355,7 +643,7 @@ export const GenericModuleView: React.FC<{
                       ) : key === 'amount' || key === 'baseAmount' || key === 'finalAmount' ? (
                         <span style={{ fontWeight: 700, color: '#181433', fontSize: 14 }}>{String(val)}</span>
                       ) : key === 'code' ? (
-                        <span style={{ fontWeight: 700, color: '#A855F7' }}>{String(val)}</span>
+                        <span style={{ fontWeight: 700, color: '#5B21B6' }}>{String(val)}</span>
                       ) : (
                         <span>{String(val)}</span>
                       )}
@@ -369,3 +657,4 @@ export const GenericModuleView: React.FC<{
     </div>
   );
 };
+

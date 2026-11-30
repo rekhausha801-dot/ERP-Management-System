@@ -798,7 +798,7 @@ export const CustomerActivitiesHistoryPage: React.FC = () => {
       <Drawer
         open={!!viewingActivity}
         onClose={() => setViewingActivity(null)}
-        width={560}
+        size={560}
         title={
           viewingActivity ? (
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>

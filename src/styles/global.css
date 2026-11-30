@@ -67,6 +67,17 @@ body,
   border-color: var(--erp-border) !important;
 }
 
+/* Deep Purple Table Header Styling */
+.deep-purple-table .ant-table-thead > tr > th {
+  background: linear-gradient(90deg, #5B21B6 0%, #4C1D95 100%) !important;
+  color: #FFFFFF !important;
+  font-weight: 800 !important;
+  border-bottom: none !important;
+  font-size: 11px !important;
+  letter-spacing: 0.6px !important;
+  text-transform: uppercase !important;
+}
+
 /* User Management, Customer Management & Specific Module Table Header Styling */
 .user-management-table .ant-table-thead > tr > th,
 .customer-management-table .ant-table-thead > tr > th,

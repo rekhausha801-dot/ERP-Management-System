@@ -1,20 +1,22 @@
 import React from 'react';
-import { Layout } from 'antd';
 import { Outlet } from 'react-router-dom';
 
 export const AuthLayout: React.FC = () => {
   return (
-    <Layout
+    <div
       style={{
-        minHeight: '100vh',
-        backgroundColor: '#F5F1FA',
+        height: '100vh',
+        width: '100vw',
+        backgroundColor: '#F8F9FE',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        padding: 24,
+        margin: 0,
+        padding: 0,
+        overflow: 'hidden',
       }}
     >
       <Outlet />
-    </Layout>
+    </div>
   );
 };

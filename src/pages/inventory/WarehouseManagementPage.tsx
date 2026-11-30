@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import {
   Table,
   Button,
@@ -134,7 +134,7 @@ export const WarehouseManagementPage: React.FC = () => {
             value: `₹${(warehouses.reduce((a, b) => a + b.totalValuation, 0) / 10000000).toFixed(2)} Cr`,
             growth: 'Multi-Location Stocks',
             isDark: true,
-            icon: <Building2 size={20} color="#6D28D9" />,
+            icon: <Building2 size={20} color="#4C1D95" />,
           },
           {
             title: 'Avg Storage Capacity Used',
@@ -370,7 +370,7 @@ export const WarehouseManagementPage: React.FC = () => {
         title={`Warehouse Profile: ${selectedWarehouse?.code}`}
         open={!!selectedWarehouse}
         onClose={() => setSelectedWarehouse(null)}
-        width={480}
+        size={480}
       >
         {selectedWarehouse && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
@@ -392,3 +392,4 @@ export const WarehouseManagementPage: React.FC = () => {
     </div>
   );
 };
+
