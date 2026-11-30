@@ -497,7 +497,7 @@ export const CreditorsPage: React.FC = () => {
             <span>Supplier Creditor Statement — {selectedCreditor?.supplierName}</span>
           </div>
         }
-        width={680}
+        size={680}
         open={isDetailDrawerOpen}
         onClose={() => setIsDetailDrawerOpen(false)}
         extra={

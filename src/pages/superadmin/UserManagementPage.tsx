@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { Table, Tag, Typography, Button, Space, Card, Modal, Form, Input, Select, message, Pagination } from 'antd';
 import {
   UserCheck,
@@ -6,6 +6,7 @@ import {
   Shield,
   Mail,
   User,
+  Users,
   Building,
   Clock,
   Settings,
@@ -42,7 +43,7 @@ const INITIAL_USERS: SystemUserItem[] = [
     email: 'superadmin@universal-erp.io',
     initials: 'DS',
     avatarBg: '#EDE9FE',
-    avatarColor: '#6D28D9',
+    avatarColor: '#4C1D95',
     role: 'SUPERADMIN',
     roleType: 'superadmin',
     assignedTenant: 'GLOBAL (HQ Platform)',
@@ -118,7 +119,7 @@ export const UserManagementPage: React.FC = () => {
       email: values.email,
       initials,
       avatarBg: '#EDE9FE',
-      avatarColor: '#6D28D9',
+      avatarColor: '#4C1D95',
       role: values.role.toUpperCase(),
       roleType: values.role,
       assignedTenant: values.assignedTenant,
@@ -181,7 +182,7 @@ export const UserManagementPage: React.FC = () => {
               alignItems: 'center',
               gap: 6,
               backgroundColor: '#F3E8FF',
-              color: '#9333EA',
+              color: '#4C1D95',
               padding: '4px 12px',
               borderRadius: 20,
               fontSize: 11,
@@ -189,7 +190,7 @@ export const UserManagementPage: React.FC = () => {
               letterSpacing: '0.4px',
             }}
           >
-            <TrendingUp size={13} color="#9333EA" />
+            <TrendingUp size={13} color="#4C1D95" />
             {roleText}
           </span>
         );
@@ -201,7 +202,7 @@ export const UserManagementPage: React.FC = () => {
               alignItems: 'center',
               gap: 6,
               backgroundColor: '#F3E8FF',
-              color: '#9333EA',
+              color: '#4C1D95',
               padding: '4px 12px',
               borderRadius: 20,
               fontSize: 11,
@@ -209,7 +210,7 @@ export const UserManagementPage: React.FC = () => {
               letterSpacing: '0.4px',
             }}
           >
-            <Wrench size={13} color="#9333EA" />
+            <Wrench size={13} color="#4C1D95" />
             {roleText}
           </span>
         );
@@ -237,9 +238,9 @@ export const UserManagementPage: React.FC = () => {
   const columns = [
     {
       title: (
-        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, color: '#3B0764', fontWeight: 700 }}>
-          <User size={15} color="#3B0764" />
-          User Name & Email
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, color: '#FFFFFF', fontWeight: 800, fontSize: 11, letterSpacing: '0.6px', textTransform: 'uppercase' }}>
+          <User size={14} color="#FFFFFF" />
+          USER NAME & EMAIL
         </span>
       ),
       dataIndex: 'name',
@@ -273,9 +274,9 @@ export const UserManagementPage: React.FC = () => {
     },
     {
       title: (
-        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, color: '#3B0764', fontWeight: 700 }}>
-          <Shield size={15} color="#3B0764" />
-          Role
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, color: '#FFFFFF', fontWeight: 800, fontSize: 11, letterSpacing: '0.6px', textTransform: 'uppercase' }}>
+          <Shield size={14} color="#FFFFFF" />
+          ROLE
         </span>
       ),
       dataIndex: 'role',
@@ -284,9 +285,9 @@ export const UserManagementPage: React.FC = () => {
     },
     {
       title: (
-        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, color: '#3B0764', fontWeight: 700 }}>
-          <Building size={15} color="#3B0764" />
-          Assigned Tenant
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, color: '#FFFFFF', fontWeight: 800, fontSize: 11, letterSpacing: '0.6px', textTransform: 'uppercase' }}>
+          <Building size={14} color="#FFFFFF" />
+          ASSIGNED TENANT
         </span>
       ),
       dataIndex: 'assignedTenant',
@@ -300,9 +301,9 @@ export const UserManagementPage: React.FC = () => {
     },
     {
       title: (
-        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, color: '#3B0764', fontWeight: 700 }}>
-          <Clock size={15} color="#3B0764" />
-          Last Login
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, color: '#FFFFFF', fontWeight: 800, fontSize: 11, letterSpacing: '0.6px', textTransform: 'uppercase' }}>
+          <Clock size={14} color="#FFFFFF" />
+          LAST LOGIN
         </span>
       ),
       dataIndex: 'lastLogin',
@@ -316,9 +317,9 @@ export const UserManagementPage: React.FC = () => {
     },
     {
       title: (
-        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, color: '#3B0764', fontWeight: 700 }}>
-          <Settings size={15} color="#3B0764" />
-          Status
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, color: '#FFFFFF', fontWeight: 800, fontSize: 11, letterSpacing: '0.6px', textTransform: 'uppercase' }}>
+          <Settings size={14} color="#FFFFFF" />
+          STATUS
         </span>
       ),
       dataIndex: 'status',
@@ -354,25 +355,67 @@ export const UserManagementPage: React.FC = () => {
 
   return (
     <div style={{ paddingBottom: 24 }}>
-      <PageHeader
-        title="Enterprise User & Access Management"
-        subtitle="Manage operators, administrators, and tenant assignments across the ERP platform."
-        actions={
-          <Button
-            type="primary"
-            icon={<Plus size={16} />}
+      {/* Hero Header Banner matching Departments UI */}
+      <div
+        style={{
+          background: 'linear-gradient(135deg, #F5F1FD 0%, #EDE7FB 100%)',
+          borderRadius: 20,
+          padding: '24px 28px',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          border: '1px solid #E4DAF8',
+          marginBottom: 20,
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+          <div
             style={{
-              backgroundColor: '#4C1D95',
-              borderColor: '#4C1D95',
-              borderRadius: 10,
-              fontWeight: 600,
+              width: 50,
+              height: 50,
+              borderRadius: 14,
+              background: 'linear-gradient(135deg, #6B21A8 0%, #4C1D95 100%)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              color: '#FFFFFF',
+              boxShadow: '0 4px 14px rgba(107, 33, 168, 0.3)',
             }}
-            onClick={() => setIsModalOpen(true)}
           >
-            Provision User
-          </Button>
-        }
-      />
+            <Users size={26} />
+          </div>
+          <div>
+            <h1 style={{ fontSize: 22, fontWeight: 900, color: '#1E1B4B', margin: 0, letterSpacing: '-0.3px' }}>
+              Enterprise User & Access Management
+            </h1>
+            <p style={{ fontSize: 12, color: '#6B7280', margin: '4px 0 0' }}>
+              Manage operators, administrators, and tenant assignments across the ERP platform.
+            </p>
+          </div>
+        </div>
+
+        <button
+          onClick={() => setIsModalOpen(true)}
+          style={{
+            background: 'linear-gradient(135deg, #4C1D95 0%, #3B0764 100%)',
+            color: '#FFFFFF',
+            border: 'none',
+            borderRadius: 24,
+            fontWeight: 800,
+            height: 40,
+            padding: '0 24px',
+            boxShadow: '0 4px 14px rgba(76, 29, 149, 0.3)',
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 8,
+            fontSize: 13,
+            cursor: 'pointer',
+          }}
+        >
+          <Plus size={16} />
+          Provision User
+        </button>
+      </div>
 
       <div style={{ marginBottom: 16, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <Input
@@ -392,24 +435,142 @@ export const UserManagementPage: React.FC = () => {
 
       <div
         style={{
-          borderRadius: 24,
+          borderRadius: 20,
           backgroundColor: '#FFFFFF',
-          boxShadow: '0 10px 30px rgba(15, 23, 42, 0.08), 0 2px 8px rgba(15, 23, 42, 0.04)',
-          border: '1px solid rgba(226, 232, 240, 0.9)',
+          border: '1px solid #ECE8F6',
+          boxShadow: '0 4px 20px rgba(84, 33, 168, 0.05)',
           overflow: 'hidden',
-          padding: '4px 8px 16px 8px',
+          marginBottom: 20,
         }}
       >
-        <Table
-          dataSource={filteredUsers}
-          columns={columns}
-          rowKey="id"
-          pagination={false}
-          bordered={false}
-          size="middle"
-          className="user-management-table"
-          rowClassName={() => 'user-management-row'}
-        />
+        <div style={{ overflowX: 'auto' }}>
+          <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
+            <thead>
+              <tr style={{ background: 'linear-gradient(135deg, #4C1D95 0%, #3B0764 100%)', color: '#FFFFFF' }}>
+                <th style={{ padding: '16px 20px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.6px' }}>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                    <User size={14} color="#FFFFFF" />
+                    USER NAME & EMAIL
+                  </span>
+                </th>
+                <th style={{ padding: '16px 20px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.6px' }}>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                    <Shield size={14} color="#FFFFFF" />
+                    ROLE
+                  </span>
+                </th>
+                <th style={{ padding: '16px 20px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.6px' }}>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                    <Building size={14} color="#FFFFFF" />
+                    ASSIGNED TENANT
+                  </span>
+                </th>
+                <th style={{ padding: '16px 20px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.6px' }}>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                    <Clock size={14} color="#FFFFFF" />
+                    LAST LOGIN
+                  </span>
+                </th>
+                <th style={{ padding: '16px 20px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.6px' }}>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                    <Settings size={14} color="#FFFFFF" />
+                    STATUS
+                  </span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {filteredUsers.map((user, idx) => (
+                <tr
+                  key={user.id}
+                  style={{
+                    borderBottom: idx === filteredUsers.length - 1 ? 'none' : '1px solid #F3F4F6',
+                    backgroundColor: idx % 2 === 0 ? '#FFFFFF' : '#FAF9FE',
+                    transition: 'background-color 0.15s',
+                  }}
+                  onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#F5F3FF')}
+                  onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = idx % 2 === 0 ? '#FFFFFF' : '#FAF9FE')}
+                >
+                  {/* User Name & Email */}
+                  <td style={{ padding: '14px 20px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+                      <div
+                        style={{
+                          width: 38,
+                          height: 38,
+                          borderRadius: '50%',
+                          backgroundColor: user.avatarBg,
+                          color: user.avatarColor,
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          fontWeight: 700,
+                          fontSize: 13,
+                          flexShrink: 0,
+                        }}
+                      >
+                        {user.initials}
+                      </div>
+                      <div>
+                        <div style={{ fontWeight: 700, color: '#0F172A', fontSize: 13.5 }}>{user.name}</div>
+                        <div style={{ fontSize: 12, color: '#64748B', marginTop: 1 }}>{user.email}</div>
+                      </div>
+                    </div>
+                  </td>
+
+                  {/* Role */}
+                  <td style={{ padding: '14px 20px' }}>
+                    {renderRoleBadge(user.roleType, user.role)}
+                  </td>
+
+                  {/* Assigned Tenant */}
+                  <td style={{ padding: '14px 20px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                      <Building size={14} color="#0284C7" />
+                      <span style={{ fontWeight: 600, color: '#1E293B', fontSize: 13 }}>{user.assignedTenant}</span>
+                    </div>
+                  </td>
+
+                  {/* Last Login */}
+                  <td style={{ padding: '14px 20px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                      <Calendar size={14} color="#64748B" />
+                      <span style={{ color: '#334155', fontSize: 13, fontWeight: 500 }}>{user.lastLogin}</span>
+                    </div>
+                  </td>
+
+                  {/* Status */}
+                  <td style={{ padding: '14px 20px' }}>
+                    <span
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 6,
+                        backgroundColor: '#DCFCE7',
+                        color: '#15803D',
+                        padding: '4px 14px',
+                        borderRadius: 20,
+                        fontSize: 12,
+                        fontWeight: 700,
+                      }}
+                    >
+                      <span
+                        style={{
+                          width: 7,
+                          height: 7,
+                          borderRadius: '50%',
+                          backgroundColor: '#16A34A',
+                          display: 'inline-block',
+                        }}
+                      />
+                      Active
+                    </span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
 
         {/* Bottom Pagination Bar */}
         <div
@@ -417,9 +578,8 @@ export const UserManagementPage: React.FC = () => {
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center',
-            padding: '16px 20px 4px 20px',
+            padding: '16px 20px',
             borderTop: '1px solid #F1F5F9',
-            marginTop: 8,
           }}
         >
           <span style={{ fontSize: 13, color: '#64748B', fontWeight: 500 }}>
@@ -488,7 +648,7 @@ export const UserManagementPage: React.FC = () => {
         open={isModalOpen}
         onCancel={() => setIsModalOpen(false)}
         footer={null}
-        destroyOnClose
+        destroyOnHidden
       >
         <Form form={form} layout="vertical" onFinish={handleCreateUser} initialValues={{ role: 'admin' }}>
           <Form.Item label="Full Name" name="name" rules={[{ required: true }]}>
@@ -530,3 +690,4 @@ export const UserManagementPage: React.FC = () => {
     </div>
   );
 };
+

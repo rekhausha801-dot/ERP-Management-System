@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+﻿import React, { useState, useMemo } from 'react';
 import {
   Card,
   Table,
@@ -443,7 +443,7 @@ export const OutstandingReportsPage: React.FC = () => {
           value={summaryMetrics.totalParties}
           subtitle="Customers & vendors with balances"
           trend={{ value: 'Separately audited records', isPositive: true }}
-          icon={<Users size={20} color="#7C3AED" />}
+          icon={<Users size={20} color="#4C1D95" />}
           iconBgColor="#F5F3FF"
         />
       </div>
@@ -692,3 +692,4 @@ export const OutstandingReportsPage: React.FC = () => {
     </div>
   );
 };
+

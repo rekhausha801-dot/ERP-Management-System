@@ -45,6 +45,15 @@ import {
   Shield,
   ThumbsUp,
   Wrench,
+  Settings,
+  Plug,
+  Database,
+  ShieldCheck,
+  IndianRupee,
+  Wallet,
+  Percent,
+  UserPlus,
+  Contact2,
 } from 'lucide-react';
 import { getMenuGroupsForPackage } from '../config/menuConfig';
 import { ERP_PACKAGES } from '../config/erpPackageConfig';
@@ -99,19 +108,32 @@ const renderIcon = (name?: string) => {
     case 'Shield': return <Shield {...props} />;
     case 'ThumbsUp': return <ThumbsUp {...props} />;
     case 'Wrench': return <Wrench {...props} />;
+    case 'Settings': return <Settings {...props} />;
+    case 'Plug': return <Plug {...props} />;
+    case 'Database': return <Database {...props} />;
+    case 'ShieldCheck': return <ShieldCheck {...props} />;
+    case 'Bell': return <Bell {...props} />;
+    case 'IndianRupee': return <IndianRupee {...props} />;
+    case 'Wallet': return <Wallet {...props} />;
+    case 'Percent': return <Percent {...props} />;
+    case 'UserPlus': return <UserPlus {...props} />;
+    case 'Contact2': return <Contact2 {...props} />;
     default: return <Package {...props} />;
   }
 };
 
 export const Sidebar: React.FC<SidebarProps> = ({
   collapsed,
-  packageType,
+  packageType: propPackageType,
   companyName,
   companyCode,
 }) => {
   const navigate = useNavigate();
   const location = useLocation();
-  const { logout, user } = useAuth();
+  const { logout, user, selectedCompany } = useAuth();
+
+  // Always determine active package directly from company state or props
+  const packageType: ErpPackageId = (selectedCompany?.packageType as ErpPackageId) || propPackageType || 'COMPLETE';
 
   const menuGroups = getMenuGroupsForPackage(packageType, user?.role);
   const pkgMeta = ERP_PACKAGES[packageType] || ERP_PACKAGES.COMPLETE;

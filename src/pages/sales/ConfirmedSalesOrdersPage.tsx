@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import {
   Table,
   Button,
@@ -424,8 +424,8 @@ export const ConfirmedSalesOrdersPage: React.FC = () => {
     switch (status) {
       case 'Confirmed':
         return (
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '3px 10px', borderRadius: 20, background: '#F5F3FF', color: '#6D28D9', fontSize: 11.5, fontWeight: 700, border: '1px solid #E9D5FF' }}>
-            <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#7C3AED' }} /> Confirmed
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '3px 10px', borderRadius: 20, background: '#F5F3FF', color: '#4C1D95', fontSize: 11.5, fontWeight: 700, border: '1px solid #E9D5FF' }}>
+            <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#4C1D95' }} /> Confirmed
           </span>
         );
       case 'Processing':
@@ -1228,7 +1228,7 @@ export const ConfirmedSalesOrdersPage: React.FC = () => {
               width: 250,
             }}
           >
-            <Search size={14} color="#7C3AED" style={{ marginRight: 8, flexShrink: 0 }} />
+            <Search size={14} color="#4C1D95" style={{ marginRight: 8, flexShrink: 0 }} />
             <input
               placeholder="Search Order #, Customer, PO..."
               value={search}
@@ -1347,7 +1347,7 @@ export const ConfirmedSalesOrdersPage: React.FC = () => {
           )
         }
         placement="right"
-        width={760}
+        size={760}
         open={isDrawerOpen}
         onClose={() => setIsDrawerOpen(false)}
       >
@@ -1369,7 +1369,7 @@ export const ConfirmedSalesOrdersPage: React.FC = () => {
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
                 <div>
-                  <span style={{ fontSize: 11, color: '#6D28D9', fontWeight: 700, display: 'block' }}>Update Fulfillment:</span>
+                  <span style={{ fontSize: 11, color: '#4C1D95', fontWeight: 700, display: 'block' }}>Update Fulfillment:</span>
                   <Select
                     size="small"
                     value={selectedOrder.orderStatus}
@@ -1389,7 +1389,7 @@ export const ConfirmedSalesOrdersPage: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <span style={{ fontSize: 11, color: '#6D28D9', fontWeight: 700, display: 'block' }}>Payment Status:</span>
+                  <span style={{ fontSize: 11, color: '#4C1D95', fontWeight: 700, display: 'block' }}>Payment Status:</span>
                   <Select
                     size="small"
                     value={selectedOrder.paymentStatus}
@@ -1814,3 +1814,4 @@ export const ConfirmedSalesOrdersPage: React.FC = () => {
     </div>
   );
 };
+

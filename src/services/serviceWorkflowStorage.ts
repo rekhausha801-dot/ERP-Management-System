@@ -44,7 +44,7 @@ export interface ServiceRequestRecord {
   }[];
 }
 
-const STORAGE_KEY = 'universal_erp_service_requests_v1';
+const STORAGE_KEY = 'universal_erp_service_requests_v2';
 
 export const INITIAL_SERVICE_REQUESTS: ServiceRequestRecord[] = [
   {
@@ -61,20 +61,86 @@ export const INITIAL_SERVICE_REQUESTS: ServiceRequestRecord[] = [
     attachments: ['spindle_motor_panel_photo.jpg'],
     submittedBy: 'Kavitha S. (Office Staff)',
     submittedByRole: 'office_staff',
-    requestDate: '2026-11-19 09:30 AM',
+    requestDate: '2026-11-27 09:30 AM',
     status: 'Pending Approval',
     timeline: [
       {
         title: 'Customer Phone Call Received',
         description: 'Customer reported machine outage on phone line 2. Staff noted critical symptoms.',
-        timestamp: '2026-11-19 09:20 AM',
+        timestamp: '2026-11-27 09:20 AM',
         actor: 'Kavitha S. (Office Staff)',
         status: 'Draft',
       },
       {
         title: 'Service Request Submitted for Admin Approval',
         description: 'Intake form completed and forwarded to Service Admin for validation and technician assignment.',
-        timestamp: '2026-11-19 09:30 AM',
+        timestamp: '2026-11-27 09:30 AM',
+        actor: 'Kavitha S. (Office Staff)',
+        status: 'Pending Approval',
+      },
+    ],
+  },
+  {
+    id: 'req-105',
+    requestNumber: 'SR-2026-005',
+    customerName: 'Ramesh Sundaram',
+    contactNumber: '+91 98412 11002',
+    companyName: 'Apex Precision Tools Ltd',
+    serviceType: 'Preventive Maintenance',
+    serviceLocation: 'Chennai Main Facility, Guindy, Chennai',
+    requestDescription: 'Bi-monthly hydraulic press pressure calibration and seal leak inspection required before audit.',
+    priority: 'High',
+    requestSource: 'Phone Call',
+    attachments: ['hydraulic_press_inspection.pdf'],
+    submittedBy: 'Kavitha S. (Office Staff)',
+    submittedByRole: 'office_staff',
+    requestDate: '2026-11-27 10:15 AM',
+    status: 'Pending Approval',
+    timeline: [
+      {
+        title: 'Phone Intake Logged',
+        description: 'Customer called requesting urgent slot before quarterly compliance audit.',
+        timestamp: '2026-11-27 10:10 AM',
+        actor: 'Kavitha S. (Office Staff)',
+        status: 'Draft',
+      },
+      {
+        title: 'Submitted to Admin Queue',
+        description: 'Awaiting admin technician assignment and dispatch authorization.',
+        timestamp: '2026-11-27 10:15 AM',
+        actor: 'Kavitha S. (Office Staff)',
+        status: 'Pending Approval',
+      },
+    ],
+  },
+  {
+    id: 'req-106',
+    requestNumber: 'SR-2026-006',
+    customerName: 'Karthik Raja',
+    contactNumber: '+91 94441 55667',
+    companyName: 'Southern Automation Works',
+    serviceType: 'Emergency Breakdown',
+    serviceLocation: 'Coimbatore HQ, Avinashi Road, Coimbatore',
+    requestDescription: 'Main conveyor servo drive error code E-104 - motor halted during production run.',
+    priority: 'Urgent',
+    requestSource: 'Phone Call',
+    attachments: ['servo_drive_error_log.jpg'],
+    submittedBy: 'Kavitha S. (Office Staff)',
+    submittedByRole: 'office_staff',
+    requestDate: '2026-11-27 11:05 AM',
+    status: 'Pending Approval',
+    timeline: [
+      {
+        title: 'Emergency Breakdown Call Attended',
+        description: 'Conveyor line stopped. Customer requested priority dispatch.',
+        timestamp: '2026-11-27 11:00 AM',
+        actor: 'Kavitha S. (Office Staff)',
+        status: 'Draft',
+      },
+      {
+        title: 'Escalated to Service Admin',
+        description: 'Flagged as urgent production stopper.',
+        timestamp: '2026-11-27 11:05 AM',
         actor: 'Kavitha S. (Office Staff)',
         status: 'Pending Approval',
       },

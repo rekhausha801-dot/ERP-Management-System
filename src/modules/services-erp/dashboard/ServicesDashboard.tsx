@@ -20,7 +20,7 @@ import {
   TbHelmet,
 } from 'react-icons/tb';
 import { FaStar } from 'react-icons/fa';
-import { Wrench, IndianRupee } from 'lucide-react';
+import { Wrench, IndianRupee, ChevronRight } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { KPICard } from '../../../components/dashboard/KPICard';
 import { ChartCard } from '../../../components/dashboard/ChartCard';
@@ -69,88 +69,342 @@ export const ServicesDashboard: React.FC = () => {
         </Tag>
       </div>
 
-      {/* 8 Service Specific Main KPI Cards with React Icons */}
-      <Row gutter={[14, 14]} style={{ marginBottom: 18 }}>
+      {/* 8 Service Specific Main KPI Cards - Compact Soft Pastel Pill Design */}
+      <Row gutter={[12, 12]} style={{ marginBottom: 16 }}>
+        {/* Card 1: Active Complaints (Coral / Rose Tint) */}
         <Col xs={24} sm={12} lg={6}>
-          <KPICard
-            title="Active Service Tickets"
-            value={kpis.openTickets}
-            trend={{ value: '3 Critical Breaches', isPositive: false }}
-            icon={<FiLifeBuoy size={20} color="#EF4444" />}
-            iconBgColor="#FEE2E2"
+          <div
             onClick={() => navigate('/app/services/tickets')}
-          />
-        </Col>
-        <Col xs={24} sm={12} lg={6}>
-          <KPICard
-            title="Field Jobs Today"
-            value={kpis.activeJobs}
-            trend={{ value: '42 Technicians Assigned', isPositive: true }}
-            icon={<Wrench size={20} color="#4C1D95" />}
-            iconBgColor="#F3E8FF"
-            onClick={() => navigate('/app/services/jobs')}
-          />
-        </Col>
-        <Col xs={24} sm={12} lg={6}>
-          <KPICard
-            title="SLA Compliance Rate"
-            value="98.4%"
-            trend={{ value: '+1.2% this quarter', isPositive: true }}
-            icon={<FiShield size={20} color="#6E56CF" />}
-            iconBgColor="#EFEBFF"
-            onClick={() => navigate('/app/services/sla')}
-          />
-        </Col>
-        <Col xs={24} sm={12} lg={6}>
-          <KPICard
-            title="Customer CSAT Score"
-            value="4.85 / 5"
-            trend={{ value: '94% 5-Star Ratings', isPositive: true }}
-            icon={<FaStar size={20} color="#F59E0B" />}
-            iconBgColor="#FEF3C7"
-            onClick={() => navigate('/app/services/feedback')}
-          />
+            style={{
+              background: 'linear-gradient(135deg, #FFF7F5 0%, #FFF1ED 100%)',
+              border: '1px solid #FFE4DE',
+              borderRadius: 16,
+              padding: '12px 14px',
+              cursor: 'pointer',
+              boxShadow: '0 2px 8px rgba(239, 68, 68, 0.04)',
+              transition: 'all 0.2s ease',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-start', marginBottom: 6 }}>
+              <div
+                style={{
+                  width: 32,
+                  height: 32,
+                  borderRadius: '50%',
+                  backgroundColor: '#FEE2E2',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  color: '#EF4444',
+                }}
+              >
+                <FiLifeBuoy size={16} />
+              </div>
+            </div>
+            <div style={{ fontSize: 11.5, fontWeight: 700, color: '#374151' }}>
+              Active Complaints
+            </div>
+            <div style={{ fontSize: 22, fontWeight: 900, color: '#DC2626', marginTop: 1, lineHeight: 1.2 }}>
+              {kpis.openTickets}
+            </div>
+            <div style={{ fontSize: 10.5, color: '#9CA3AF', fontWeight: 600, marginTop: 2 }}>
+              3 Critical Breaches
+            </div>
+          </div>
         </Col>
 
+        {/* Card 2: Field Jobs Today (Emerald / Green Tint) */}
         <Col xs={24} sm={12} lg={6}>
-          <KPICard
-            title="Active AMC Contracts"
-            value="184 Active"
-            trend={{ value: '14 due for renewal', isPositive: true }}
-            icon={<FiCheckCircle size={20} color="#8B5CF6" />}
-            iconBgColor="#EDE9FE"
+          <div
+            onClick={() => navigate('/app/services/jobs')}
+            style={{
+              background: 'linear-gradient(135deg, #F0FDF4 0%, #DCFCE7 100%)',
+              border: '1px solid #BBF7D0',
+              borderRadius: 16,
+              padding: '12px 14px',
+              cursor: 'pointer',
+              boxShadow: '0 2px 8px rgba(16, 185, 129, 0.04)',
+              transition: 'all 0.2s ease',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-start', marginBottom: 6 }}>
+              <div
+                style={{
+                  width: 32,
+                  height: 32,
+                  borderRadius: '50%',
+                  backgroundColor: '#D1FAE5',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  color: '#10B981',
+                }}
+              >
+                <Wrench size={16} />
+              </div>
+            </div>
+            <div style={{ fontSize: 11.5, fontWeight: 700, color: '#374151' }}>
+              Field Jobs Today
+            </div>
+            <div style={{ fontSize: 22, fontWeight: 900, color: '#059669', marginTop: 1, lineHeight: 1.2 }}>
+              {kpis.activeJobs}
+            </div>
+            <div style={{ fontSize: 10.5, color: '#9CA3AF', fontWeight: 600, marginTop: 2 }}>
+              42 Technicians Assigned
+            </div>
+          </div>
+        </Col>
+
+        {/* Card 3: SLA Compliance Rate (Blue Tint) */}
+        <Col xs={24} sm={12} lg={6}>
+          <div
+            onClick={() => navigate('/app/services/sla')}
+            style={{
+              background: 'linear-gradient(135deg, #EFF6FF 0%, #DBEAFE 100%)',
+              border: '1px solid #BFDBFE',
+              borderRadius: 16,
+              padding: '12px 14px',
+              cursor: 'pointer',
+              boxShadow: '0 2px 8px rgba(37, 99, 235, 0.04)',
+              transition: 'all 0.2s ease',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-start', marginBottom: 6 }}>
+              <div
+                style={{
+                  width: 32,
+                  height: 32,
+                  borderRadius: '50%',
+                  backgroundColor: '#DBEAFE',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  color: '#2563EB',
+                }}
+              >
+                <FiShield size={16} />
+              </div>
+            </div>
+            <div style={{ fontSize: 11.5, fontWeight: 700, color: '#374151' }}>
+              SLA Compliance Rate
+            </div>
+            <div style={{ fontSize: 22, fontWeight: 900, color: '#1D4ED8', marginTop: 1, lineHeight: 1.2 }}>
+              98.4%
+            </div>
+            <div style={{ fontSize: 10.5, color: '#9CA3AF', fontWeight: 600, marginTop: 2 }}>
+              +1.2% this quarter
+            </div>
+          </div>
+        </Col>
+
+        {/* Card 4: Customer CSAT Score (Purple Tint) */}
+        <Col xs={24} sm={12} lg={6}>
+          <div
+            onClick={() => navigate('/app/services/feedback')}
+            style={{
+              background: 'linear-gradient(135deg, #FAF5FF 0%, #EDE9FE 100%)',
+              border: '1px solid #DDD6FE',
+              borderRadius: 16,
+              padding: '12px 14px',
+              cursor: 'pointer',
+              boxShadow: '0 2px 8px rgba(124, 58, 237, 0.04)',
+              transition: 'all 0.2s ease',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-start', marginBottom: 6 }}>
+              <div
+                style={{
+                  width: 32,
+                  height: 32,
+                  borderRadius: '50%',
+                  backgroundColor: '#EDE9FE',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  color: '#7C3AED',
+                }}
+              >
+                <FaStar size={16} />
+              </div>
+            </div>
+            <div style={{ fontSize: 11.5, fontWeight: 700, color: '#374151' }}>
+              Customer CSAT Score
+            </div>
+            <div style={{ fontSize: 22, fontWeight: 900, color: '#6D28D9', marginTop: 1, lineHeight: 1.2 }}>
+              4.85 / 5
+            </div>
+            <div style={{ fontSize: 10.5, color: '#9CA3AF', fontWeight: 600, marginTop: 2 }}>
+              94% 5-Star Ratings
+            </div>
+          </div>
+        </Col>
+
+        {/* Card 5: Active AMC Contracts (Lavender / Purple Tint) */}
+        <Col xs={24} sm={12} lg={6}>
+          <div
             onClick={() => navigate('/app/services/amc')}
-          />
+            style={{
+              background: 'linear-gradient(135deg, #FAF5FF 0%, #F5EEFD 100%)',
+              border: '1px solid #E9D5FF',
+              borderRadius: 16,
+              padding: '12px 14px',
+              cursor: 'pointer',
+              boxShadow: '0 2px 8px rgba(147, 51, 234, 0.04)',
+              transition: 'all 0.2s ease',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-start', marginBottom: 6 }}>
+              <div
+                style={{
+                  width: 32,
+                  height: 32,
+                  borderRadius: '50%',
+                  backgroundColor: '#F3E8FF',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  color: '#9333EA',
+                }}
+              >
+                <FiCheckCircle size={16} />
+              </div>
+            </div>
+            <div style={{ fontSize: 11.5, fontWeight: 700, color: '#374151' }}>
+              Active AMC Contracts
+            </div>
+            <div style={{ fontSize: 22, fontWeight: 900, color: '#7E22CE', marginTop: 1, lineHeight: 1.2 }}>
+              184 Active
+            </div>
+            <div style={{ fontSize: 10.5, color: '#9CA3AF', fontWeight: 600, marginTop: 2 }}>
+              14 due for renewal
+            </div>
+          </div>
         </Col>
+
+        {/* Card 6: Service Revenue (INR) (Amber / Warm Tint) */}
         <Col xs={24} sm={12} lg={6}>
-          <KPICard
-            title="Service Revenue (INR)"
-            value="₹48.20 L"
-            trend={{ value: '+12% vs target', isPositive: true }}
-            icon={<IndianRupee size={22} color="#4C1D95" />}
-            iconBgColor="#F3E8FF"
+          <div
             onClick={() => navigate('/app/services/billing')}
-          />
+            style={{
+              background: 'linear-gradient(135deg, #FFFBEB 0%, #FEF3C7 100%)',
+              border: '1px solid #FDE68A',
+              borderRadius: 16,
+              padding: '12px 14px',
+              cursor: 'pointer',
+              boxShadow: '0 2px 8px rgba(245, 158, 11, 0.04)',
+              transition: 'all 0.2s ease',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-start', marginBottom: 6 }}>
+              <div
+                style={{
+                  width: 32,
+                  height: 32,
+                  borderRadius: '50%',
+                  backgroundColor: '#FEF3C7',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  color: '#D97706',
+                }}
+              >
+                <IndianRupee size={16} />
+              </div>
+            </div>
+            <div style={{ fontSize: 11.5, fontWeight: 700, color: '#374151' }}>
+              Service Revenue (INR)
+            </div>
+            <div style={{ fontSize: 22, fontWeight: 900, color: '#B45309', marginTop: 1, lineHeight: 1.2 }}>
+              ₹48.20 L
+            </div>
+            <div style={{ fontSize: 10.5, color: '#9CA3AF', fontWeight: 600, marginTop: 2 }}>
+              +12% vs target
+            </div>
+          </div>
         </Col>
+
+        {/* Card 7: First-Time Fix Rate (Teal / Cyan Tint) */}
         <Col xs={24} sm={12} lg={6}>
-          <KPICard
-            title="First-Time Fix Rate"
-            value={kpis.firstTimeFixRate}
-            trend={{ value: '+2.4% resolution', isPositive: true }}
-            icon={<FiPackage size={20} color="#6E56CF" />}
-            iconBgColor="#EFEBFF"
+          <div
             onClick={() => navigate('/app/services/performance')}
-          />
+            style={{
+              background: 'linear-gradient(135deg, #ECFEFF 0%, #CFFAFE 100%)',
+              border: '1px solid #A5F3FC',
+              borderRadius: 16,
+              padding: '12px 14px',
+              cursor: 'pointer',
+              boxShadow: '0 2px 8px rgba(6, 182, 212, 0.04)',
+              transition: 'all 0.2s ease',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-start', marginBottom: 6 }}>
+              <div
+                style={{
+                  width: 32,
+                  height: 32,
+                  borderRadius: '50%',
+                  backgroundColor: '#CFFAFE',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  color: '#0891B2',
+                }}
+              >
+                <FiPackage size={16} />
+              </div>
+            </div>
+            <div style={{ fontSize: 11.5, fontWeight: 700, color: '#374151' }}>
+              First-Time Fix Rate
+            </div>
+            <div style={{ fontSize: 22, fontWeight: 900, color: '#0E7490', marginTop: 1, lineHeight: 1.2 }}>
+              {kpis.firstTimeFixRate}
+            </div>
+            <div style={{ fontSize: 10.5, color: '#9CA3AF', fontWeight: 600, marginTop: 2 }}>
+              +2.4% resolution
+            </div>
+          </div>
         </Col>
+
+        {/* Card 8: Spare Parts Consumption (Orange Tint) */}
         <Col xs={24} sm={12} lg={6}>
-          <KPICard
-            title="Spare Parts Consumption"
-            value="₹8.45 L"
-            trend={{ value: '184 parts utilized', isPositive: true }}
-            icon={<TbTools size={20} color="#F59E0B" />}
-            iconBgColor="#FEF3C7"
+          <div
             onClick={() => navigate('/app/services/spare-parts')}
-          />
+            style={{
+              background: 'linear-gradient(135deg, #FFF7ED 0%, #FFEDD5 100%)',
+              border: '1px solid #FED7AA',
+              borderRadius: 16,
+              padding: '12px 14px',
+              cursor: 'pointer',
+              boxShadow: '0 2px 8px rgba(249, 115, 22, 0.04)',
+              transition: 'all 0.2s ease',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-start', marginBottom: 6 }}>
+              <div
+                style={{
+                  width: 32,
+                  height: 32,
+                  borderRadius: '50%',
+                  backgroundColor: '#FFEDD5',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  color: '#EA580C',
+                }}
+              >
+                <TbTools size={16} />
+              </div>
+            </div>
+            <div style={{ fontSize: 11.5, fontWeight: 700, color: '#374151' }}>
+              Spare Parts Consumption
+            </div>
+            <div style={{ fontSize: 22, fontWeight: 900, color: '#C2410C', marginTop: 1, lineHeight: 1.2 }}>
+              ₹8.45 L
+            </div>
+            <div style={{ fontSize: 10.5, color: '#9CA3AF', fontWeight: 600, marginTop: 2 }}>
+              184 parts utilized
+            </div>
+          </div>
         </Col>
       </Row>
 
@@ -222,68 +476,164 @@ export const ServicesDashboard: React.FC = () => {
       {/* Bottom Row: Active Dispatch Work Orders */}
       <Row gutter={[16, 16]}>
         <Col xs={24}>
-          <Card
-            bordered={false}
-            title={<span style={{ fontWeight: 800, color: '#181433', fontSize: 16 }}>Live Dispatch & Field Work Orders</span>}
-            extra={<Button type="link" size="small" onClick={() => navigate('/app/services/jobs')} style={{ color: '#4C1D95', fontWeight: 700 }}>Dispatch Console &gt;</Button>}
-            style={{ borderRadius: 20, backgroundColor: '#FFFFFF', boxShadow: '0 8px 24px rgba(25, 21, 59, 0.04)' }}
-            styles={{ header: { borderBottom: 'none', padding: '18px 22px 0' }, body: { padding: '10px 22px 20px' } }}
+          <div
+            style={{
+              borderRadius: 20,
+              backgroundColor: '#FFFFFF',
+              boxShadow: '0 8px 24px rgba(25, 21, 59, 0.04)',
+              border: '1px solid #ECE8F6',
+              overflow: 'hidden',
+            }}
           >
-            <Table
-              dataSource={[
-                { key: '1', ticket: 'TKT-104', asset: 'CNC Spindle Unit 04', customer: 'Precision Engineering Ltd', tech: 'Murugan K.', stage: 'In Progress', priority: 'High', sla: '2 hrs left' },
-                { key: '2', ticket: 'TKT-103', asset: 'Hydraulic Press 50T', customer: 'Metro Rail Workshop', tech: 'Dinesh V.', stage: 'Assigned', priority: 'Urgent', sla: '45 mins left' },
-                { key: '3', ticket: 'TKT-102', asset: 'Rotary Compressor Sys-B', customer: 'Apex Motors Ltd', tech: 'Suresh R.', stage: 'Completed', priority: 'Normal', sla: 'Met On-Time' },
-                { key: '4', ticket: 'TKT-101', asset: 'Servo Drive Assembly', customer: 'Southern Automations', tech: 'Balaji M.', stage: 'Completed', priority: 'Normal', sla: 'Met On-Time' },
-              ]}
-              pagination={false}
-              size="small"
-              columns={[
-                { title: 'Ticket #', dataIndex: 'ticket', key: 'ticket', render: (t) => <span style={{ fontWeight: 700, color: '#4C1D95' }}>{t}</span> },
-                { title: 'Asset / Equipment', dataIndex: 'asset', key: 'asset', render: (a) => <span style={{ fontWeight: 600 }}>{a}</span> },
-                { title: 'Client Company', dataIndex: 'customer', key: 'customer' },
-                {
-                  title: 'Assigned Engineer',
-                  dataIndex: 'tech',
-                  key: 'tech',
-                  render: (tc) => (
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontWeight: 600 }}>
-                      <TbHelmet size={16} color="#6E56CF" /> {tc}
-                    </span>
-                  ),
-                },
-                {
-                  title: 'Stage',
-                  dataIndex: 'stage',
-                  key: 'stage',
-                  render: (st) => (
-                    <Tag
-                      color={st === 'Completed' ? '#4C1D95' : st === 'In Progress' ? 'blue' : 'orange'}
-                      style={{
-                        borderRadius: 10,
-                        backgroundColor: st === 'Completed' ? '#F3E8FF' : undefined,
-                        borderColor: st === 'Completed' ? '#DDD6FE' : undefined,
-                        color: st === 'Completed' ? '#4C1D95' : undefined,
-                        fontWeight: st === 'Completed' ? 700 : 500,
-                      }}
-                    >
-                      {st}
-                    </Tag>
-                  ),
-                },
-                {
-                  title: 'SLA Status',
-                  dataIndex: 'sla',
-                  key: 'sla',
-                  render: (sl, r) => (
-                    <span style={{ fontWeight: 700, color: r.priority === 'Urgent' ? '#EF4444' : '#181433', fontSize: 12 }}>
-                      {sl}
-                    </span>
-                  ),
-                },
-              ]}
-            />
-          </Card>
+            {/* Dark Purple Gradient Header */}
+            <div
+              style={{
+                background: 'linear-gradient(135deg, #4C1D95 0%, #3B0764 100%)',
+                padding: '9px 16px',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                flexWrap: 'wrap',
+                gap: 8,
+                color: '#FFFFFF',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <div
+                  style={{
+                    width: 26,
+                    height: 26,
+                    borderRadius: 7,
+                    backgroundColor: 'rgba(255, 255, 255, 0.15)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    color: '#FFFFFF',
+                  }}
+                >
+                  <TbHelmet size={16} />
+                </div>
+                <div>
+                  <h3 style={{ fontSize: 13, fontWeight: 700, color: '#FFFFFF', margin: 0, letterSpacing: '-0.1px', lineHeight: 1.2 }}>
+                    Live Dispatch & Field Work Orders
+                  </h3>
+                  <span style={{ fontSize: 10, color: '#DDD6FE', fontWeight: 500, lineHeight: 1 }}>
+                    Real-time field engineer task tracking & SLA monitor
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* Table */}
+            <div style={{ overflowX: 'auto', width: '100%' }}>
+              <Table
+                dataSource={[
+                  { key: '1', ticket: 'TKT-104', asset: 'CNC Spindle Unit 04', customer: 'Precision Engineering Ltd', tech: 'Murugan K.', stage: 'In Progress', priority: 'High', sla: '2 hrs left' },
+                  { key: '2', ticket: 'TKT-103', asset: 'Hydraulic Press 50T', customer: 'Metro Rail Workshop', tech: 'Dinesh V.', stage: 'Assigned', priority: 'Urgent', sla: '45 mins left' },
+                  { key: '3', ticket: 'TKT-102', asset: 'Rotary Compressor Sys-B', customer: 'Apex Motors Ltd', tech: 'Suresh R.', stage: 'Completed', priority: 'Normal', sla: 'Met On-Time' },
+                  { key: '4', ticket: 'TKT-101', asset: 'Servo Drive Assembly', customer: 'Southern Automations', tech: 'Balaji M.', stage: 'Completed', priority: 'Normal', sla: 'Met On-Time' },
+                ]}
+                pagination={false}
+                size="middle"
+                columns={[
+                  {
+                    title: 'Ticket #',
+                    dataIndex: 'ticket',
+                    key: 'ticket',
+                    render: (t) => (
+                      <span
+                        style={{
+                          fontWeight: 800,
+                          color: '#4C1D95',
+                          backgroundColor: '#F3EEFF',
+                          padding: '3px 8px',
+                          borderRadius: 6,
+                          fontSize: 12,
+                        }}
+                      >
+                        {t}
+                      </span>
+                    ),
+                  },
+                  {
+                    title: 'Asset / Equipment',
+                    dataIndex: 'asset',
+                    key: 'asset',
+                    render: (a) => <span style={{ fontWeight: 700, color: '#1E1B4B' }}>{a}</span>,
+                  },
+                  {
+                    title: 'Client Company',
+                    dataIndex: 'customer',
+                    key: 'customer',
+                    render: (c) => <span style={{ color: '#475569', fontWeight: 600 }}>{c}</span>,
+                  },
+                  {
+                    title: 'Assigned Engineer',
+                    dataIndex: 'tech',
+                    key: 'tech',
+                    render: (tc) => (
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontWeight: 700, color: '#334155' }}>
+                        <TbHelmet size={16} color="#4C1D95" /> {tc}
+                      </span>
+                    ),
+                  },
+                  {
+                    title: 'Stage',
+                    dataIndex: 'stage',
+                    key: 'stage',
+                    render: (st) => (
+                      <span
+                        style={{
+                          display: 'inline-block',
+                          padding: '3px 12px',
+                          borderRadius: 14,
+                          fontSize: 11.5,
+                          fontWeight: 700,
+                          backgroundColor:
+                            st === 'Completed'
+                              ? '#DCFCE7'
+                              : st === 'In Progress'
+                              ? '#EFF6FF'
+                              : '#FEF3C7',
+                          color:
+                            st === 'Completed'
+                              ? '#15803D'
+                              : st === 'In Progress'
+                              ? '#1D4ED8'
+                              : '#B45309',
+                          border: `1px solid ${
+                            st === 'Completed'
+                              ? '#BBF7D0'
+                              : st === 'In Progress'
+                              ? '#BFDBFE'
+                              : '#FDE68A'
+                          }`,
+                        }}
+                      >
+                        {st}
+                      </span>
+                    ),
+                  },
+                  {
+                    title: 'SLA Status',
+                    dataIndex: 'sla',
+                    key: 'sla',
+                    render: (sl, r) => (
+                      <span
+                        style={{
+                          fontWeight: 800,
+                          color: r.priority === 'Urgent' ? '#EF4444' : r.stage === 'Completed' ? '#15803D' : '#1E1B4B',
+                          fontSize: 12,
+                        }}
+                      >
+                        {sl}
+                      </span>
+                    ),
+                  },
+                ]}
+              />
+            </div>
+          </div>
         </Col>
       </Row>
     </div>

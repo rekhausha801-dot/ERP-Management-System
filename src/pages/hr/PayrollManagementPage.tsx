@@ -1,259 +1,756 @@
 import React, { useState } from 'react';
-import { Card, Table, Button, Tag, Space, Typography, Modal, Form, Input, Select, Tabs, Row, Col, Statistic, DatePicker, message, Tooltip, Divider } from 'antd';
-import { CreditCard, CheckCircle, Clock, AlertTriangle, Download, Plus, FileText, DollarSign, Calculator, Printer } from 'lucide-react';
-import { PageHeader } from '../../components';
-
-const { Text } = Typography;
-
-interface PayrollItem {
-  key: string;
-  empId: string;
-  name: string;
-  department: string;
-  basicSalary: number;
-  hra: number;
-  allowances: number;
-  pfDeduction: number;
-  taxDeduction: number;
-  netPayable: number;
-  status: 'Processed' | 'Pending Approval' | 'Disbursed';
-  month: string;
-}
-
-const INITIAL_PAYROLL: PayrollItem[] = [
-  { key: '1', empId: 'EMP-001', name: 'Janani Ramesh', department: 'Executive Management', basicSalary: 70000, hra: 30000, allowances: 20000, pfDeduction: 8400, taxDeduction: 12000, netPayable: 99600, status: 'Disbursed', month: 'October 2026' },
-  { key: '2', empId: 'EMP-002', name: 'Suresh Kumar', department: 'Service Contracts', basicSalary: 50000, hra: 20000, allowances: 15000, pfDeduction: 6000, taxDeduction: 7500, netPayable: 71500, status: 'Disbursed', month: 'October 2026' },
-  { key: '3', empId: 'EMP-003', name: 'Murugan K.', department: 'Field Services', basicSalary: 45000, hra: 18000, allowances: 12000, pfDeduction: 5400, taxDeduction: 5000, netPayable: 64600, status: 'Disbursed', month: 'October 2026' },
-  { key: '4', empId: 'EMP-004', name: 'Ananya Sharma', department: 'Human Resources', basicSalary: 35000, hra: 15000, allowances: 10000, pfDeduction: 4200, taxDeduction: 3500, netPayable: 52300, status: 'Pending Approval', month: 'November 2026' },
-  { key: '5', empId: 'EMP-005', name: 'Dinesh V.', department: 'Technical Dispatch', basicSalary: 32000, hra: 13000, allowances: 10000, pfDeduction: 3840, taxDeduction: 2800, netPayable: 48360, status: 'Pending Approval', month: 'November 2026' },
-];
+import {
+  Row,
+  Col,
+  Button,
+  message,
+} from 'antd';
+import {
+  Wallet,
+  Users,
+  Coins,
+  Clock,
+  CheckCircle2,
+  Download,
+  Building,
+  Play,
+  Layers,
+  Sliders,
+  FileText,
+  HandCoins,
+  BarChart3,
+  TrendingUp,
+  DollarSign,
+  Hourglass,
+  ArrowRight,
+} from 'lucide-react';
 
 export const PayrollManagementPage: React.FC = () => {
-  const [payrollList, setPayrollList] = useState<PayrollItem[]>(INITIAL_PAYROLL);
   const [activeTab, setActiveTab] = useState('overview');
-  const [selectedPayslip, setSelectedPayslip] = useState<PayrollItem | null>(null);
-  const [isProcessModal, setIsProcessModal] = useState(false);
-  const [form] = Form.useForm();
 
-  const handleProcessPayroll = (values: any) => {
-    message.success(`Payroll successfully queued for ${values.month}!`);
-    setIsProcessModal(false);
-  };
+  const recentPayments = [
+    { empName: 'Murugan K', month: 'Nov 2026', netSalary: '₹20,600', paymentDate: '21-11-2026', status: 'Paid' },
+    { empName: 'Dinesh V', month: 'Nov 2026', netSalary: '₹19,200', paymentDate: '21-11-2026', status: 'Paid' },
+    { empName: 'Suresh R', month: 'Nov 2026', netSalary: '₹27,500', paymentDate: '20-11-2026', status: 'Paid' },
+  ];
 
-  const handleApproveBatch = () => {
-    setPayrollList(payrollList.map(p => ({ ...p, status: 'Disbursed' })));
-    message.success('All pending salary batches approved and disbursed!');
-  };
-
-  const columns = [
-    { title: 'Emp ID', dataIndex: 'empId', key: 'empId', render: (t: string) => <Text strong style={{ color: '#6E56CF' }}>{t}</Text> },
-    { title: 'Employee', dataIndex: 'name', key: 'name', render: (n: string) => <strong>{n}</strong> },
-    { title: 'Department', dataIndex: 'department', key: 'department' },
-    { title: 'Gross Earnings', render: (_: any, r: PayrollItem) => `₹${(r.basicSalary + r.hra + r.allowances).toLocaleString()}` },
-    { title: 'Total Deductions', render: (_: any, r: PayrollItem) => <span style={{ color: '#EF4444' }}>-₹{(r.pfDeduction + r.taxDeduction).toLocaleString()}</span> },
-    { title: 'Net In-Hand Salary', dataIndex: 'netPayable', key: 'netPayable', render: (v: number) => <span style={{ fontWeight: 700, color: '#10B981' }}>₹{v.toLocaleString()}</span> },
-    {
-      title: 'Status',
-      dataIndex: 'status',
-      key: 'status',
-      render: (st: string) => <Tag color={st === 'Disbursed' ? 'green' : st === 'Pending Approval' ? 'gold' : 'blue'}>{st}</Tag>,
-    },
-    {
-      title: 'Payslip',
-      key: 'action',
-      render: (_: any, r: PayrollItem) => (
-        <Button size="small" icon={<FileText size={13} />} onClick={() => setSelectedPayslip(r)}>
-          Payslip
-        </Button>
-      ),
-    },
+  const pendingApprovals = [
+    { empName: 'Ramesh P', requestType: 'Salary Advance', amount: '₹10,000', requestDate: '19-11-2026' },
+    { empName: 'Karthik S', requestType: 'Bonus', amount: '₹5,000', requestDate: '18-11-2026' },
+    { empName: 'Janani R', requestType: 'Overtime Claim', amount: '₹3,500', requestDate: '17-11-2026' },
   ];
 
   return (
-    <div style={{ padding: '4px 0' }}>
-      <PageHeader
-        title="Salary & Payroll Management"
-        subtitle="Automated salary generation, allowances, PF/ESI statutory tax deductions, and bank payouts."
-        extra={
-          <Space>
-            <Button icon={<Download size={15} />} onClick={() => message.success('Payroll summary exported')}>
-              Bank Transfer File
-            </Button>
-            <Button onClick={handleApproveBatch}>
-              Approve Batches
-            </Button>
-            <Button type="primary" icon={<Calculator size={15} />} style={{ backgroundColor: '#6E56CF', borderColor: '#6E56CF' }} onClick={() => setIsProcessModal(true)}>
-              Run Monthly Payroll
-            </Button>
-          </Space>
-        }
-      />
+    <div style={{ padding: '24px', backgroundColor: '#F8F9FD', minHeight: '100vh', fontFamily: 'system-ui, -apple-system, sans-serif' }}>
+      {/* 1. Header Hero Card */}
+      <div
+        style={{
+          display: 'flex',
+          flexWrap: 'wrap',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 16,
+          marginBottom: 20,
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+          <div
+            style={{
+              width: 48,
+              height: 48,
+              borderRadius: 14,
+              background: 'linear-gradient(135deg, #6B21A8 0%, #4C1D95 100%)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              color: '#FFFFFF',
+              boxShadow: '0 4px 14px rgba(107, 33, 168, 0.3)',
+            }}
+          >
+            <Wallet size={24} />
+          </div>
+          <div>
+            <h1 style={{ fontSize: 22, fontWeight: 900, color: '#1E1B4B', margin: 0, letterSpacing: '-0.3px', lineHeight: 1.2 }}>
+              Payroll Management
+            </h1>
+            <p style={{ fontSize: 12, color: '#6B7280', margin: '4px 0 0' }}>
+              Manage employee salaries, payroll processing, deductions and payslips.
+            </p>
+          </div>
+        </div>
 
-      {/* KPI Cards */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <button
+            onClick={() => message.success('Exporting payroll summary...')}
+            style={{
+              backgroundColor: '#FFFFFF',
+              border: '1px solid #E5E7EB',
+              borderRadius: 12,
+              padding: '8px 16px',
+              fontSize: 12,
+              fontWeight: 700,
+              color: '#374151',
+              cursor: 'pointer',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 6,
+              boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
+            }}
+          >
+            <Download size={14} /> Export Payroll
+          </button>
+          <button
+            onClick={() => message.success('Downloading bank transfer file...')}
+            style={{
+              backgroundColor: '#FFFFFF',
+              border: '1px solid #E5E7EB',
+              borderRadius: 12,
+              padding: '8px 16px',
+              fontSize: 12,
+              fontWeight: 700,
+              color: '#374151',
+              cursor: 'pointer',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 6,
+              boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
+            }}
+          >
+            <Building size={14} /> Download Bank File
+          </button>
+          <button
+            onClick={() => message.info('Payroll cycle initiated')}
+            style={{
+              background: 'linear-gradient(135deg, #4C1D95 0%, #3B0764 100%)',
+              color: '#FFFFFF',
+              border: 'none',
+              borderRadius: 12,
+              padding: '8px 20px',
+              fontSize: 12,
+              fontWeight: 800,
+              cursor: 'pointer',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 6,
+              boxShadow: '0 4px 12px rgba(76, 29, 149, 0.3)',
+            }}
+          >
+            Run Payroll Cycle <Play size={12} fill="#FFFFFF" />
+          </button>
+        </div>
+      </div>
+
+      {/* 2. Four Top KPI Metric Cards */}
       <Row gutter={[16, 16]} style={{ marginBottom: 20 }}>
-        <Col xs={12} sm={6}>
-          <Card bordered={false} style={{ borderRadius: 12 }}>
-            <Statistic title="Total Monthly Payroll" value="₹3,36,360" prefix={<CreditCard size={16} color="#6E56CF" />} valueStyle={{ color: '#19153B', fontWeight: 700 }} />
-          </Card>
+        {/* Card 1: Total Employees on Payroll (Soft Purple Tint) */}
+        <Col xs={24} sm={12} lg={6}>
+          <div
+            style={{
+              background: 'linear-gradient(135deg, #FAF5FF 0%, #F5EEFD 100%)',
+              border: '1px solid #E9D5FF',
+              borderRadius: 16,
+              padding: '12px 16px',
+              position: 'relative',
+              overflow: 'hidden',
+              boxShadow: '0 2px 8px rgba(147, 51, 234, 0.04)',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 6 }}>
+              <div
+                style={{
+                  width: 32,
+                  height: 32,
+                  borderRadius: 10,
+                  backgroundColor: '#EDE9FE',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  color: '#4C1D95',
+                }}
+              >
+                <Users size={16} />
+              </div>
+              <div style={{ fontSize: 11, fontWeight: 700, color: '#4B5563' }}>
+                Total Employees on Payroll
+              </div>
+            </div>
+            <div style={{ fontSize: 20, fontWeight: 900, color: '#1E1B4B', lineHeight: 1.2 }}>
+              48 Employees
+            </div>
+            <div style={{ fontSize: 10.5, color: '#10B981', fontWeight: 700, marginTop: 2 }}>
+              ↑ +2 this month
+            </div>
+          </div>
         </Col>
-        <Col xs={12} sm={6}>
-          <Card bordered={false} style={{ borderRadius: 12 }}>
-            <Statistic title="Disbursed Accounts" value="3 Accounts" prefix={<CheckCircle size={16} color="#10B981" />} valueStyle={{ color: '#10B981', fontWeight: 700 }} />
-          </Card>
+
+        {/* Card 2: Total Salary Expense (Soft Warm Amber Tint) */}
+        <Col xs={24} sm={12} lg={6}>
+          <div
+            style={{
+              background: 'linear-gradient(135deg, #FFFBEB 0%, #FEF3C7 100%)',
+              border: '1px solid #FDE68A',
+              borderRadius: 16,
+              padding: '12px 16px',
+              position: 'relative',
+              overflow: 'hidden',
+              boxShadow: '0 2px 8px rgba(245, 158, 11, 0.04)',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 6 }}>
+              <div
+                style={{
+                  width: 32,
+                  height: 32,
+                  borderRadius: 10,
+                  backgroundColor: '#FEF3C7',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  color: '#D97706',
+                }}
+              >
+                <Coins size={16} />
+              </div>
+              <div style={{ fontSize: 11, fontWeight: 700, color: '#4B5563' }}>
+                Total Salary Expense
+              </div>
+            </div>
+            <div style={{ fontSize: 20, fontWeight: 900, color: '#1E1B4B', lineHeight: 1.2 }}>
+              ₹3.46 Lakhs
+            </div>
+            <div style={{ fontSize: 10.5, color: '#10B981', fontWeight: 700, marginTop: 2 }}>
+              ↑ +8.5% vs last month
+            </div>
+          </div>
         </Col>
-        <Col xs={12} sm={6}>
-          <Card bordered={false} style={{ borderRadius: 12 }}>
-            <Statistic title="Awaiting Approval" value="2 Accounts" prefix={<Clock size={16} color="#F59E0B" />} valueStyle={{ color: '#F59E0B', fontWeight: 700 }} />
-          </Card>
+
+        {/* Card 3: Pending Salary (Soft Mint / Light Green Tint) */}
+        <Col xs={24} sm={12} lg={6}>
+          <div
+            style={{
+              background: 'linear-gradient(135deg, #F0FDF4 0%, #DCFCE7 100%)',
+              border: '1px solid #BBF7D0',
+              borderRadius: 16,
+              padding: '12px 16px',
+              position: 'relative',
+              overflow: 'hidden',
+              boxShadow: '0 2px 8px rgba(16, 185, 129, 0.04)',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 6 }}>
+              <div
+                style={{
+                  width: 32,
+                  height: 32,
+                  borderRadius: 10,
+                  backgroundColor: '#DCFCE7',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  color: '#16A34A',
+                }}
+              >
+                <Clock size={16} />
+              </div>
+              <div style={{ fontSize: 11, fontWeight: 700, color: '#4B5563' }}>
+                Pending Salary
+              </div>
+            </div>
+            <div style={{ fontSize: 20, fontWeight: 900, color: '#1E1B4B', lineHeight: 1.2 }}>
+              ₹1.01 Lakhs
+            </div>
+            <div style={{ fontSize: 10.5, color: '#EF4444', fontWeight: 700, marginTop: 2 }}>
+              ↓ -5.2% vs last month
+            </div>
+          </div>
         </Col>
-        <Col xs={12} sm={6}>
-          <Card bordered={false} style={{ borderRadius: 12 }}>
-            <Statistic title="Statutory PF/Tax" value="₹47,340" valueStyle={{ color: '#EF4444', fontWeight: 700 }} />
-          </Card>
+
+        {/* Card 4: Salary Paid (Soft Cyan / Blue Tint) */}
+        <Col xs={24} sm={12} lg={6}>
+          <div
+            style={{
+              background: 'linear-gradient(135deg, #ECFEFF 0%, #CFFAFE 100%)',
+              border: '1px solid #A5F3FC',
+              borderRadius: 16,
+              padding: '12px 16px',
+              position: 'relative',
+              overflow: 'hidden',
+              boxShadow: '0 2px 8px rgba(6, 182, 212, 0.04)',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 6 }}>
+              <div
+                style={{
+                  width: 32,
+                  height: 32,
+                  borderRadius: 10,
+                  backgroundColor: '#CFFAFE',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  color: '#0891B2',
+                }}
+              >
+                <CheckCircle2 size={16} />
+              </div>
+              <div style={{ fontSize: 11, fontWeight: 700, color: '#4B5563' }}>
+                Salary Paid
+              </div>
+            </div>
+            <div style={{ fontSize: 20, fontWeight: 900, color: '#1E1B4B', lineHeight: 1.2 }}>
+              ₹1.91 Lakhs
+            </div>
+            <div style={{ fontSize: 10.5, color: '#10B981', fontWeight: 700, marginTop: 2 }}>
+              ↑ +12.3% vs last month
+            </div>
+          </div>
         </Col>
       </Row>
 
-      <Card bordered={false} style={{ borderRadius: 14 }}>
-        <Tabs
-          activeKey={activeTab}
-          onChange={setActiveTab}
-          items={[
-            { key: 'overview', label: 'Monthly Payroll Roster' },
-            { key: 'components', label: 'Salary Components & Allowances' },
-            { key: 'loans', label: 'Advances & Loans' },
-            { key: 'statutory', label: 'Tax & Statutory PF/ESI' },
-          ]}
-        />
+      {/* 3. Tab Navigation Pills */}
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginBottom: 20 }}>
+        {[
+          { key: 'overview', label: 'Payroll Overview', icon: <Wallet size={14} /> },
+          { key: 'structure', label: 'Salary Structure', icon: <Sliders size={14} /> },
+          { key: 'processing', label: 'Payroll Processing', icon: <Layers size={14} /> },
+          { key: 'payslips', label: 'Payslips', icon: <FileText size={14} /> },
+          { key: 'advances', label: 'Advances & Loans', icon: <HandCoins size={14} /> },
+          { key: 'reports', label: 'Reports', icon: <BarChart3 size={14} /> },
+        ].map((tab) => {
+          const isActive = activeTab === tab.key;
+          return (
+            <button
+              key={tab.key}
+              onClick={() => setActiveTab(tab.key)}
+              style={{
+                backgroundColor: isActive ? '#4C1D95' : '#FFFFFF',
+                color: isActive ? '#FFFFFF' : '#4B5563',
+                border: isActive ? 'none' : '1px solid #ECE8F6',
+                borderRadius: 20,
+                padding: '8px 18px',
+                fontSize: 12,
+                fontWeight: 800,
+                cursor: 'pointer',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 6,
+                boxShadow: isActive ? '0 4px 12px rgba(76, 29, 149, 0.25)' : 'none',
+                transition: 'all 0.2s',
+              }}
+            >
+              {tab.icon}
+              {tab.label}
+            </button>
+          );
+        })}
+      </div>
 
-        {activeTab === 'overview' ? (
-          <Table dataSource={payrollList} columns={columns} pagination={{ pageSize: 8 }} />
-        ) : activeTab === 'components' ? (
-          <div style={{ padding: '16px 0' }}>
-            <Table
-              dataSource={[
-                { key: '1', component: 'Basic Salary', type: 'Earning', calcRule: '50% of CTC', taxable: 'Yes' },
-                { key: '2', component: 'House Rent Allowance (HRA)', type: 'Earning', calcRule: '40% of Basic', taxable: 'Exemption eligible' },
-                { key: '3', component: 'Special & Travel Allowance', type: 'Earning', calcRule: 'Fixed Monthly Allowance', taxable: 'Yes' },
-                { key: '4', component: 'Provident Fund (Employee PF)', type: 'Deduction', calcRule: '12% of Basic Salary', taxable: 'Deductible' },
-                { key: '5', component: 'Professional Tax (PT)', type: 'Deduction', calcRule: 'Slab-based state statutory', taxable: 'State Deductible' },
-              ]}
-              columns={[
-                { title: 'Salary Component', dataIndex: 'component', key: 'component', render: (t: string) => <strong>{t}</strong> },
-                { title: 'Component Type', dataIndex: 'type', key: 'type', render: (t: string) => <Tag color={t === 'Earning' ? 'green' : 'red'}>{t}</Tag> },
-                { title: 'Computation Rule', dataIndex: 'calcRule', key: 'calcRule' },
-                { title: 'Tax Impact', dataIndex: 'taxable', key: 'taxable' },
-              ]}
-              pagination={false}
-            />
-          </div>
-        ) : activeTab === 'loans' ? (
-          <div style={{ padding: '16px 0' }}>
-            <Table
-              dataSource={[
-                { key: '1', emp: 'Murugan K.', loanType: 'Festival Advance', amount: '₹25,000', emi: '₹5,000 / mo', balance: '₹10,000', status: 'Active EMI' },
-                { key: '2', emp: 'Vikram Seth', loanType: 'Emergency Relocation Loan', amount: '₹50,000', emi: '₹10,000 / mo', balance: '₹0 (Closed)', status: 'Closed' },
-              ]}
-              columns={[
-                { title: 'Employee', dataIndex: 'emp', key: 'emp', render: (t: string) => <strong>{t}</strong> },
-                { title: 'Loan Category', dataIndex: 'loanType', key: 'loanType' },
-                { title: 'Sanctioned Amount', dataIndex: 'amount', key: 'amount' },
-                { title: 'Monthly Deduction (EMI)', dataIndex: 'emi', key: 'emi' },
-                { title: 'Remaining Balance', dataIndex: 'balance', key: 'balance' },
-                { title: 'Status', dataIndex: 'status', key: 'status', render: (st: string) => <Tag color={st.includes('Active') ? 'processing' : 'default'}>{st}</Tag> },
-              ]}
-              pagination={false}
-            />
-          </div>
-        ) : (
-          <div style={{ padding: '16px 0' }}>
-            <Table
-              dataSource={[
-                { key: '1', authority: 'EPFO (Provident Fund)', filingFreq: 'Monthly on 15th', totalStaff: '38 Employees', lastFiling: 'Paid (Oct 2026)', challanId: 'EPFO-TN-992144' },
-                { key: '2', authority: 'ESIC (Employee State Insurance)', filingFreq: 'Monthly on 15th', totalStaff: '16 Eligible Employees', lastFiling: 'Paid (Oct 2026)', challanId: 'ESI-CH-481902' },
-                { key: '3', authority: 'TDS Salary (Form 24Q)', filingFreq: 'Quarterly', totalStaff: '22 Taxable Employees', lastFiling: 'Filed (Q2 2026)', challanId: 'TDS-2026-Q2-019' },
-              ]}
-              columns={[
-                { title: 'Statutory Body', dataIndex: 'authority', key: 'authority', render: (t: string) => <strong>{t}</strong> },
-                { title: 'Filing Frequency', dataIndex: 'filingFreq', key: 'filingFreq' },
-                { title: 'Enrolled Coverage', dataIndex: 'totalStaff', key: 'totalStaff' },
-                { title: 'Filing Status', dataIndex: 'lastFiling', key: 'lastFiling', render: (s: string) => <Tag color="green">{s}</Tag> },
-                { title: 'Reference Challan #', dataIndex: 'challanId', key: 'challanId' },
-              ]}
-              pagination={false}
-            />
-          </div>
-        )}
-      </Card>
-
-      {/* Process Payroll Modal */}
-      <Modal title="Execute Monthly Payroll Cycle" open={isProcessModal} onCancel={() => setIsProcessModal(false)} footer={null}>
-        <Form form={form} layout="vertical" onFinish={handleProcessPayroll}>
-          <Form.Item label="Payroll Cycle Month" name="month" initialValue="November 2026" rules={[{ required: true }]}>
-            <Select options={[
-              { value: 'November 2026', label: 'November 2026' },
-              { value: 'December 2026', label: 'December 2026' },
-            ]} />
-          </Form.Item>
-          <Form.Item label="Branch Coverage" name="branch" initialValue="All Branches">
-            <Select options={[
-              { value: 'All Branches', label: 'All Branches (Consolidated)' },
-              { value: 'Chennai HQ', label: 'Chennai HQ only' },
-            ]} />
-          </Form.Item>
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 16 }}>
-            <Button onClick={() => setIsProcessModal(false)}>Cancel</Button>
-            <Button type="primary" htmlType="submit" style={{ backgroundColor: '#6E56CF', borderColor: '#6E56CF' }}>Initiate Computation</Button>
-          </div>
-        </Form>
-      </Modal>
-
-      {/* Payslip View Modal */}
-      <Modal
-        title="Employee Official Payslip"
-        open={!!selectedPayslip}
-        onCancel={() => setSelectedPayslip(null)}
-        footer={[
-          <Button key="close" onClick={() => setSelectedPayslip(null)}>Close</Button>,
-          <Button key="print" type="primary" icon={<Printer size={14} />} style={{ backgroundColor: '#6E56CF', borderColor: '#6E56CF' }} onClick={() => message.success('Payslip PDF downloaded')}>Print / Download PDF</Button>,
-        ]}
-        width={580}
-      >
-        {selectedPayslip && (
-          <div style={{ padding: '10px 0' }}>
-            <div style={{ textAlign: 'center', marginBottom: 16 }}>
-              <h3 style={{ margin: 0, color: '#19153B' }}>ABC TRADERS LTD</h3>
-              <Text type="secondary">42 Commercial Axis, Mount Road, Chennai - 600002</Text>
-              <div style={{ fontWeight: 600, marginTop: 6, color: '#6E56CF' }}>PAYSLIP FOR {selectedPayslip.month.toUpperCase()}</div>
+      {/* 4. Middle Row: 3 Analytics Cards */}
+      <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
+        {/* Card A: Department-wise Salary Expense (Donut Chart) */}
+        <Col xs={24} lg={8}>
+          <div
+            style={{
+              backgroundColor: '#FFFFFF',
+              borderRadius: 20,
+              border: '1px solid #ECE8F6',
+              boxShadow: '0 4px 20px rgba(84, 33, 168, 0.04)',
+              padding: '16px 20px',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 12,
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 15, fontWeight: 900, color: '#1E1B4B' }}>
+              <BarChart3 size={18} color="#4C1D95" /> Department-wise Salary Expense
             </div>
-            <Divider style={{ margin: '12px 0' }} />
-            <Row gutter={[16, 8]}>
-              <Col span={12}><Text type="secondary">Employee ID:</Text> <strong>{selectedPayslip.empId}</strong></Col>
-              <Col span={12}><Text type="secondary">Employee Name:</Text> <strong>{selectedPayslip.name}</strong></Col>
-              <Col span={12}><Text type="secondary">Department:</Text> <span>{selectedPayslip.department}</span></Col>
-              <Col span={12}><Text type="secondary">Payment Mode:</Text> <span>NEFT Bank Transfer</span></Col>
-            </Row>
-            <Divider style={{ margin: '12px 0' }} />
-            <Row gutter={16}>
-              <Col span={12}>
-                <div style={{ fontWeight: 700, marginBottom: 8, color: '#10B981' }}>EARNINGS</div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}><span>Basic:</span> <strong>₹{selectedPayslip.basicSalary.toLocaleString()}</strong></div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}><span>HRA:</span> <strong>₹{selectedPayslip.hra.toLocaleString()}</strong></div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}><span>Allowances:</span> <strong>₹{selectedPayslip.allowances.toLocaleString()}</strong></div>
-              </Col>
-              <Col span={12}>
-                <div style={{ fontWeight: 700, marginBottom: 8, color: '#EF4444' }}>DEDUCTIONS</div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}><span>Provident Fund:</span> <strong>₹{selectedPayslip.pfDeduction.toLocaleString()}</strong></div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}><span>Income Tax (TDS):</span> <strong>₹{selectedPayslip.taxDeduction.toLocaleString()}</strong></div>
-              </Col>
-            </Row>
-            <Divider style={{ margin: '12px 0' }} />
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 16, fontWeight: 700, padding: '8px 12px', backgroundColor: '#F8F7FC', borderRadius: 8 }}>
-              <span>NET PAYABLE SALARY:</span>
-              <span style={{ color: '#10B981' }}>₹{selectedPayslip.netPayable.toLocaleString()}</span>
+
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 14 }}>
+              {/* Donut graphic */}
+              <div style={{ position: 'relative', width: 130, height: 130, flexShrink: 0 }}>
+                <svg width="130" height="130" viewBox="0 0 42 42">
+                  <circle cx="21" cy="21" r="15.9" fill="transparent" stroke="#E5E7EB" strokeWidth="5" />
+                  {/* Service 40% (Blue) */}
+                  <circle
+                    cx="21" cy="21" r="15.9" fill="transparent"
+                    stroke="#2563EB" strokeWidth="5.5"
+                    strokeDasharray="40 60" strokeDashoffset="25"
+                  />
+                  {/* Support 35% (Purple) */}
+                  <circle
+                    cx="21" cy="21" r="15.9" fill="transparent"
+                    stroke="#5B21B6" strokeWidth="5.5"
+                    strokeDasharray="35 65" strokeDashoffset="85"
+                  />
+                  {/* Operations 25% (Orange) */}
+                  <circle
+                    cx="21" cy="21" r="15.9" fill="transparent"
+                    stroke="#F59E0B" strokeWidth="5.5"
+                    strokeDasharray="25 75" strokeDashoffset="50"
+                  />
+                </svg>
+                <div
+                  style={{
+                    position: 'absolute',
+                    top: 0, left: 0, right: 0, bottom: 0,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  <div style={{ fontSize: 16, fontWeight: 900, color: '#1E1B4B' }}>₹3.46L</div>
+                  <div style={{ fontSize: 11, color: '#9CA3AF', fontWeight: 600 }}>Total</div>
+                </div>
+              </div>
+
+              {/* Legend List */}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10, flex: 1, minWidth: 120 }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: 12 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <div style={{ width: 8, height: 8, borderRadius: '50%', backgroundColor: '#2563EB', flexShrink: 0 }} />
+                    <span style={{ color: '#4B5563', fontWeight: 600 }}>Service</span>
+                  </div>
+                  <div style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
+                    <span style={{ fontWeight: 800, color: '#1E1B4B' }}>40%</span>
+                    <span style={{ fontSize: 11, color: '#64748B', marginLeft: 4 }}>₹1.38L</span>
+                  </div>
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: 12 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <div style={{ width: 8, height: 8, borderRadius: '50%', backgroundColor: '#5B21B6', flexShrink: 0 }} />
+                    <span style={{ color: '#4B5563', fontWeight: 600 }}>Support</span>
+                  </div>
+                  <div style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
+                    <span style={{ fontWeight: 800, color: '#1E1B4B' }}>35%</span>
+                    <span style={{ fontSize: 11, color: '#64748B', marginLeft: 4 }}>₹1.21L</span>
+                  </div>
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: 12 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <div style={{ width: 8, height: 8, borderRadius: '50%', backgroundColor: '#F59E0B', flexShrink: 0 }} />
+                    <span style={{ color: '#4B5563', fontWeight: 600 }}>Operations</span>
+                  </div>
+                  <div style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
+                    <span style={{ fontWeight: 800, color: '#1E1B4B' }}>25%</span>
+                    <span style={{ fontSize: 11, color: '#64748B', marginLeft: 4 }}>₹0.87L</span>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
-        )}
-      </Modal>
+        </Col>
+
+        {/* Card B: Monthly Salary Trend (Line Chart) */}
+        <Col xs={24} lg={8}>
+          <div
+            style={{
+              backgroundColor: '#FFFFFF',
+              borderRadius: 20,
+              border: '1px solid #ECE8F6',
+              boxShadow: '0 4px 20px rgba(84, 33, 168, 0.04)',
+              padding: '16px 20px',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 12,
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 15, fontWeight: 900, color: '#1E1B4B' }}>
+                <TrendingUp size={18} color="#4C1D95" /> Monthly Salary Trend
+              </div>
+              <span style={{ backgroundColor: '#4C1D95', color: '#FFFFFF', borderRadius: 12, padding: '3px 10px', fontSize: 12, fontWeight: 800 }}>
+                ₹3.46L
+              </span>
+            </div>
+
+            {/* SVG Trend Graph */}
+            <div style={{ position: 'relative', width: '100%' }}>
+              <svg width="100%" height="110" viewBox="0 0 280 110" preserveAspectRatio="none">
+                <defs>
+                  <linearGradient id="purpleGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#5B21B6" stopOpacity="0.3" />
+                    <stop offset="100%" stopColor="#5B21B6" stopOpacity="0.0" />
+                  </linearGradient>
+                </defs>
+                {/* Horizontal Grid lines */}
+                <line x1="25" y1="15" x2="275" y2="15" stroke="#F3F4F6" strokeDasharray="3 3" />
+                <line x1="25" y1="42" x2="275" y2="42" stroke="#F3F4F6" strokeDasharray="3 3" />
+                <line x1="25" y1="68" x2="275" y2="68" stroke="#F3F4F6" strokeDasharray="3 3" />
+                <line x1="25" y1="92" x2="275" y2="92" stroke="#E5E7EB" />
+
+                {/* Y-Axis Labels */}
+                <text x="5" y="18" fontSize="9" fill="#9CA3AF" fontWeight="600">4L</text>
+                <text x="5" y="45" fontSize="9" fill="#9CA3AF" fontWeight="600">3L</text>
+                <text x="5" y="71" fontSize="9" fill="#9CA3AF" fontWeight="600">2L</text>
+                <text x="5" y="95" fontSize="9" fill="#9CA3AF" fontWeight="600">0L</text>
+
+                {/* Shaded Area */}
+                <polygon
+                  points="35,70 85,56 145,46 205,36 265,16 265,92 35,92"
+                  fill="url(#purpleGrad)"
+                />
+
+                {/* Trend line */}
+                <polyline
+                  points="35,70 85,56 145,46 205,36 265,16"
+                  fill="none"
+                  stroke="#4C1D95"
+                  strokeWidth="2.8"
+                />
+
+                {/* Data Points */}
+                <circle cx="35" cy="70" r="3.5" fill="#4C1D95" />
+                <circle cx="85" cy="56" r="3.5" fill="#4C1D95" />
+                <circle cx="145" cy="46" r="3.5" fill="#4C1D95" />
+                <circle cx="205" cy="36" r="3.5" fill="#4C1D95" />
+                <circle cx="265" cy="16" r="5" fill="#4C1D95" />
+              </svg>
+
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, color: '#9CA3AF', padding: '0 10px', marginTop: 4, fontWeight: 600 }}>
+                <span>Jul</span>
+                <span>Aug</span>
+                <span>Sep</span>
+                <span>Oct</span>
+                <span>Nov</span>
+              </div>
+            </div>
+          </div>
+        </Col>
+
+        {/* Card C: Payroll Processing Status (Gauge / Radial) */}
+        <Col xs={24} lg={8}>
+          <div
+            style={{
+              backgroundColor: '#FFFFFF',
+              borderRadius: 20,
+              border: '1px solid #ECE8F6',
+              boxShadow: '0 4px 20px rgba(84, 33, 168, 0.04)',
+              padding: '16px 20px',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 12,
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 15, fontWeight: 900, color: '#1E1B4B' }}>
+              <CheckCircle2 size={18} color="#10B981" /> Payroll Processing Status
+            </div>
+
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 14 }}>
+              {/* Radial donut */}
+              <div style={{ position: 'relative', width: 130, height: 130, flexShrink: 0 }}>
+                <svg width="130" height="130" viewBox="0 0 42 42">
+                  <circle cx="21" cy="21" r="15.9" fill="transparent" stroke="#E5E7EB" strokeWidth="5" />
+                  {/* 96% Completed (Green) */}
+                  <circle
+                    cx="21" cy="21" r="15.9" fill="transparent"
+                    stroke="#10B981" strokeWidth="5.5"
+                    strokeDasharray="96 4" strokeDashoffset="25"
+                  />
+                  {/* 4% Pending (Orange) */}
+                  <circle
+                    cx="21" cy="21" r="15.9" fill="transparent"
+                    stroke="#F59E0B" strokeWidth="5.5"
+                    strokeDasharray="4 96" strokeDashoffset="29"
+                  />
+                </svg>
+                <div
+                  style={{
+                    position: 'absolute',
+                    top: 0, left: 0, right: 0, bottom: 0,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  <div style={{ fontSize: 18, fontWeight: 900, color: '#1E1B4B' }}>96%</div>
+                  <div style={{ fontSize: 11, color: '#9CA3AF', fontWeight: 600 }}>Completed</div>
+                </div>
+              </div>
+
+              {/* Status List */}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10, flex: 1, minWidth: 120 }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: 12 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <div style={{ width: 8, height: 8, borderRadius: '50%', backgroundColor: '#10B981', flexShrink: 0 }} />
+                    <span style={{ color: '#4B5563', fontWeight: 600 }}>Completed</span>
+                  </div>
+                  <span style={{ fontWeight: 800, color: '#1E1B4B' }}>96%</span>
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: 12 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <div style={{ width: 8, height: 8, borderRadius: '50%', backgroundColor: '#F59E0B', flexShrink: 0 }} />
+                    <span style={{ color: '#4B5563', fontWeight: 600 }}>Pending</span>
+                  </div>
+                  <span style={{ fontWeight: 800, color: '#1E1B4B' }}>4%</span>
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: 12 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <div style={{ width: 8, height: 8, borderRadius: '50%', backgroundColor: '#EF4444', flexShrink: 0 }} />
+                    <span style={{ color: '#4B5563', fontWeight: 600 }}>Failed</span>
+                  </div>
+                  <span style={{ fontWeight: 800, color: '#1E1B4B' }}>0%</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </Col>
+      </Row>
+
+      {/* 5. Bottom Row: 2 Split Data Tables */}
+      <Row gutter={[16, 16]}>
+        {/* Left: Recent Salary Payments */}
+        <Col xs={24} lg={12}>
+          <div
+            style={{
+              backgroundColor: '#FFFFFF',
+              borderRadius: 20,
+              border: '1px solid #ECE8F6',
+              boxShadow: '0 4px 20px rgba(84, 33, 168, 0.04)',
+              padding: '20px 22px',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 15, fontWeight: 900, color: '#1E1B4B' }}>
+                <Users size={18} color="#4C1D95" /> Recent Salary Payments
+              </div>
+              <button
+                onClick={() => message.info('View all salary payments')}
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  color: '#4C1D95',
+                  fontSize: 12,
+                  fontWeight: 800,
+                  cursor: 'pointer',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 4,
+                }}
+              >
+                View All →
+              </button>
+            </div>
+
+            <div style={{ overflowX: 'auto' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: 12 }}>
+                <thead>
+                  <tr style={{ borderBottom: '1px solid #F3F4F6', color: '#6B7280' }}>
+                    <th style={{ padding: '10px 12px', fontWeight: 700 }}>Employee Name</th>
+                    <th style={{ padding: '10px 12px', fontWeight: 700 }}>Month</th>
+                    <th style={{ padding: '10px 12px', fontWeight: 700 }}>Net Salary</th>
+                    <th style={{ padding: '10px 12px', fontWeight: 700 }}>Payment Date</th>
+                    <th style={{ padding: '10px 12px', fontWeight: 700 }}>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {recentPayments.map((item, index) => (
+                    <tr key={index} style={{ borderBottom: '1px solid #F9FAFB' }}>
+                      <td style={{ padding: '12px', fontWeight: 800, color: '#1F2937' }}>{item.empName}</td>
+                      <td style={{ padding: '12px', color: '#6B7280' }}>{item.month}</td>
+                      <td style={{ padding: '12px', fontWeight: 800, color: '#111827' }}>{item.netSalary}</td>
+                      <td style={{ padding: '12px', color: '#6B7280' }}>{item.paymentDate}</td>
+                      <td style={{ padding: '12px' }}>
+                        <span
+                          style={{
+                            backgroundColor: '#ECFDF5',
+                            color: '#10B981',
+                            fontWeight: 800,
+                            fontSize: 11,
+                            padding: '3px 10px',
+                            borderRadius: 12,
+                          }}
+                        >
+                          Paid
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </Col>
+
+        {/* Right: Pending Payroll Approvals */}
+        <Col xs={24} lg={12}>
+          <div
+            style={{
+              backgroundColor: '#FFFFFF',
+              borderRadius: 20,
+              border: '1px solid #ECE8F6',
+              boxShadow: '0 4px 20px rgba(84, 33, 168, 0.04)',
+              padding: '20px 22px',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 15, fontWeight: 900, color: '#1E1B4B' }}>
+                <Hourglass size={18} color="#4C1D95" /> Pending Payroll Approvals
+              </div>
+              <button
+                onClick={() => message.info('View all pending approvals')}
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  color: '#4C1D95',
+                  fontSize: 12,
+                  fontWeight: 800,
+                  cursor: 'pointer',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 4,
+                }}
+              >
+                View All →
+              </button>
+            </div>
+
+            <div style={{ overflowX: 'auto' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: 12 }}>
+                <thead>
+                  <tr style={{ borderBottom: '1px solid #F3F4F6', color: '#6B7280' }}>
+                    <th style={{ padding: '10px 12px', fontWeight: 700 }}>Employee Name</th>
+                    <th style={{ padding: '10px 12px', fontWeight: 700 }}>Request Type</th>
+                    <th style={{ padding: '10px 12px', fontWeight: 700 }}>Amount</th>
+                    <th style={{ padding: '10px 12px', fontWeight: 700 }}>Request Date</th>
+                    <th style={{ padding: '10px 12px', fontWeight: 700, textAlign: 'center' }}>Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {pendingApprovals.map((item, index) => (
+                    <tr key={index} style={{ borderBottom: '1px solid #F9FAFB' }}>
+                      <td style={{ padding: '12px', fontWeight: 800, color: '#1F2937' }}>{item.empName}</td>
+                      <td style={{ padding: '12px', color: '#6B7280' }}>{item.requestType}</td>
+                      <td style={{ padding: '12px', fontWeight: 800, color: '#111827' }}>{item.amount}</td>
+                      <td style={{ padding: '12px', color: '#6B7280' }}>{item.requestDate}</td>
+                      <td style={{ padding: '12px', textAlign: 'center' }}>
+                        <button
+                          onClick={() => message.success(`Approved ${item.requestType} for ${item.empName}`)}
+                          style={{
+                            background: 'linear-gradient(135deg, #4C1D95 0%, #3B0764 100%)',
+                            color: '#FFFFFF',
+                            border: 'none',
+                            borderRadius: 10,
+                            padding: '4px 14px',
+                            fontSize: 11,
+                            fontWeight: 800,
+                            cursor: 'pointer',
+                            boxShadow: '0 2px 6px rgba(76, 29, 149, 0.25)',
+                          }}
+                        >
+                          Approve
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </Col>
+      </Row>
     </div>
   );
 };
+

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import {
   Table,
   Button,
@@ -225,7 +225,7 @@ export const SalesQuotationsPage: React.FC = () => {
               {t}
             </span>
             {r.revision > 1 && (
-              <span style={{ fontSize: 10, fontWeight: 700, color: '#6D28D9', background: '#EDE9FE', padding: '1px 5px', borderRadius: 4 }}>
+              <span style={{ fontSize: 10, fontWeight: 700, color: '#4C1D95', background: '#EDE9FE', padding: '1px 5px', borderRadius: 4 }}>
                 v{r.revision}
               </span>
             )}
@@ -629,7 +629,7 @@ export const SalesQuotationsPage: React.FC = () => {
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                color: '#7C3AED',
+                color: '#4C1D95',
               }}
             >
               <FileSpreadsheet size={22} />
@@ -755,7 +755,7 @@ export const SalesQuotationsPage: React.FC = () => {
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                color: '#7C3AED',
+                color: '#4C1D95',
               }}
             >
               <TrendingUp size={22} />
@@ -1045,3 +1045,4 @@ export const SalesQuotationsPage: React.FC = () => {
     </div>
   );
 };
+

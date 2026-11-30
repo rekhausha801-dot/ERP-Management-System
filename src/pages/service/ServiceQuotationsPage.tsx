@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import {
   Row,
   Col,
@@ -203,30 +203,42 @@ export const ServiceQuotationsPage: React.FC = () => {
       title: 'Quotation No',
       dataIndex: 'quotationNo',
       key: 'quotationNo',
-      width: 140,
       render: (val: string) => (
-        <span style={{ fontWeight: 700, color: '#6E56CF', whiteSpace: 'nowrap' }}>{val}</span>
+        <span
+          style={{
+            backgroundColor: '#F3E8FF',
+            color: '#4C1D95',
+            fontWeight: 800,
+            fontSize: 12,
+            padding: '4px 12px',
+            borderRadius: 14,
+            display: 'inline-block',
+          }}
+        >
+          {val}
+        </span>
       ),
     },
     {
       title: 'Quotation Type',
       dataIndex: 'quotationType',
       key: 'quotationType',
-      width: 130,
       render: (type: 'Providing' | 'Purchasing') => (
-        <Tag
+        <span
           style={{
             borderRadius: 16,
-            padding: '2px 14px',
-            fontWeight: 600,
-            border: 'none',
+            padding: '4px 14px',
+            fontWeight: 700,
+            fontSize: 11.5,
+            display: 'inline-block',
             backgroundColor: type === 'Providing' ? '#E0F2FE' : '#F3E8FF',
-            color: type === 'Providing' ? '#0284C7' : '#9333EA',
+            color: type === 'Providing' ? '#0284C7' : '#4C1D95',
+            border: type === 'Providing' ? '1px solid #BAE6FD' : '1px solid #E9D5FF',
             whiteSpace: 'nowrap',
           }}
         >
           {type}
-        </Tag>
+        </span>
       ),
     },
     {
@@ -234,7 +246,7 @@ export const ServiceQuotationsPage: React.FC = () => {
       dataIndex: 'customerName',
       key: 'customerName',
       render: (val: string) => (
-        <span style={{ fontWeight: 600, color: '#181433', whiteSpace: 'nowrap' }}>{val}</span>
+        <span style={{ fontWeight: 800, color: '#1E1B4B', fontSize: 13, whiteSpace: 'nowrap' }}>{val}</span>
       ),
     },
     {
@@ -242,7 +254,7 @@ export const ServiceQuotationsPage: React.FC = () => {
       dataIndex: 'serviceCategory',
       key: 'serviceCategory',
       render: (val: string) => (
-        <span style={{ color: '#4B5563', whiteSpace: 'nowrap' }}>{val}</span>
+        <span style={{ color: '#4B5563', fontWeight: 600, fontSize: 12.5, whiteSpace: 'nowrap' }}>{val}</span>
       ),
     },
     {
@@ -250,7 +262,7 @@ export const ServiceQuotationsPage: React.FC = () => {
       dataIndex: 'serviceType',
       key: 'serviceType',
       render: (val: string) => (
-        <span style={{ color: '#4B5563', whiteSpace: 'nowrap' }}>{val}</span>
+        <span style={{ color: '#4B5563', fontWeight: 600, fontSize: 12.5, whiteSpace: 'nowrap' }}>{val}</span>
       ),
     },
     {
@@ -258,7 +270,7 @@ export const ServiceQuotationsPage: React.FC = () => {
       dataIndex: 'quotationDate',
       key: 'quotationDate',
       render: (val: string) => (
-        <span style={{ color: '#6B7280', whiteSpace: 'nowrap' }}>{val}</span>
+        <span style={{ color: '#6B7280', fontSize: 12, fontWeight: 600, whiteSpace: 'nowrap' }}>{val}</span>
       ),
     },
     {
@@ -266,7 +278,7 @@ export const ServiceQuotationsPage: React.FC = () => {
       dataIndex: 'validUntil',
       key: 'validUntil',
       render: (val: string) => (
-        <span style={{ color: '#6B7280', whiteSpace: 'nowrap' }}>{val}</span>
+        <span style={{ color: '#6B7280', fontSize: 12, fontWeight: 600, whiteSpace: 'nowrap' }}>{val}</span>
       ),
     },
     {
@@ -274,7 +286,7 @@ export const ServiceQuotationsPage: React.FC = () => {
       dataIndex: 'totalAmount',
       key: 'totalAmount',
       render: (val: string) => (
-        <span style={{ fontWeight: 700, color: '#181433', whiteSpace: 'nowrap' }}>{val}</span>
+        <span style={{ fontWeight: 800, color: '#1E1B4B', fontSize: 13, whiteSpace: 'nowrap' }}>{val}</span>
       ),
     },
     {
@@ -299,7 +311,7 @@ export const ServiceQuotationsPage: React.FC = () => {
           text = '#EF4444';
         } else if (st === 'Expired') {
           bg = '#F3E8FF';
-          text = '#8B5CF6';
+          text = '#5B21B6';
         }
         return (
           <Tag
@@ -658,7 +670,7 @@ export const ServiceQuotationsPage: React.FC = () => {
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              color: '#6D28D9',
+              color: '#4C1D95',
               fontSize: 16,
               fontWeight: 800,
               flexShrink: 0,
@@ -667,27 +679,416 @@ export const ServiceQuotationsPage: React.FC = () => {
             ₹
           </div>
           <div style={{ minWidth: 0 }}>
-            <div style={{ fontSize: 10, fontWeight: 700, color: '#6D28D9', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>Total Value</div>
+            <div style={{ fontSize: 10, fontWeight: 700, color: '#4C1D95', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>Total Value</div>
             <div style={{ fontSize: 16, fontWeight: 800, color: '#1E293B', lineHeight: 1.2 }}>₹4.8 L</div>
           </div>
         </Card>
       </div>
 
-      {/* Main Quotations Table */}
-      <Card bordered={false}  style={{ marginTop: 16 }}>
-      <Table
-        dataSource={filtered}
-        columns={columns}
-        rowKey="key"
-        scroll={{ x: 'max-content' }}
-        pagination={{
-          pageSize: 4,
-          showTotal: (total, range) => `Showing ${range[0]}–${range[1]} of ${total} records`,
-          position: ['bottomRight'],
+      {/* Main Quotations Table with Signature Deep Purple Gradient */}
+      <div
+        style={{
+          backgroundColor: '#FFFFFF',
+          borderRadius: 20,
+          border: '1px solid #ECE8F6',
+          boxShadow: '0 4px 20px rgba(84, 33, 168, 0.05)',
+          overflow: 'hidden',
+          marginTop: 16,
         }}
-        size="middle"
-      />
-      </Card>
+      >
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            padding: '16px 20px 14px',
+            borderBottom: '1px solid #F5F3FB',
+            flexWrap: 'wrap',
+            gap: 12,
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <div
+              style={{
+                width: 34,
+                height: 34,
+                borderRadius: 10,
+                background: 'linear-gradient(135deg, #F3E8FF 0%, #EDE9FE 100%)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <FileText size={18} color="#7544D6" />
+            </div>
+            <div>
+              <div style={{ fontSize: 16, fontWeight: 700, color: '#1E1B4B' }}>
+                Quotation Directory
+              </div>
+              <div style={{ fontSize: 11.5, color: '#6B7280' }}>
+                All providing & purchasing service quotations with real-time status tracking
+              </div>
+            </div>
+          </div>
+
+          <div style={{ fontSize: 12, color: '#6B7280', fontWeight: 600 }}>
+            Showing <strong style={{ color: '#5421A8' }}>{filtered.length}</strong> of{' '}
+            <strong style={{ color: '#111827' }}>{data.length}</strong> quotations
+          </div>
+        </div>
+
+        {/* Deep Purple Gradient Table */}
+        <div style={{ overflowX: 'auto', width: '100%', padding: '0 16px 16px' }}>
+          <table style={{ width: '100%', borderCollapse: 'separate', borderSpacing: 0, textAlign: 'left' }}>
+            <thead>
+              <tr style={{ background: 'linear-gradient(135deg, #4C1D95 0%, #3B0764 100%)', color: '#FFFFFF' }}>
+                <th
+                  style={{
+                    padding: '12px 14px',
+                    fontSize: 11,
+                    color: '#FFFFFF',
+                    fontWeight: 800,
+                    textTransform: 'uppercase',
+                    letterSpacing: '0.5px',
+                    borderTopLeftRadius: 10,
+                    borderBottomLeftRadius: 10,
+                    minWidth: 130,
+                  }}
+                >
+                  Quotation No
+                </th>
+                <th
+                  style={{
+                    padding: '12px 14px',
+                    fontSize: 11,
+                    color: '#FFFFFF',
+                    fontWeight: 800,
+                    textTransform: 'uppercase',
+                    letterSpacing: '0.5px',
+                    minWidth: 140,
+                    textAlign: 'center',
+                  }}
+                >
+                  Quotation Type
+                </th>
+                <th
+                  style={{
+                    padding: '12px 14px',
+                    fontSize: 11,
+                    color: '#FFFFFF',
+                    fontWeight: 800,
+                    textTransform: 'uppercase',
+                    letterSpacing: '0.5px',
+                    minWidth: 190,
+                  }}
+                >
+                  Customer Name
+                </th>
+                <th
+                  style={{
+                    padding: '12px 14px',
+                    fontSize: 11,
+                    color: '#FFFFFF',
+                    fontWeight: 800,
+                    textTransform: 'uppercase',
+                    letterSpacing: '0.5px',
+                    minWidth: 150,
+                  }}
+                >
+                  Service Category
+                </th>
+                <th
+                  style={{
+                    padding: '12px 14px',
+                    fontSize: 11,
+                    color: '#FFFFFF',
+                    fontWeight: 800,
+                    textTransform: 'uppercase',
+                    letterSpacing: '0.5px',
+                    minWidth: 150,
+                  }}
+                >
+                  Service Type
+                </th>
+                <th
+                  style={{
+                    padding: '12px 14px',
+                    fontSize: 11,
+                    color: '#FFFFFF',
+                    fontWeight: 800,
+                    textTransform: 'uppercase',
+                    letterSpacing: '0.5px',
+                    minWidth: 120,
+                  }}
+                >
+                  Quotation Date
+                </th>
+                <th
+                  style={{
+                    padding: '12px 14px',
+                    fontSize: 11,
+                    color: '#FFFFFF',
+                    fontWeight: 800,
+                    textTransform: 'uppercase',
+                    letterSpacing: '0.5px',
+                    minWidth: 120,
+                  }}
+                >
+                  Valid Until
+                </th>
+                <th
+                  style={{
+                    padding: '12px 14px',
+                    fontSize: 11,
+                    color: '#FFFFFF',
+                    fontWeight: 800,
+                    textTransform: 'uppercase',
+                    letterSpacing: '0.5px',
+                    minWidth: 120,
+                  }}
+                >
+                  Total Amount
+                </th>
+                <th
+                  style={{
+                    padding: '12px 14px',
+                    fontSize: 11,
+                    color: '#FFFFFF',
+                    fontWeight: 800,
+                    textTransform: 'uppercase',
+                    letterSpacing: '0.5px',
+                    width: 110,
+                    textAlign: 'center',
+                  }}
+                >
+                  Status
+                </th>
+                <th
+                  style={{
+                    padding: '12px 14px',
+                    fontSize: 11,
+                    color: '#FFFFFF',
+                    fontWeight: 800,
+                    textTransform: 'uppercase',
+                    letterSpacing: '0.5px',
+                    borderTopRightRadius: 10,
+                    borderBottomRightRadius: 10,
+                    width: 120,
+                    textAlign: 'center',
+                  }}
+                >
+                  Actions
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {filtered.length === 0 ? (
+                <tr>
+                  <td colSpan={10} style={{ textAlign: 'center', padding: '36px 20px', color: '#9CA3AF' }}>
+                    No quotations found matching your search.
+                  </td>
+                </tr>
+              ) : (
+                filtered.map((record, index) => {
+                  let statusBg = '#F3F4F6';
+                  let statusText = '#4B5563';
+                  if (record.status === 'Sent') {
+                    statusBg = '#E0F2FE';
+                    statusText = '#0284C7';
+                  } else if (record.status === 'Approved') {
+                    statusBg = '#DEF7EC';
+                    statusText = '#03543F';
+                  } else if (record.status === 'Draft') {
+                    statusBg = '#F3F4F6';
+                    statusText = '#4B5563';
+                  } else if (record.status === 'Rejected') {
+                    statusBg = '#FEE2E2';
+                    statusText = '#DC2626';
+                  } else if (record.status === 'Expired') {
+                    statusBg = '#F3E8FF';
+                    statusText = '#4C1D95';
+                  }
+
+                  return (
+                    <tr
+                      key={record.key}
+                      style={{
+                        borderBottom: '1px solid #F3F4F6',
+                        backgroundColor: index % 2 === 0 ? '#FFFFFF' : '#FAFAFD',
+                        transition: 'background-color 0.15s ease',
+                      }}
+                    >
+                      {/* Quotation No */}
+                      <td style={{ padding: '12px 14px' }}>
+                        <span
+                          style={{
+                            backgroundColor: '#F3E8FF',
+                            color: '#4C1D95',
+                            fontWeight: 800,
+                            fontSize: 12,
+                            padding: '4px 12px',
+                            borderRadius: 14,
+                            display: 'inline-block',
+                          }}
+                        >
+                          {record.quotationNo}
+                        </span>
+                      </td>
+
+                      {/* Quotation Type */}
+                      <td style={{ padding: '12px 14px', textAlign: 'center' }}>
+                        <span
+                          style={{
+                            borderRadius: 16,
+                            padding: '4px 14px',
+                            fontWeight: 700,
+                            fontSize: 11.5,
+                            display: 'inline-block',
+                            backgroundColor: record.quotationType === 'Providing' ? '#E0F2FE' : '#F3E8FF',
+                            color: record.quotationType === 'Providing' ? '#0284C7' : '#4C1D95',
+                            border:
+                              record.quotationType === 'Providing'
+                                ? '1px solid #BAE6FD'
+                                : '1px solid #E9D5FF',
+                            whiteSpace: 'nowrap',
+                          }}
+                        >
+                          {record.quotationType}
+                        </span>
+                      </td>
+
+                      {/* Customer Name */}
+                      <td style={{ padding: '12px 14px' }}>
+                        <span style={{ fontWeight: 800, color: '#1E1B4B', fontSize: 13, whiteSpace: 'nowrap' }}>
+                          {record.customerName}
+                        </span>
+                      </td>
+
+                      {/* Service Category */}
+                      <td style={{ padding: '12px 14px' }}>
+                        <span style={{ color: '#4B5563', fontWeight: 600, fontSize: 12.5, whiteSpace: 'nowrap' }}>
+                          {record.serviceCategory}
+                        </span>
+                      </td>
+
+                      {/* Service Type */}
+                      <td style={{ padding: '12px 14px' }}>
+                        <span style={{ color: '#4B5563', fontWeight: 600, fontSize: 12.5, whiteSpace: 'nowrap' }}>
+                          {record.serviceType}
+                        </span>
+                      </td>
+
+                      {/* Quotation Date */}
+                      <td style={{ padding: '12px 14px' }}>
+                        <span style={{ color: '#6B7280', fontSize: 12, fontWeight: 600, whiteSpace: 'nowrap' }}>
+                          {record.quotationDate}
+                        </span>
+                      </td>
+
+                      {/* Valid Until */}
+                      <td style={{ padding: '12px 14px' }}>
+                        <span style={{ color: '#6B7280', fontSize: 12, fontWeight: 600, whiteSpace: 'nowrap' }}>
+                          {record.validUntil}
+                        </span>
+                      </td>
+
+                      {/* Total Amount */}
+                      <td style={{ padding: '12px 14px' }}>
+                        <span style={{ fontWeight: 800, color: '#1E1B4B', fontSize: 13, whiteSpace: 'nowrap' }}>
+                          {record.totalAmount}
+                        </span>
+                      </td>
+
+                      {/* Status */}
+                      <td style={{ padding: '12px 14px', textAlign: 'center' }}>
+                        <span
+                          style={{
+                            display: 'inline-block',
+                            borderRadius: 14,
+                            padding: '3px 12px',
+                            fontWeight: 700,
+                            fontSize: 11,
+                            backgroundColor: statusBg,
+                            color: statusText,
+                            whiteSpace: 'nowrap',
+                          }}
+                        >
+                          {record.status}
+                        </span>
+                      </td>
+
+                      {/* Actions */}
+                      <td style={{ padding: '12px 14px', textAlign: 'center' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+                          <Tooltip title="View Details">
+                            <button
+                              onClick={() => {
+                                setSelectedQuote(record);
+                                setViewModalOpen(true);
+                              }}
+                              style={{
+                                border: 'none',
+                                background: '#FAF5FF',
+                                color: '#7544D6',
+                                padding: '5px 8px',
+                                borderRadius: 6,
+                                cursor: 'pointer',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                              }}
+                            >
+                              <Eye size={14} />
+                            </button>
+                          </Tooltip>
+
+                          <Tooltip title="Edit Quotation">
+                            <button
+                              onClick={() => message.info(`Editing ${record.quotationNo}`)}
+                              style={{
+                                border: 'none',
+                                background: '#EEF2FF',
+                                color: '#4F46E5',
+                                padding: '5px 8px',
+                                borderRadius: 6,
+                                cursor: 'pointer',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                              }}
+                            >
+                              <Edit size={14} />
+                            </button>
+                          </Tooltip>
+
+                          <Tooltip title="Download PDF">
+                            <button
+                              onClick={() => message.success(`Downloading ${record.quotationNo}...`)}
+                              style={{
+                                border: 'none',
+                                background: '#EFF6FF',
+                                color: '#2563EB',
+                                padding: '5px 8px',
+                                borderRadius: 6,
+                                cursor: 'pointer',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                              }}
+                            >
+                              <Download size={14} />
+                            </button>
+                          </Tooltip>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
 
       {/* View Details Modal with Accept and Reject buttons */}
       <Modal
@@ -874,3 +1275,4 @@ export const ServiceQuotationsPage: React.FC = () => {
 };
 
 export default ServiceQuotationsPage;
+

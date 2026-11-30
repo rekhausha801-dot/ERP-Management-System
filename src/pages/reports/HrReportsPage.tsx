@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+﻿import React, { useState, useMemo } from 'react';
 import {
   Card,
   Table,
@@ -306,7 +306,7 @@ export const HrReportsPage: React.FC = () => {
 
           <div style={{ background: '#F8FAFC', borderRadius: 10, padding: 14, border: '1px solid #E2E8F0' }}>
             <div style={{ fontWeight: 700, fontSize: 13, color: '#0F172A' }}>Quality & Metrology</div>
-            <div style={{ fontSize: 16, fontWeight: 800, color: '#7C3AED', marginTop: 4 }}>₹44,160 / mo</div>
+            <div style={{ fontSize: 16, fontWeight: 800, color: '#4C1D95', marginTop: 4 }}>₹44,160 / mo</div>
             <div style={{ fontSize: 11, color: '#64748B', marginTop: 2 }}>1 Metrology engineer &bull; 88% Attendance</div>
           </div>
 
@@ -468,3 +468,4 @@ export const HrReportsPage: React.FC = () => {
     </div>
   );
 };
+

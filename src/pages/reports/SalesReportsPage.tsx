@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+﻿import React, { useState, useMemo } from 'react';
 import {
   Card,
   Table,
@@ -332,7 +332,7 @@ export const SalesReportsPage: React.FC = () => {
           value={`₹${summaryMetrics.totalInvoiced.toLocaleString('en-IN')}`}
           subtitle="Gross + GST billings booked"
           trend={{ value: '12.4% billed value', isPositive: true }}
-          icon={<Receipt size={20} color="#7C3AED" />}
+          icon={<Receipt size={20} color="#4C1D95" />}
           iconBgColor="#F5F3FF"
         />
         <KpiCard
@@ -642,3 +642,4 @@ export const SalesReportsPage: React.FC = () => {
     </div>
   );
 };
+

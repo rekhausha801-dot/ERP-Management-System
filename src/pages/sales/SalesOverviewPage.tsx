@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+﻿import React, { useState, useMemo } from 'react';
 import {
   Row,
   Col,
@@ -659,7 +659,7 @@ export const SalesOverviewPage: React.FC = () => {
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                color: '#7C3AED',
+                color: '#4C1D95',
               }}
             >
               <ShoppingBag size={22} />
@@ -791,7 +791,7 @@ export const SalesOverviewPage: React.FC = () => {
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                color: '#7C3AED',
+                color: '#4C1D95',
               }}
             >
               <BarChart2 size={24} />
@@ -1016,8 +1016,8 @@ export const SalesOverviewPage: React.FC = () => {
                   <AreaChart data={MONTHLY_REVENUE_TREND} margin={{ top: 15, right: 25, left: -10, bottom: 0 }}>
                     <defs>
                       <linearGradient id="mainAreaGrad" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="#7C3AED" stopOpacity={0.35} />
-                        <stop offset="95%" stopColor="#7C3AED" stopOpacity={0.0} />
+                        <stop offset="5%" stopColor="#4C1D95" stopOpacity={0.35} />
+                        <stop offset="95%" stopColor="#4C1D95" stopOpacity={0.0} />
                       </linearGradient>
                     </defs>
                     <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#F1F5F9" />
@@ -1454,3 +1454,4 @@ export const SalesOverviewPage: React.FC = () => {
 };
 
 export default SalesOverviewPage;
+

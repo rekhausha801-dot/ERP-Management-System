@@ -41,6 +41,8 @@ import {
   Archive,
   BarChart3,
   HelpCircle,
+  Cpu,
+  Wrench,
   LucideIcon,
 } from 'lucide-react';
 
@@ -181,17 +183,15 @@ export const SIDEBAR_NAVIGATION_CONFIG: NavSectionConfig[] = [
     iconName: 'Boxes',
     permissionKey: 'inventory.view',
     children: [
-      { key: 'inv-overview', label: 'Inventory Overview', route: '/app/sales/inventory', icon: BarChart3, permissionKey: 'inventory.overview' },
-      { key: 'inv-stock-mgmt', label: 'Stock Management', route: '/app/sales/stock-management', icon: Boxes, permissionKey: 'inventory.stock' },
-      { key: 'inv-stock-ledger', label: 'Stock Ledger', route: '/app/sales/stock-in-out', icon: Layers, permissionKey: 'inventory.ledger' },
-      { key: 'inv-transfers', label: 'Stock Transfers', route: '/app/sales/stock-transfers', icon: Truck, permissionKey: 'inventory.transfers' },
-      { key: 'inv-adjustments', label: 'Stock Adjustments', route: '/app/sales/stock-adjustments', icon: SlidersHorizontal, permissionKey: 'inventory.adjustments' },
-      { key: 'inv-batch-serial', label: 'Batch & Serial Tracking', route: '/app/sales/batch-serial', icon: Layers, permissionKey: 'inventory.batch' },
-      { key: 'inv-expiry', label: 'Expiry Tracking', route: '/app/sales/low-stock-alerts', icon: Clock, permissionKey: 'inventory.expiry' },
-      { key: 'inv-reorder', label: 'Reorder Levels & Low Stock Alerts', route: '/app/sales/low-stock-alerts', icon: ShieldAlert, permissionKey: 'inventory.reorder' },
-      { key: 'inv-warehouses', label: 'Warehouse & Bin Management', route: '/app/sales/warehouses', icon: Building2, permissionKey: 'inventory.warehouses' },
-      { key: 'inv-barcodes', label: 'Barcode & Labels', route: '/app/sales/pos', icon: QrCode, permissionKey: 'inventory.barcodes' },
-      { key: 'inv-valuation-audits', label: 'Stock Valuation & Audits', route: '/app/sales/inventory-reports', icon: FileSpreadsheet, permissionKey: 'inventory.valuation' },
+      { key: 'inv-dashboard', label: 'Inventory Dashboard', route: '/app/inventory/dashboard', icon: LayoutDashboard, iconName: 'LayoutDashboard', permissionKey: 'inventory.overview' },
+      { key: 'inv-spare-parts', label: 'Spare Parts Management', route: '/app/services/spare-parts', icon: Cpu, iconName: 'Cpu', permissionKey: 'inventory.stock' },
+      { key: 'inv-stock-in-out', label: 'Stock In / Stock Out', route: '/app/inventory/stock-in-out', icon: Truck, iconName: 'Truck', permissionKey: 'inventory.ledger' },
+      { key: 'inv-stock-adjustments', label: 'Stock Adjustment', route: '/app/inventory/stock-adjustments', icon: SlidersHorizontal, iconName: 'SlidersHorizontal', permissionKey: 'inventory.adjustments' },
+      { key: 'inv-low-stock-alerts', label: 'Low Stock Alerts', route: '/app/inventory/low-stock-alerts', icon: ShieldAlert, iconName: 'ShieldAlert', permissionKey: 'inventory.reorder' },
+      { key: 'inv-suppliers', label: 'Supplier Management', route: '/app/inventory/suppliers', icon: Building2, iconName: 'Building2', permissionKey: 'inventory.warehouses' },
+      { key: 'inv-purchase-orders', label: 'Purchase Orders', route: '/app/inventory/purchase-orders', icon: ShoppingCart, iconName: 'ShoppingCart', permissionKey: 'purchases.orders' },
+      { key: 'inv-stock-history', label: 'Stock History', route: '/app/inventory/stock-history', icon: History, iconName: 'History', permissionKey: 'inventory.batch' },
+      { key: 'inv-parts-usage', label: 'Service-wise Parts Usage', route: '/app/services/parts-consumption', icon: Wrench, iconName: 'Wrench', permissionKey: 'inventory.valuation' },
     ],
   },
 
@@ -383,12 +383,7 @@ export const SIDEBAR_NAVIGATION_CONFIG: NavSectionConfig[] = [
  * Filter navigation items based on user role and granular permissions
  */
 export function getFilteredNavigation(userRole?: string, userPermissions?: string[]): NavSectionConfig[] {
-  // Super Admins or Admins have access to all modules
-  if (!userRole || userRole === 'SUPER_ADMIN' || userRole === 'Admin') {
-    return SIDEBAR_NAVIGATION_CONFIG;
-  }
-
-  // Filter based on assigned permission keys if available
+  // If userPermissions are specifically provided, filter by permissions
   if (userPermissions && userPermissions.length > 0) {
     return SIDEBAR_NAVIGATION_CONFIG.filter((section) => {
       if (section.permissionKey && !userPermissions.includes(section.permissionKey)) {
@@ -404,5 +399,6 @@ export function getFilteredNavigation(userRole?: string, userPermissions?: strin
     }).filter((section) => !section.children || section.children.length > 0);
   }
 
+  // By default, return all navigation items so all modules are fully visible
   return SIDEBAR_NAVIGATION_CONFIG;
 }

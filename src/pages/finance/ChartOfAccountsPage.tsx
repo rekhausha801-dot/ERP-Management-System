@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+﻿import React, { useState, useMemo } from 'react';
 import { Card, Table, Button, Input, Select, Tag, Space, Modal, Form, InputNumber, Typography, message, Tabs } from 'antd';
 import { BookOpen, CheckCircle2, Coins, Plus, Search, Printer, Download, Eye, Layers } from 'lucide-react';
 import { KpiCard } from '../../components/KpiCard';
@@ -253,7 +253,7 @@ export const ChartOfAccountsPage: React.FC = () => {
             { key: 'all', label: <span style={{ fontWeight: 700 }}>All Accounts ({accounts.length})</span> },
             { key: 'Assets', label: <span style={{ fontWeight: 700, color: '#0F766E' }}>Assets</span> },
             { key: 'Liabilities', label: <span style={{ fontWeight: 700, color: '#C2410C' }}>Liabilities</span> },
-            { key: 'Equity', label: <span style={{ fontWeight: 700, color: '#7C3AED' }}>Equity</span> },
+            { key: 'Equity', label: <span style={{ fontWeight: 700, color: '#4C1D95' }}>Equity</span> },
             { key: 'Income', label: <span style={{ fontWeight: 700, color: '#166534' }}>Income</span> },
             { key: 'Expenses', label: <span style={{ fontWeight: 700, color: '#DC2626' }}>Expenses</span> },
           ]}
@@ -350,3 +350,4 @@ export const ChartOfAccountsPage: React.FC = () => {
     </div>
   );
 };
+

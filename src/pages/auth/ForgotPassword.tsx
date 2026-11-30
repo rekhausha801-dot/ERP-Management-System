@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Card, Form, Input, Button, Typography, message } from 'antd';
 import { Mail, ArrowLeft, CheckCircle2, ShieldCheck } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { authService } from '../../services/authService';
 
 const { Title, Text, Paragraph } = Typography;
 
@@ -10,14 +11,18 @@ export const ForgotPassword: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [emailSentTo, setEmailSentTo] = useState('');
 
-  const onFinish = (values: { email: string }) => {
+  const onFinish = async (values: { email: string }) => {
     setLoading(true);
-    setTimeout(() => {
-      setLoading(false);
+    try {
+      await authService.forgotPassword(values.email.trim());
       setEmailSentTo(values.email);
       setSubmitted(true);
-      message.success('Password reset link sent!');
-    }, 600);
+      message.success('Password reset link generated and dispatched if account exists.');
+    } catch (err: any) {
+      message.error(err.message || 'Failed to request password reset');
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -47,7 +52,7 @@ export const ForgotPassword: React.FC = () => {
       </div>
 
       <Card
-        bordered
+        variant="outlined"
         style={{
           borderRadius: 12,
           boxShadow: '0 4px 20px rgba(81, 37, 140, 0.06)',

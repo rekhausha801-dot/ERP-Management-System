@@ -1124,7 +1124,7 @@ export const AllProductsPage: React.FC = () => {
         }
         open={isDetailDrawerOpen}
         onClose={() => setIsDetailDrawerOpen(false)}
-        width={560}
+        size={560}
       >
         {selectedProduct && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>

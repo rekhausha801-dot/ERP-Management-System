@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import {
   Table,
   Button,
@@ -320,7 +320,7 @@ export const SuppliersPage: React.FC = () => {
             growth: 'Healthy Credit',
             isPositive: true,
             isDark: false,
-            icon: <Award size={20} color="#6D28D9" />,
+            icon: <Award size={20} color="#4C1D95" />,
           },
         ]}
       />
@@ -333,7 +333,7 @@ export const SuppliersPage: React.FC = () => {
       <Drawer
         title={selectedSupplier ? `${selectedSupplier.companyName} (${selectedSupplier.code})` : 'Supplier Details'}
         placement="right"
-        width={700}
+        size={700}
         open={isDrawerOpen}
         onClose={() => setIsDrawerOpen(false)}
       >
@@ -471,3 +471,4 @@ export const SuppliersPage: React.FC = () => {
     </div>
   );
 };
+

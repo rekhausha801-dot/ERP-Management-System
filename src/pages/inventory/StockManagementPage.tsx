@@ -475,7 +475,7 @@ export const StockManagementPage: React.FC = () => {
           </div>
         }
         placement="right"
-        width={560}
+        size={560}
         open={isDetailDrawerOpen}
         onClose={() => setIsDetailDrawerOpen(false)}
       >
