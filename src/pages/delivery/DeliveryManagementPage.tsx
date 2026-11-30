@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+﻿import React, { useState, useMemo } from 'react';
 import {
   Card,
   Table,
@@ -812,8 +812,8 @@ export const DeliveryManagementPage: React.FC = () => {
         );
       case 'Partially Delivered':
         return (
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '3px 10px', borderRadius: 20, background: '#F5F3FF', color: '#6D28D9', fontSize: 11.5, fontWeight: 700, border: '1px solid #E9D5FF' }}>
-            <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#7C3AED' }} /> Partially Delivered
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '3px 10px', borderRadius: 20, background: '#F5F3FF', color: '#4C1D95', fontSize: 11.5, fontWeight: 700, border: '1px solid #E9D5FF' }}>
+            <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#4C1D95' }} /> Partially Delivered
           </span>
         );
       case 'Delivered':
@@ -1503,7 +1503,7 @@ export const DeliveryManagementPage: React.FC = () => {
           )
         }
         placement="right"
-        width={720}
+        size={720}
         onClose={() => setIsDrawerOpen(false)}
         open={isDrawerOpen}
         styles={{ body: { padding: '20px 24px', background: '#F8FAFC' } }}
@@ -2197,3 +2197,4 @@ export const DeliveryManagementPage: React.FC = () => {
   );
 };
 export default DeliveryManagementPage;
+

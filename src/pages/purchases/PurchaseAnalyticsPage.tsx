@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import {
   Table,
   Button,
@@ -128,7 +128,7 @@ export const PurchaseAnalyticsPage: React.FC = () => {
             growth: 'Volume Rebates',
             isPositive: true,
             isDark: false,
-            icon: <Percent size={20} color="#6D28D9" />,
+            icon: <Percent size={20} color="#4C1D95" />,
           },
         ]}
       />
@@ -322,3 +322,4 @@ export const PurchaseAnalyticsPage: React.FC = () => {
     </div>
   );
 };
+

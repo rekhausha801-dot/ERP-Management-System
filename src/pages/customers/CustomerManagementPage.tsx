@@ -231,12 +231,12 @@ export const CustomerManagementPage: React.FC = () => {
         prev.map(c =>
           c.id === editingCustomer.id
             ? {
-                ...c,
-                ...values,
-                name: values.companyName || values.name,
-                companyName: values.companyName || values.name,
-                creditLimit: Number(values.creditLimit) || 0,
-              }
+              ...c,
+              ...values,
+              name: values.companyName || values.name,
+              companyName: values.companyName || values.name,
+              creditLimit: Number(values.creditLimit) || 0,
+            }
             : c
         )
       );
@@ -427,34 +427,34 @@ export const CustomerManagementPage: React.FC = () => {
   // Related Records for Selected Customer Profile
   const customerQuotations = selectedCustomer
     ? MOCK_QUOTATIONS.filter(
-        q =>
-          q.customerName.toLowerCase().includes(selectedCustomer.name.toLowerCase()) ||
-          selectedCustomer.name.toLowerCase().includes(q.customerName.toLowerCase())
-      )
+      q =>
+        q.customerName.toLowerCase().includes(selectedCustomer.name.toLowerCase()) ||
+        selectedCustomer.name.toLowerCase().includes(q.customerName.toLowerCase())
+    )
     : [];
 
   const customerOrders = selectedCustomer
     ? MOCK_SALES_ORDERS.filter(
-        o =>
-          o.customerName.toLowerCase().includes(selectedCustomer.name.toLowerCase()) ||
-          selectedCustomer.name.toLowerCase().includes(o.customerName.toLowerCase())
-      )
+      o =>
+        o.customerName.toLowerCase().includes(selectedCustomer.name.toLowerCase()) ||
+        selectedCustomer.name.toLowerCase().includes(o.customerName.toLowerCase())
+    )
     : [];
 
   const customerServiceTickets = selectedCustomer
     ? MOCK_SERVICE_TICKETS.filter(
-        s =>
-          s.customerName.toLowerCase().includes(selectedCustomer.name.toLowerCase()) ||
-          selectedCustomer.name.toLowerCase().includes(s.customerName.toLowerCase())
-      )
+      s =>
+        s.customerName.toLowerCase().includes(selectedCustomer.name.toLowerCase()) ||
+        selectedCustomer.name.toLowerCase().includes(s.customerName.toLowerCase())
+    )
     : [];
 
   const customerPayments = selectedCustomer
     ? MOCK_PAYMENTS.filter(
-        p =>
-          p.customerName.toLowerCase().includes(selectedCustomer.name.toLowerCase()) ||
-          selectedCustomer.name.toLowerCase().includes(p.customerName.toLowerCase())
-      )
+      p =>
+        p.customerName.toLowerCase().includes(selectedCustomer.name.toLowerCase()) ||
+        selectedCustomer.name.toLowerCase().includes(p.customerName.toLowerCase())
+    )
     : [];
 
   const customerFollowUps = selectedCustomer
@@ -701,490 +701,490 @@ export const CustomerManagementPage: React.FC = () => {
       {activeCustomerTab === 'contacts' && <CustomerContactsPage embedded={true} />}
 
       {activeCustomerTab === 'all' && (
-      <>
+        <>
 
-      {/* 2. Top 4 Compact Premium KPI Cards */}
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(4, 1fr)',
-          gap: 16,
-          width: '100%',
-        }}
-      >
-        {kpiCards.map((kpi, idx) => (
+          {/* 2. Top 4 Compact Premium KPI Cards */}
           <div
-            key={idx}
             style={{
-              background: kpi.cardBg,
-              borderRadius: 16,
-              padding: '16px 18px',
-              border: kpi.isDark ? 'none' : '1px solid #ECE8F6',
-              boxShadow: kpi.boxShadow,
-              position: 'relative',
-              overflow: 'hidden',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
+              display: 'grid',
+              gridTemplateColumns: 'repeat(4, 1fr)',
+              gap: 16,
+              width: '100%',
             }}
           >
-            <div>
+            {kpiCards.map((kpi, idx) => (
               <div
+                key={idx}
                 style={{
-                  fontSize: 11.5,
-                  fontWeight: 600,
-                  color: kpi.titleColor,
-                  textTransform: 'uppercase',
-                  letterSpacing: '0.5px',
-                  marginBottom: 4,
-                }}
-              >
-                {kpi.title}
-              </div>
-              <div
-                style={{
-                  fontSize: 24,
-                  fontWeight: 900,
-                  color: kpi.valueColor,
-                  lineHeight: 1.1,
-                  fontFamily: 'Inter, system-ui, sans-serif',
-                }}
-              >
-                {kpi.value}
-              </div>
-              <div
-                style={{
-                  fontSize: 11.5,
-                  fontWeight: 700,
-                  color: kpi.growthColor,
-                  marginTop: 6,
+                  background: kpi.cardBg,
+                  borderRadius: 16,
+                  padding: '16px 18px',
+                  border: kpi.isDark ? 'none' : '1px solid #ECE8F6',
+                  boxShadow: kpi.boxShadow,
+                  position: 'relative',
+                  overflow: 'hidden',
                   display: 'flex',
                   alignItems: 'center',
-                  gap: 4,
+                  justifyContent: 'space-between',
                 }}
               >
-                <span>{kpi.growth}</span>
-                <span
+                <div>
+                  <div
+                    style={{
+                      fontSize: 11.5,
+                      fontWeight: 600,
+                      color: kpi.titleColor,
+                      textTransform: 'uppercase',
+                      letterSpacing: '0.5px',
+                      marginBottom: 4,
+                    }}
+                  >
+                    {kpi.title}
+                  </div>
+                  <div
+                    style={{
+                      fontSize: 24,
+                      fontWeight: 900,
+                      color: kpi.valueColor,
+                      lineHeight: 1.1,
+                      fontFamily: 'Inter, system-ui, sans-serif',
+                    }}
+                  >
+                    {kpi.value}
+                  </div>
+                  <div
+                    style={{
+                      fontSize: 11.5,
+                      fontWeight: 700,
+                      color: kpi.growthColor,
+                      marginTop: 6,
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 4,
+                    }}
+                  >
+                    <span>{kpi.growth}</span>
+                    <span
+                      style={{
+                        color: kpi.isDark ? 'rgba(255, 255, 255, 0.65)' : '#9CA3AF',
+                        fontWeight: 500,
+                      }}
+                    >
+                      &bull; verified
+                    </span>
+                  </div>
+                </div>
+                <div
                   style={{
-                    color: kpi.isDark ? 'rgba(255, 255, 255, 0.65)' : '#9CA3AF',
-                    fontWeight: 500,
+                    width: 42,
+                    height: 42,
+                    borderRadius: 12,
+                    background: kpi.iconBg,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    boxShadow: kpi.isDark ? '0 4px 10px rgba(0,0,0,0.18)' : '0 3px 8px rgba(0,0,0,0.06)',
+                    flexShrink: 0,
                   }}
                 >
-                  &bull; verified
-                </span>
+                  {kpi.icon}
+                </div>
               </div>
-            </div>
+            ))}
+          </div>
+
+          {/* 3. Customer Directory Table Card */}
+          <div
+            style={{
+              backgroundColor: '#FFFFFF',
+              borderRadius: 16,
+              padding: '18px 20px',
+              border: '1px solid #ECE8F6',
+              boxShadow: '0 4px 18px rgba(84, 33, 168, 0.05)',
+              display: 'flex',
+              flexDirection: 'column',
+              overflow: 'hidden',
+            }}
+          >
+            {/* Table Top Header and Filter Bar */}
             <div
               style={{
-                width: 42,
-                height: 42,
-                borderRadius: 12,
-                background: kpi.iconBg,
                 display: 'flex',
+                justifyContent: 'space-between',
                 alignItems: 'center',
-                justifyContent: 'center',
-                boxShadow: kpi.isDark ? '0 4px 10px rgba(0,0,0,0.18)' : '0 3px 8px rgba(0,0,0,0.06)',
-                flexShrink: 0,
+                marginBottom: 16,
+                paddingBottom: 14,
+                borderBottom: '1px solid #F5F3FB',
+                flexWrap: 'wrap',
+                gap: 12,
               }}
             >
-              {kpi.icon}
-            </div>
-          </div>
-        ))}
-      </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <div
+                  style={{
+                    width: 34,
+                    height: 34,
+                    borderRadius: 10,
+                    background: 'linear-gradient(135deg, #F3E8FF 0%, #EDE9FE 100%)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    boxShadow: '0 2px 6px rgba(117, 68, 214, 0.12)',
+                    flexShrink: 0,
+                  }}
+                >
+                  <Users size={17} color="#7544D6" />
+                </div>
+                <div>
+                  <span style={{ fontSize: 16, fontWeight: 700, color: '#1E1B4B', letterSpacing: '-0.2px' }}>
+                    Customer Directory
+                  </span>
+                  <div style={{ fontSize: 11, color: '#9CA3AF', fontWeight: 500 }}>
+                    Enterprise accounts, receivables, and CRM 360° portfolio
+                  </div>
+                </div>
+              </div>
 
-      {/* 3. Customer Directory Table Card */}
-      <div
-        style={{
-          backgroundColor: '#FFFFFF',
-          borderRadius: 16,
-          padding: '18px 20px',
-          border: '1px solid #ECE8F6',
-          boxShadow: '0 4px 18px rgba(84, 33, 168, 0.05)',
-          display: 'flex',
-          flexDirection: 'column',
-          overflow: 'hidden',
-        }}
-      >
-        {/* Table Top Header and Filter Bar */}
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            marginBottom: 16,
-            paddingBottom: 14,
-            borderBottom: '1px solid #F5F3FB',
-            flexWrap: 'wrap',
-            gap: 12,
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <div
-              style={{
-                width: 34,
-                height: 34,
-                borderRadius: 10,
-                background: 'linear-gradient(135deg, #F3E8FF 0%, #EDE9FE 100%)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                boxShadow: '0 2px 6px rgba(117, 68, 214, 0.12)',
-                flexShrink: 0,
-              }}
-            >
-              <Users size={17} color="#7544D6" />
-            </div>
-            <div>
-              <span style={{ fontSize: 16, fontWeight: 700, color: '#1E1B4B', letterSpacing: '-0.2px' }}>
-                Customer Directory
-              </span>
-              <div style={{ fontSize: 11, color: '#9CA3AF', fontWeight: 500 }}>
-                Enterprise accounts, receivables, and CRM 360° portfolio
+              {/* Quick Filters Group */}
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                <Select
+                  value={statusFilter}
+                  onChange={setStatusFilter}
+                  style={{ width: 130, height: 34 }}
+                  options={[
+                    { label: 'All Status', value: 'ALL' },
+                    { label: 'Active', value: 'Active' },
+                    { label: 'Inactive', value: 'Inactive' },
+                  ]}
+                />
+                <Select
+                  value={typeFilter}
+                  onChange={setTypeFilter}
+                  style={{ width: 140, height: 34 }}
+                  options={[
+                    { label: 'All Types', value: 'ALL' },
+                    { label: 'Enterprise', value: 'Business' },
+                    { label: 'Individual', value: 'Individual' },
+                  ]}
+                />
+                <Select
+                  value={categoryFilter}
+                  onChange={setCategoryFilter}
+                  style={{ width: 140, height: 34 }}
+                  options={[
+                    { label: 'All Groups', value: 'ALL' },
+                    { label: 'Enterprise', value: 'Enterprise' },
+                    { label: 'Distributor', value: 'Distributor' },
+                    { label: 'SME', value: 'SME' },
+                    { label: 'Retailer', value: 'Retailer' },
+                  ]}
+                />
+                <Select
+                  value={balanceFilter}
+                  onChange={setBalanceFilter}
+                  style={{ width: 155, height: 34 }}
+                  options={[
+                    { label: 'All Balances', value: 'ALL' },
+                    { label: 'With Outstanding', value: 'OUTSTANDING' },
+                    { label: 'Zero Balance', value: 'CLEAR' },
+                  ]}
+                />
+                <Button
+                  onClick={handleClearFilters}
+                  style={{
+                    height: 34,
+                    borderRadius: 8,
+                    fontSize: 11.5,
+                    fontWeight: 600,
+                    color: '#6B7280',
+                  }}
+                >
+                  Clear
+                </Button>
+                <div style={{ fontSize: 12, color: '#6B7280', fontWeight: 600, marginLeft: 2 }}>
+                  Total: <strong style={{ color: '#5421A8' }}>{filteredCustomers.length}</strong>
+                </div>
               </div>
             </div>
-          </div>
 
-          {/* Quick Filters Group */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-            <Select
-              value={statusFilter}
-              onChange={setStatusFilter}
-              style={{ width: 130, height: 34 }}
-              options={[
-                { label: 'All Status', value: 'ALL' },
-                { label: 'Active', value: 'Active' },
-                { label: 'Inactive', value: 'Inactive' },
-              ]}
-            />
-            <Select
-              value={typeFilter}
-              onChange={setTypeFilter}
-              style={{ width: 140, height: 34 }}
-              options={[
-                { label: 'All Types', value: 'ALL' },
-                { label: 'Enterprise', value: 'Business' },
-                { label: 'Individual', value: 'Individual' },
-              ]}
-            />
-            <Select
-              value={categoryFilter}
-              onChange={setCategoryFilter}
-              style={{ width: 140, height: 34 }}
-              options={[
-                { label: 'All Groups', value: 'ALL' },
-                { label: 'Enterprise', value: 'Enterprise' },
-                { label: 'Distributor', value: 'Distributor' },
-                { label: 'SME', value: 'SME' },
-                { label: 'Retailer', value: 'Retailer' },
-              ]}
-            />
-            <Select
-              value={balanceFilter}
-              onChange={setBalanceFilter}
-              style={{ width: 155, height: 34 }}
-              options={[
-                { label: 'All Balances', value: 'ALL' },
-                { label: 'With Outstanding', value: 'OUTSTANDING' },
-                { label: 'Zero Balance', value: 'CLEAR' },
-              ]}
-            />
-            <Button
-              onClick={handleClearFilters}
-              style={{
-                height: 34,
-                borderRadius: 8,
-                fontSize: 11.5,
-                fontWeight: 600,
-                color: '#6B7280',
-              }}
-            >
-              Clear
-            </Button>
-            <div style={{ fontSize: 12, color: '#6B7280', fontWeight: 600, marginLeft: 2 }}>
-              Total: <strong style={{ color: '#5421A8' }}>{filteredCustomers.length}</strong>
-            </div>
-          </div>
-        </div>
-
-        {/* Clean Dashboard-Style Table */}
-        <div style={{ overflowX: 'auto', width: '100%' }}>
-          <table style={{ width: '100%', borderCollapse: 'separate', borderSpacing: 0, textAlign: 'left' }}>
-            <thead>
-              <tr style={{ backgroundColor: '#FAF9FE' }}>
-                <th style={{ padding: '9px 12px', fontSize: 10.5, color: '#6B7280', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.4px', borderTopLeftRadius: 8, borderBottomLeftRadius: 8, width: 100 }}>
-                  Customer Code
-                </th>
-                <th style={{ padding: '9px 12px', fontSize: 10.5, color: '#6B7280', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.4px', minWidth: 200 }}>
-                  Company Name & Contact
-                </th>
-                <th style={{ padding: '9px 12px', fontSize: 10.5, color: '#6B7280', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.4px', minWidth: 170 }}>
-                  Email & Phone
-                </th>
-                <th style={{ padding: '9px 12px', fontSize: 10.5, color: '#6B7280', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.4px', minWidth: 120 }}>
-                  Location
-                </th>
-                <th style={{ padding: '9px 12px', fontSize: 10.5, color: '#6B7280', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.4px', width: 110, textAlign: 'center' }}>
-                  Customer Type
-                </th>
-                <th style={{ padding: '9px 12px', fontSize: 10.5, color: '#6B7280', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.4px', minWidth: 120 }}>
-                  Total Sales
-                </th>
-                <th style={{ padding: '9px 12px', fontSize: 10.5, color: '#6B7280', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.4px', minWidth: 130 }}>
-                  Outstanding
-                </th>
-                <th style={{ padding: '9px 12px', fontSize: 10.5, color: '#6B7280', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.4px', minWidth: 140 }}>
-                  Credit Utilization
-                </th>
-                <th style={{ padding: '9px 12px', fontSize: 10.5, color: '#6B7280', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.4px', width: 90, textAlign: 'center' }}>
-                  Status
-                </th>
-                <th style={{ padding: '9px 12px', fontSize: 10.5, color: '#6B7280', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.4px', textAlign: 'right', borderTopRightRadius: 8, borderBottomRightRadius: 8, width: 130 }}>
-                  Actions
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {filteredCustomers.length === 0 ? (
-                <tr>
-                  <td colSpan={10} style={{ padding: '36px', textAlign: 'center', color: '#9CA3AF', fontSize: 13, fontStyle: 'italic' }}>
-                    No customer accounts match your search and filter criteria.
-                  </td>
-                </tr>
-              ) : (
-                filteredCustomers.map((r) => {
-                  const creditLimit = r.creditLimit || 500000;
-                  const balance = r.currentBalance || 0;
-                  const utilizationPct = Math.min(100, Math.round((balance / (creditLimit || 1)) * 100));
-                  const avatarUrl = avatarMap[r.assignedEmployee || ''] || defaultAvatar;
-
-                  return (
-                    <tr
-                      key={r.id}
-                      style={{
-                        transition: 'background-color 0.15s ease',
-                      }}
-                      onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#FBF9FF')}
-                      onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'transparent')}
-                    >
-                      {/* 1. Customer Code */}
-                      <td style={{ padding: '12px 12px', borderBottom: '1px solid #F3F0FA' }}>
-                        <span
-                          style={{
-                            backgroundColor: '#F3EEFF',
-                            color: '#7544D6',
-                            fontWeight: 800,
-                            fontSize: 11.5,
-                            padding: '3px 8px',
-                            borderRadius: 6,
-                            display: 'inline-block',
-                            letterSpacing: '0.2px',
-                          }}
-                        >
-                          {r.code}
-                        </span>
-                      </td>
-
-                      {/* 2. Company & Primary Contact */}
-                      <td style={{ padding: '12px 12px', borderBottom: '1px solid #F3F0FA' }}>
-                        <div
-                          style={{
-                            fontWeight: 700,
-                            color: '#1F2937',
-                            fontSize: 12.5,
-                            lineHeight: 1.3,
-                            cursor: 'pointer',
-                          }}
-                          onClick={() => handleOpenProfile(r)}
-                        >
-                          {r.name}
-                        </div>
-                        <div style={{ fontSize: 11.5, color: '#6B7280', marginTop: 2, display: 'flex', alignItems: 'center', gap: 6 }}>
-                          <span>👤 {r.contactPerson}</span>
-                          <span>&bull;</span>
-                          <span style={{ color: '#5421A8', fontWeight: 600 }}>{r.assignedEmployee || 'Vikram Seth'}</span>
-                        </div>
-                      </td>
-
-                      {/* 3. Email & Phone */}
-                      <td style={{ padding: '12px 12px', borderBottom: '1px solid #F3F0FA' }}>
-                        <div style={{ fontSize: 11.5, color: '#374151', display: 'flex', alignItems: 'center', gap: 5 }}>
-                          <Mail size={12} color="#7544D6" /> {r.email}
-                        </div>
-                        <div style={{ fontSize: 11.5, color: '#6B7280', marginTop: 2, display: 'flex', alignItems: 'center', gap: 5 }}>
-                          <Phone size={12} color="#10B981" /> {r.phone}
-                        </div>
-                      </td>
-
-                      {/* 4. Location */}
-                      <td style={{ padding: '12px 12px', borderBottom: '1px solid #F3F0FA', whiteSpace: 'nowrap' }}>
-                        <div style={{ fontWeight: 600, color: '#1F2937', fontSize: 12 }}>
-                          {r.city || 'Chennai'}
-                        </div>
-                        <div style={{ fontSize: 10.5, color: '#9CA3AF', marginTop: 1 }}>
-                          {r.state || 'Tamil Nadu'}
-                        </div>
-                      </td>
-
-                      {/* 5. Customer Type */}
-                      <td style={{ padding: '12px 12px', textAlign: 'center', borderBottom: '1px solid #F3F0FA', whiteSpace: 'nowrap' }}>
-                        <span
-                          style={{
-                            backgroundColor: r.category === 'Enterprise' ? '#EEF2FF' : r.category === 'Distributor' ? '#ECFDF5' : '#FAF5FF',
-                            color: r.category === 'Enterprise' ? '#4338CA' : r.category === 'Distributor' ? '#059669' : '#7C3AED',
-                            padding: '3px 9px',
-                            borderRadius: 14,
-                            fontSize: 10.5,
-                            fontWeight: 700,
-                            display: 'inline-block',
-                            border: '1px solid rgba(0,0,0,0.06)',
-                          }}
-                        >
-                          {r.category || r.type}
-                        </span>
-                      </td>
-
-                      {/* 6. Total Sales */}
-                      <td style={{ padding: '12px 12px', borderBottom: '1px solid #F3F0FA', whiteSpace: 'nowrap' }}>
-                        <span style={{ fontWeight: 800, color: '#1F2937', fontSize: 12.5 }}>
-                          ₹{(r.totalOrdersValue || 1850000).toLocaleString()}
-                        </span>
-                      </td>
-
-                      {/* 7. Outstanding Balance */}
-                      <td style={{ padding: '12px 12px', borderBottom: '1px solid #F3F0FA', whiteSpace: 'nowrap' }}>
-                        <span
-                          style={{
-                            fontWeight: 800,
-                            fontSize: 12.5,
-                            color: balance > 0 ? '#DC2626' : '#10B981',
-                          }}
-                        >
-                          ₹{balance.toLocaleString()}
-                        </span>
-                        <div style={{ fontSize: 10, color: '#9CA3AF', marginTop: 1 }}>
-                          Limit: ₹{(creditLimit / 100000).toFixed(1)}L
-                        </div>
-                      </td>
-
-                      {/* 8. Credit Utilization Progress */}
-                      <td style={{ padding: '12px 12px', borderBottom: '1px solid #F3F0FA', minWidth: 130 }}>
-                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: 10.5, fontWeight: 700, color: '#4B5563', marginBottom: 3 }}>
-                          <span>{utilizationPct}%</span>
-                          <span style={{ color: '#9CA3AF' }}>Avail: ₹{((creditLimit - balance) / 1000).toFixed(0)}k</span>
-                        </div>
-                        <div style={{ width: '100%', height: 6, backgroundColor: '#F3F4F6', borderRadius: 3, overflow: 'hidden' }}>
-                          <div
-                            style={{
-                              width: `${utilizationPct}%`,
-                              height: '100%',
-                              backgroundColor: utilizationPct > 80 ? '#EF4444' : utilizationPct > 40 ? '#F59E0B' : '#10B981',
-                              borderRadius: 3,
-                            }}
-                          />
-                        </div>
-                      </td>
-
-                      {/* 9. Status Badge */}
-                      <td style={{ padding: '12px 12px', textAlign: 'center', borderBottom: '1px solid #F3F0FA', whiteSpace: 'nowrap' }}>
-                        <span
-                          style={{
-                            backgroundColor: r.status === 'Active' ? '#DCFCE7' : '#F3F4F6',
-                            color: r.status === 'Active' ? '#15803D' : '#6B7280',
-                            padding: '3px 10px',
-                            borderRadius: 14,
-                            fontSize: 10.5,
-                            fontWeight: 700,
-                            display: 'inline-block',
-                            boxShadow: r.status === 'Active' ? '0 1px 2px rgba(21, 128, 61, 0.15)' : 'none',
-                          }}
-                        >
-                          {r.status}
-                        </span>
-                      </td>
-
-                      {/* 10. Actions */}
-                      <td style={{ padding: '12px 12px', textAlign: 'right', borderBottom: '1px solid #F3F0FA', whiteSpace: 'nowrap' }}>
-                        <Space size={3}>
-                          <Tooltip title="View CRM 360° Profile">
-                            <Button
-                              type="text"
-                              size="small"
-                              style={{
-                                color: '#5421A8',
-                                width: 26,
-                                height: 26,
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                padding: 0,
-                              }}
-                              icon={<Eye size={14} />}
-                              onClick={() => handleOpenProfile(r)}
-                            />
-                          </Tooltip>
-                          <Tooltip title="Edit Customer">
-                            <Button
-                              type="text"
-                              size="small"
-                              style={{
-                                color: '#7544D6',
-                                width: 26,
-                                height: 26,
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                padding: 0,
-                              }}
-                              icon={<Edit size={14} />}
-                              onClick={() => handleOpenEditModal(r)}
-                            />
-                          </Tooltip>
-                          <Tooltip title={r.status === 'Active' ? 'Deactivate Customer' : 'Activate Customer'}>
-                            <Button
-                              type="text"
-                              size="small"
-                              style={{
-                                color: r.status === 'Active' ? '#F59E0B' : '#10B981',
-                                width: 26,
-                                height: 26,
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                padding: 0,
-                              }}
-                              icon={<AlertCircle size={14} />}
-                              onClick={() => handleToggleStatus(r)}
-                            />
-                          </Tooltip>
-                          <Tooltip title="Delete Record">
-                            <Button
-                              type="text"
-                              size="small"
-                              danger
-                              style={{
-                                width: 26,
-                                height: 26,
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                padding: 0,
-                              }}
-                              icon={<Trash2 size={14} />}
-                              onClick={() => handleDeleteCustomer(r.id)}
-                            />
-                          </Tooltip>
-                        </Space>
+            {/* Clean Dashboard-Style Table */}
+            <div style={{ overflowX: 'auto', width: '100%' }}>
+              <table style={{ width: '100%', borderCollapse: 'separate', borderSpacing: 0, textAlign: 'left' }}>
+                <thead>
+                  <tr style={{ backgroundColor: '#FAF9FE' }}>
+                    <th style={{ padding: '9px 12px', fontSize: 10.5, color: '#6B7280', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.4px', borderTopLeftRadius: 8, borderBottomLeftRadius: 8, width: 100 }}>
+                      Customer Code
+                    </th>
+                    <th style={{ padding: '9px 12px', fontSize: 10.5, color: '#6B7280', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.4px', minWidth: 200 }}>
+                      Company Name & Contact
+                    </th>
+                    <th style={{ padding: '9px 12px', fontSize: 10.5, color: '#6B7280', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.4px', minWidth: 170 }}>
+                      Email & Phone
+                    </th>
+                    <th style={{ padding: '9px 12px', fontSize: 10.5, color: '#6B7280', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.4px', minWidth: 120 }}>
+                      Location
+                    </th>
+                    <th style={{ padding: '9px 12px', fontSize: 10.5, color: '#6B7280', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.4px', width: 110, textAlign: 'center' }}>
+                      Customer Type
+                    </th>
+                    <th style={{ padding: '9px 12px', fontSize: 10.5, color: '#6B7280', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.4px', minWidth: 120 }}>
+                      Total Sales
+                    </th>
+                    <th style={{ padding: '9px 12px', fontSize: 10.5, color: '#6B7280', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.4px', minWidth: 130 }}>
+                      Outstanding
+                    </th>
+                    <th style={{ padding: '9px 12px', fontSize: 10.5, color: '#6B7280', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.4px', minWidth: 140 }}>
+                      Credit Utilization
+                    </th>
+                    <th style={{ padding: '9px 12px', fontSize: 10.5, color: '#6B7280', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.4px', width: 90, textAlign: 'center' }}>
+                      Status
+                    </th>
+                    <th style={{ padding: '9px 12px', fontSize: 10.5, color: '#6B7280', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.4px', textAlign: 'right', borderTopRightRadius: 8, borderBottomRightRadius: 8, width: 130 }}>
+                      Actions
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredCustomers.length === 0 ? (
+                    <tr>
+                      <td colSpan={10} style={{ padding: '36px', textAlign: 'center', color: '#9CA3AF', fontSize: 13, fontStyle: 'italic' }}>
+                        No customer accounts match your search and filter criteria.
                       </td>
                     </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
-      </>
+                  ) : (
+                    filteredCustomers.map((r) => {
+                      const creditLimit = r.creditLimit || 500000;
+                      const balance = r.currentBalance || 0;
+                      const utilizationPct = Math.min(100, Math.round((balance / (creditLimit || 1)) * 100));
+                      const avatarUrl = avatarMap[r.assignedEmployee || ''] || defaultAvatar;
+
+                      return (
+                        <tr
+                          key={r.id}
+                          style={{
+                            transition: 'background-color 0.15s ease',
+                          }}
+                          onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#FBF9FF')}
+                          onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'transparent')}
+                        >
+                          {/* 1. Customer Code */}
+                          <td style={{ padding: '12px 12px', borderBottom: '1px solid #F3F0FA' }}>
+                            <span
+                              style={{
+                                backgroundColor: '#F3EEFF',
+                                color: '#7544D6',
+                                fontWeight: 800,
+                                fontSize: 11.5,
+                                padding: '3px 8px',
+                                borderRadius: 6,
+                                display: 'inline-block',
+                                letterSpacing: '0.2px',
+                              }}
+                            >
+                              {r.code}
+                            </span>
+                          </td>
+
+                          {/* 2. Company & Primary Contact */}
+                          <td style={{ padding: '12px 12px', borderBottom: '1px solid #F3F0FA' }}>
+                            <div
+                              style={{
+                                fontWeight: 700,
+                                color: '#1F2937',
+                                fontSize: 12.5,
+                                lineHeight: 1.3,
+                                cursor: 'pointer',
+                              }}
+                              onClick={() => handleOpenProfile(r)}
+                            >
+                              {r.name}
+                            </div>
+                            <div style={{ fontSize: 11.5, color: '#6B7280', marginTop: 2, display: 'flex', alignItems: 'center', gap: 6 }}>
+                              <span>👤 {r.contactPerson}</span>
+                              <span>&bull;</span>
+                              <span style={{ color: '#5421A8', fontWeight: 600 }}>{r.assignedEmployee || 'Vikram Seth'}</span>
+                            </div>
+                          </td>
+
+                          {/* 3. Email & Phone */}
+                          <td style={{ padding: '12px 12px', borderBottom: '1px solid #F3F0FA' }}>
+                            <div style={{ fontSize: 11.5, color: '#374151', display: 'flex', alignItems: 'center', gap: 5 }}>
+                              <Mail size={12} color="#7544D6" /> {r.email}
+                            </div>
+                            <div style={{ fontSize: 11.5, color: '#6B7280', marginTop: 2, display: 'flex', alignItems: 'center', gap: 5 }}>
+                              <Phone size={12} color="#10B981" /> {r.phone}
+                            </div>
+                          </td>
+
+                          {/* 4. Location */}
+                          <td style={{ padding: '12px 12px', borderBottom: '1px solid #F3F0FA', whiteSpace: 'nowrap' }}>
+                            <div style={{ fontWeight: 600, color: '#1F2937', fontSize: 12 }}>
+                              {r.city || 'Chennai'}
+                            </div>
+                            <div style={{ fontSize: 10.5, color: '#9CA3AF', marginTop: 1 }}>
+                              {r.state || 'Tamil Nadu'}
+                            </div>
+                          </td>
+
+                          {/* 5. Customer Type */}
+                          <td style={{ padding: '12px 12px', textAlign: 'center', borderBottom: '1px solid #F3F0FA', whiteSpace: 'nowrap' }}>
+                            <span
+                              style={{
+                                backgroundColor: r.category === 'Enterprise' ? '#EEF2FF' : r.category === 'Distributor' ? '#ECFDF5' : '#FAF5FF',
+                                color: r.category === 'Enterprise' ? '#4338CA' : r.category === 'Distributor' ? '#059669' : '#7C3AED',
+                                padding: '3px 9px',
+                                borderRadius: 14,
+                                fontSize: 10.5,
+                                fontWeight: 700,
+                                display: 'inline-block',
+                                border: '1px solid rgba(0,0,0,0.06)',
+                              }}
+                            >
+                              {r.category || r.type}
+                            </span>
+                          </td>
+
+                          {/* 6. Total Sales */}
+                          <td style={{ padding: '12px 12px', borderBottom: '1px solid #F3F0FA', whiteSpace: 'nowrap' }}>
+                            <span style={{ fontWeight: 800, color: '#1F2937', fontSize: 12.5 }}>
+                              ₹{(r.totalOrdersValue || 1850000).toLocaleString()}
+                            </span>
+                          </td>
+
+                          {/* 7. Outstanding Balance */}
+                          <td style={{ padding: '12px 12px', borderBottom: '1px solid #F3F0FA', whiteSpace: 'nowrap' }}>
+                            <span
+                              style={{
+                                fontWeight: 800,
+                                fontSize: 12.5,
+                                color: balance > 0 ? '#DC2626' : '#10B981',
+                              }}
+                            >
+                              ₹{balance.toLocaleString()}
+                            </span>
+                            <div style={{ fontSize: 10, color: '#9CA3AF', marginTop: 1 }}>
+                              Limit: ₹{(creditLimit / 100000).toFixed(1)}L
+                            </div>
+                          </td>
+
+                          {/* 8. Credit Utilization Progress */}
+                          <td style={{ padding: '12px 12px', borderBottom: '1px solid #F3F0FA', minWidth: 130 }}>
+                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: 10.5, fontWeight: 700, color: '#4B5563', marginBottom: 3 }}>
+                              <span>{utilizationPct}%</span>
+                              <span style={{ color: '#9CA3AF' }}>Avail: ₹{((creditLimit - balance) / 1000).toFixed(0)}k</span>
+                            </div>
+                            <div style={{ width: '100%', height: 6, backgroundColor: '#F3F4F6', borderRadius: 3, overflow: 'hidden' }}>
+                              <div
+                                style={{
+                                  width: `${utilizationPct}%`,
+                                  height: '100%',
+                                  backgroundColor: utilizationPct > 80 ? '#EF4444' : utilizationPct > 40 ? '#F59E0B' : '#10B981',
+                                  borderRadius: 3,
+                                }}
+                              />
+                            </div>
+                          </td>
+
+                          {/* 9. Status Badge */}
+                          <td style={{ padding: '12px 12px', textAlign: 'center', borderBottom: '1px solid #F3F0FA', whiteSpace: 'nowrap' }}>
+                            <span
+                              style={{
+                                backgroundColor: r.status === 'Active' ? '#DCFCE7' : '#F3F4F6',
+                                color: r.status === 'Active' ? '#15803D' : '#6B7280',
+                                padding: '3px 10px',
+                                borderRadius: 14,
+                                fontSize: 10.5,
+                                fontWeight: 700,
+                                display: 'inline-block',
+                                boxShadow: r.status === 'Active' ? '0 1px 2px rgba(21, 128, 61, 0.15)' : 'none',
+                              }}
+                            >
+                              {r.status}
+                            </span>
+                          </td>
+
+                          {/* 10. Actions */}
+                          <td style={{ padding: '12px 12px', textAlign: 'right', borderBottom: '1px solid #F3F0FA', whiteSpace: 'nowrap' }}>
+                            <Space size={3}>
+                              <Tooltip title="View CRM 360° Profile">
+                                <Button
+                                  type="text"
+                                  size="small"
+                                  style={{
+                                    color: '#5421A8',
+                                    width: 26,
+                                    height: 26,
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    padding: 0,
+                                  }}
+                                  icon={<Eye size={14} />}
+                                  onClick={() => handleOpenProfile(r)}
+                                />
+                              </Tooltip>
+                              <Tooltip title="Edit Customer">
+                                <Button
+                                  type="text"
+                                  size="small"
+                                  style={{
+                                    color: '#7544D6',
+                                    width: 26,
+                                    height: 26,
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    padding: 0,
+                                  }}
+                                  icon={<Edit size={14} />}
+                                  onClick={() => handleOpenEditModal(r)}
+                                />
+                              </Tooltip>
+                              <Tooltip title={r.status === 'Active' ? 'Deactivate Customer' : 'Activate Customer'}>
+                                <Button
+                                  type="text"
+                                  size="small"
+                                  style={{
+                                    color: r.status === 'Active' ? '#F59E0B' : '#10B981',
+                                    width: 26,
+                                    height: 26,
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    padding: 0,
+                                  }}
+                                  icon={<AlertCircle size={14} />}
+                                  onClick={() => handleToggleStatus(r)}
+                                />
+                              </Tooltip>
+                              <Tooltip title="Delete Record">
+                                <Button
+                                  type="text"
+                                  size="small"
+                                  danger
+                                  style={{
+                                    width: 26,
+                                    height: 26,
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    padding: 0,
+                                  }}
+                                  icon={<Trash2 size={14} />}
+                                  onClick={() => handleDeleteCustomer(r.id)}
+                                />
+                              </Tooltip>
+                            </Space>
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </>
       )}
 
       {/* ========================================================= */}

@@ -1375,7 +1375,7 @@ export const AllInvoicesPage: React.FC = () => {
           )
         }
         placement="right"
-        width={740}
+        size={740}
         onClose={() => setIsDetailDrawerOpen(false)}
         open={isDetailDrawerOpen}
         styles={{ body: { padding: '20px 24px', background: '#F8FAFC' } }}

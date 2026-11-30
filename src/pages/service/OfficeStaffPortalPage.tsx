@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import {
   Card,
   Row,
@@ -264,7 +264,7 @@ export const OfficeStaffPortalPage: React.FC = () => {
               width: 48,
               height: 48,
               borderRadius: 20,
-              background: 'linear-gradient(135deg, #7C3AED 0%, #5B21B6 100%)',
+              background: 'linear-gradient(135deg, #4C1D95 0%, #5B21B6 100%)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -295,8 +295,8 @@ export const OfficeStaffPortalPage: React.FC = () => {
             icon={<Plus size={15} />}
             onClick={() => setActiveTab('create')}
             style={{
-              background: 'linear-gradient(135deg, #7C3AED 0%, #5B21B6 100%)',
-              borderColor: '#7C3AED',
+              background: 'linear-gradient(135deg, #4C1D95 0%, #5B21B6 100%)',
+              borderColor: '#4C1D95',
               borderRadius: 10,
               fontWeight: 600,
             }}
@@ -500,7 +500,7 @@ export const OfficeStaffPortalPage: React.FC = () => {
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  color: '#7C3AED',
+                  color: '#4C1D95',
                 }}
               >
                 <AlertCircle size={20} />
@@ -509,7 +509,7 @@ export const OfficeStaffPortalPage: React.FC = () => {
                 <div style={{ fontSize: 13, fontWeight: 700, color: '#1E1B4B', marginBottom: 2 }}>
                   Needs More Info
                 </div>
-                <div style={{ fontSize: 24, fontWeight: 900, color: '#7C3AED', lineHeight: 1 }}>
+                <div style={{ fontSize: 24, fontWeight: 900, color: '#4C1D95', lineHeight: 1 }}>
                   {infoReqCount}
                 </div>
               </div>
@@ -523,7 +523,7 @@ export const OfficeStaffPortalPage: React.FC = () => {
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                color: '#7C3AED',
+                color: '#4C1D95',
               }}
             >
               <ChevronRight size={16} />
@@ -851,8 +851,8 @@ export const OfficeStaffPortalPage: React.FC = () => {
                   loading={submitting}
                   htmlType="submit"
                   style={{
-                    background: 'linear-gradient(135deg, #7C3AED 0%, #5B21B6 100%)',
-                    borderColor: '#7C3AED',
+                    background: 'linear-gradient(135deg, #4C1D95 0%, #5B21B6 100%)',
+                    borderColor: '#4C1D95',
                     borderRadius: 10,
                     fontWeight: 700,
                     padding: '0 24px',
@@ -1004,3 +1004,4 @@ export const OfficeStaffPortalPage: React.FC = () => {
 };
 
 export default OfficeStaffPortalPage;
+

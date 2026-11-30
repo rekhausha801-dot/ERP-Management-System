@@ -410,7 +410,7 @@ export const ProductCategoriesPage: React.FC = () => {
         title={`Category Hierarchy: ${selectedCategory?.name}`}
         open={isDetailDrawerOpen}
         onClose={() => setIsDetailDrawerOpen(false)}
-        width={460}
+        size={460}
       >
         {selectedCategory && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>

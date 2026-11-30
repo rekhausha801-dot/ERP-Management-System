@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import {
   Card,
   Table,
@@ -39,6 +39,11 @@ import {
   TrendingUp,
   FileSpreadsheet,
   IndianRupee,
+  Users,
+  ChevronRight,
+  ChevronLeft,
+  Calendar,
+  Star,
 } from 'lucide-react';
 import { SalesModuleHeader } from '../sales/SalesPages';
 import { SalesKpiCardsRow } from '../../components/dashboard/SalesKpiCardsRow';
@@ -234,236 +239,733 @@ export const FinanceBillingPage: React.FC = () => {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-      {/* 1. Cohesive Header Bar with exact Sales Dashboard Purple UI Styling */}
-      <SalesModuleHeader
-        title="Finance & Accounts Management"
-        subtitle="End-to-end GST tax invoicing, payment reconciliation, recurring billings, and accounts receivable."
-        icon={<Receipt size={20} />}
-        searchPlaceholder="Search invoice #, customer, GSTIN..."
-        searchValue={search}
-        onSearchChange={setSearch}
-        primaryActionLabel="New Invoice"
-        onPrimaryAction={() => setIsCreateModalOpen(true)}
-        extraActions={
+      {/* 1. Header Hero Card matching screenshot */}
+      <div
+        style={{
+          borderRadius: 22,
+          background: 'linear-gradient(135deg, #F5F1FD 0%, #EDE7FB 100%)',
+          border: '1px solid #E4DAF8',
+          padding: '20px 24px',
+          boxShadow: '0 4px 20px rgba(84, 33, 168, 0.05)',
+          marginBottom: 4,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          flexWrap: 'wrap',
+          gap: 16,
+          position: 'relative',
+          overflow: 'hidden',
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+          <div
+            style={{
+              width: 48,
+              height: 48,
+              borderRadius: 14,
+              background: 'linear-gradient(135deg, #7544D6 0%, #5421A8 100%)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              boxShadow: '0 4px 12px rgba(84, 33, 168, 0.3)',
+              flexShrink: 0,
+            }}
+          >
+            <Users size={24} color="#FFFFFF" />
+          </div>
+          <div>
+            <h1
+              style={{
+                fontSize: 22,
+                fontWeight: 900,
+                color: '#1E1B4B',
+                margin: 0,
+                letterSpacing: '-0.3px',
+                lineHeight: 1.2,
+              }}
+            >
+              Finance & Accounts Management
+            </h1>
+            <p
+              style={{
+                fontSize: 12,
+                color: '#6B7280',
+                margin: '4px 0 0',
+                lineHeight: 1.3,
+              }}
+            >
+              End-to-end tracking of payments, receipts, billing, and accounts receivable.
+            </p>
+          </div>
+        </div>
+
+        {/* Action Controls matching screenshot */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+          <Input
+            prefix={<Search size={14} color="#6B7280" />}
+            placeholder="Search Invoice #, customer..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            style={{
+              width: 230,
+              borderRadius: 20,
+              borderColor: '#E5E7EB',
+              height: 38,
+              fontSize: 12,
+            }}
+          />
+
           <Button
-            icon={<FileSpreadsheet size={14} />}
             onClick={() => message.success('Exporting GST Compliant GSTR-1 Ledger...')}
+            icon={<FileSpreadsheet size={14} color="#374151" />}
             style={{
               borderRadius: 20,
-              fontWeight: 600,
-              fontSize: 12,
-              borderColor: '#ECE8F6',
-              color: '#4B5563',
-              height: 36,
-              padding: '0 14px',
+              fontWeight: 700,
+              fontSize: 12.5,
+              borderColor: '#E5E7EB',
+              color: '#374151',
+              height: 38,
+              padding: '0 16px',
               backgroundColor: '#FFFFFF',
+              boxShadow: '0 2px 4px rgba(0,0,0,0.03)',
             }}
           >
             Export GSTR-1
           </Button>
-        }
-      />
 
-      {/* 2. Top 4 High-Impact Metric Cards matching Sales Dashboard Exactly */}
-      <SalesKpiCardsRow
-        cards={[
-          {
-            title: 'Total Invoiced',
-            value: `₹${(totalInvoiced / 100000).toFixed(2)}L`,
-            growth: '+16.4%',
-            isDark: true,
-            icon: <Receipt size={20} color="#5421A8" />,
-            pillExtra: `${invoices.length} Invoices`,
-          },
-          {
-            title: 'Paid Collections',
-            value: `₹${(totalPaid / 100000).toFixed(2)}L`,
-            growth: `${Math.round((totalPaid / (totalInvoiced || 1)) * 100)}%`,
-            isDark: false,
-            icon: <CheckCircle size={20} color="#10B981" />,
-            pillExtra: 'Cleared',
-          },
-          {
-            title: 'Receivables',
-            value: `₹${(totalPending / 100000).toFixed(2)}L`,
-            growth: '<30 Days',
-            isDark: true,
-            icon: <Clock size={20} color="#F59E0B" />,
-            pillExtra: 'Active Due',
-          },
-          {
-            title: 'Overdue Dues',
-            value: `${overdueCount} Critical`,
-            growth: '-5.2%',
-            isPositive: false,
-            isDark: false,
-            icon: <AlertCircle size={20} color="#DC2626" />,
-            pillExtra: 'Immediate Action',
-          },
-        ]}
-      />
+          <Button
+            type="primary"
+            icon={<Plus size={15} />}
+            onClick={() => setIsCreateModalOpen(true)}
+            style={{
+              background: 'linear-gradient(135deg, #7544D6 0%, #5421A8 100%)',
+              borderColor: '#5421A8',
+              borderRadius: 24,
+              fontWeight: 800,
+              height: 38,
+              padding: '0 20px',
+              boxShadow: '0 4px 14px rgba(84, 33, 168, 0.3)',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 6,
+              fontSize: 13,
+            }}
+          >
+            New Invoice
+          </Button>
+        </div>
+      </div>
 
-      {/* 3. Main Billing Table Card */}
+      {/* 2. Top 4 High-Impact KPI Cards matching screenshot */}
+      <Row gutter={[16, 16]} style={{ marginBottom: 4, width: '100%', margin: 0 }}>
+        {/* Card 1: Total Invoiced */}
+        <Col xs={24} sm={12} md={6} style={{ padding: '0 8px 12px 8px' }}>
+          <div
+            style={{
+              background: 'linear-gradient(135deg, #F8F6FE 0%, #EDE7FA 100%)',
+              border: '1px solid #E4DAF8',
+              borderRadius: 20,
+              padding: '14px 18px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              boxShadow: '0 4px 14px rgba(109, 40, 217, 0.05)',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+              <div
+                style={{
+                  width: 44,
+                  height: 44,
+                  borderRadius: 14,
+                  backgroundColor: '#4C1D95',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  color: '#FFFFFF',
+                }}
+              >
+                <Calendar size={22} />
+              </div>
+              <div>
+                <div style={{ fontSize: 12, fontWeight: 700, color: '#475569', marginBottom: 2 }}>
+                  Total Invoiced
+                </div>
+                <div style={{ fontSize: 20, fontWeight: 900, color: '#1E1B4B', lineHeight: 1.1 }}>
+                  ₹{(totalInvoiced / 100000).toFixed(2)}L
+                </div>
+                <div style={{ fontSize: 11, fontWeight: 700, color: '#16A34A', marginTop: 4 }}>
+                  ↑ +16.4% <span style={{ color: '#6B7280', fontWeight: 500 }}>• {invoices.length} Invoices</span>
+                </div>
+              </div>
+            </div>
+            <div
+              style={{
+                width: 26,
+                height: 26,
+                borderRadius: '50%',
+                backgroundColor: 'rgba(124, 58, 237, 0.08)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                color: '#4C1D95',
+              }}
+            >
+              <ChevronRight size={15} />
+            </div>
+          </div>
+        </Col>
+
+        {/* Card 2: Paid Collections */}
+        <Col xs={24} sm={12} md={6} style={{ padding: '0 8px 12px 8px' }}>
+          <div
+            style={{
+              background: 'linear-gradient(135deg, #F6FDF9 0%, #E8F8F0 100%)',
+              border: '1px solid #CEF1DF',
+              borderRadius: 20,
+              padding: '14px 18px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              boxShadow: '0 4px 14px rgba(16, 185, 129, 0.05)',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+              <div
+                style={{
+                  width: 44,
+                  height: 44,
+                  borderRadius: 14,
+                  backgroundColor: '#10B981',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  color: '#FFFFFF',
+                }}
+              >
+                <CheckCircle size={22} />
+              </div>
+              <div>
+                <div style={{ fontSize: 12, fontWeight: 700, color: '#475569', marginBottom: 2 }}>
+                  Paid Collections
+                </div>
+                <div style={{ fontSize: 20, fontWeight: 900, color: '#1E1B4B', lineHeight: 1.1 }}>
+                  ₹{(totalPaid / 100000).toFixed(2)}L
+                </div>
+                <div style={{ fontSize: 11, fontWeight: 700, color: '#16A34A', marginTop: 4 }}>
+                  ↑ +36% <span style={{ color: '#6B7280', fontWeight: 500 }}>• Cleared</span>
+                </div>
+              </div>
+            </div>
+            <div
+              style={{
+                width: 26,
+                height: 26,
+                borderRadius: '50%',
+                backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                color: '#059669',
+              }}
+            >
+              <ChevronRight size={15} />
+            </div>
+          </div>
+        </Col>
+
+        {/* Card 3: Receivables */}
+        <Col xs={24} sm={12} md={6} style={{ padding: '0 8px 12px 8px' }}>
+          <div
+            style={{
+              background: 'linear-gradient(135deg, #FFFDF7 0%, #FFF4E5 100%)',
+              border: '1px solid #FFE4C2',
+              borderRadius: 20,
+              padding: '14px 18px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              boxShadow: '0 4px 14px rgba(245, 158, 11, 0.05)',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+              <div
+                style={{
+                  width: 44,
+                  height: 44,
+                  borderRadius: 14,
+                  backgroundColor: '#F59E0B',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  color: '#FFFFFF',
+                }}
+              >
+                <Star size={22} />
+              </div>
+              <div>
+                <div style={{ fontSize: 12, fontWeight: 700, color: '#475569', marginBottom: 2 }}>
+                  Receivables
+                </div>
+                <div style={{ fontSize: 20, fontWeight: 900, color: '#1E1B4B', lineHeight: 1.1 }}>
+                  ₹{(totalPending / 100000).toFixed(2)}L
+                </div>
+                <div style={{ fontSize: 11, fontWeight: 700, color: '#D97706', marginTop: 4 }}>
+                  ↑ +30 Days <span style={{ color: '#6B7280', fontWeight: 500 }}>• Active Due</span>
+                </div>
+              </div>
+            </div>
+            <div
+              style={{
+                width: 26,
+                height: 26,
+                borderRadius: '50%',
+                backgroundColor: 'rgba(217, 119, 6, 0.1)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                color: '#D97706',
+              }}
+            >
+              <ChevronRight size={15} />
+            </div>
+          </div>
+        </Col>
+
+        {/* Card 4: Overdue Dues */}
+        <Col xs={24} sm={12} md={6} style={{ padding: '0 8px 12px 8px' }}>
+          <div
+            style={{
+              background: 'linear-gradient(135deg, #F0F7FF 0%, #E0EFFF 100%)',
+              border: '1px solid #BFDBFE',
+              borderRadius: 20,
+              padding: '14px 18px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              boxShadow: '0 4px 14px rgba(37, 99, 235, 0.05)',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+              <div
+                style={{
+                  width: 44,
+                  height: 44,
+                  borderRadius: 14,
+                  backgroundColor: '#2563EB',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  color: '#FFFFFF',
+                }}
+              >
+                <Building size={22} />
+              </div>
+              <div>
+                <div style={{ fontSize: 12, fontWeight: 700, color: '#475569', marginBottom: 2 }}>
+                  Overdue Dues
+                </div>
+                <div style={{ fontSize: 20, fontWeight: 900, color: '#1E1B4B', lineHeight: 1.1 }}>
+                  {overdueCount} Critical
+                </div>
+                <div style={{ fontSize: 11, fontWeight: 700, color: '#DC2626', marginTop: 4 }}>
+                  ↓ -5.2% <span style={{ color: '#6B7280', fontWeight: 500 }}>• Immediate Action</span>
+                </div>
+              </div>
+            </div>
+            <div
+              style={{
+                width: 26,
+                height: 26,
+                borderRadius: '50%',
+                backgroundColor: 'rgba(37, 99, 235, 0.1)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                color: '#2563EB',
+              }}
+            >
+              <ChevronRight size={15} />
+            </div>
+          </div>
+        </Col>
+      </Row>
+
+      {/* 3. Navigation Filter Pills Bar */}
       <div
         style={{
+          borderRadius: 18,
           backgroundColor: '#FFFFFF',
-          borderRadius: 16,
-          padding: '18px 20px',
           border: '1px solid #ECE8F6',
-          boxShadow: '0 4px 18px rgba(84, 33, 168, 0.05)',
+          boxShadow: '0 2px 10px rgba(84, 33, 168, 0.03)',
+          padding: '10px 16px',
+          marginBottom: 6,
+          display: 'flex',
+          alignItems: 'center',
+          gap: 10,
+          flexWrap: 'wrap',
         }}
       >
-        <Tabs
-          activeKey={activeTab}
-          onChange={setActiveTab}
-          style={{ marginBottom: 12 }}
-          items={[
-            { key: 'all', label: `All Invoices (${filteredInvoices.length})` },
-            ...(currentPkg !== 'SERVICE' ? [{ key: 'sales', label: 'Commercial Sales Invoices' }] : []),
-            ...(currentPkg !== 'SALES' ? [{ key: 'service', label: 'Service & AMC Billings' }] : []),
-            { key: 'unpaid', label: 'Unpaid & Overdue' },
-          ]}
-        />
+        <button
+          onClick={() => setActiveTab('all')}
+          style={{
+            border: activeTab === 'all' ? '1.5px solid #7C3AED' : '1px solid transparent',
+            backgroundColor: activeTab === 'all' ? '#FAF5FF' : 'transparent',
+            color: activeTab === 'all' ? '#4C1D95' : '#4B5563',
+            fontWeight: 700,
+            fontSize: 12.5,
+            padding: '6px 16px',
+            borderRadius: 20,
+            cursor: 'pointer',
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 6,
+          }}
+        >
+          All Invoices ({filteredInvoices.length})
+        </button>
 
-        <Table
-          dataSource={filteredInvoices}
-          pagination={{ pageSize: 8 }}
-          columns={[
-            {
-              title: 'Invoice #',
-              dataIndex: 'invoiceNumber',
-              key: 'invoiceNumber',
-              render: (inv, r) => (
-                <div>
-                  <span
-                    style={{
-                      fontWeight: 800,
-                      color: '#5421A8',
-                      backgroundColor: '#F3EEFF',
-                      padding: '3px 8px',
-                      borderRadius: 6,
-                      fontSize: 12,
-                      cursor: 'pointer',
-                    }}
-                    onClick={() => {
-                      setSelectedInvoice(r);
-                      setIsPreviewModalOpen(true);
-                    }}
-                  >
-                    {inv}
-                  </span>
-                  <div style={{ fontSize: 11, color: '#6B7280', marginTop: 3 }}>{r.billingType}</div>
-                </div>
-              ),
-            },
-            {
-              title: 'Customer & GSTIN',
-              dataIndex: 'customer',
-              key: 'customer',
-              render: (c, r) => (
-                <div>
-                  <div style={{ fontWeight: 700, color: '#1F2937', fontSize: 13 }}>{c}</div>
-                  <div style={{ fontSize: 11, color: '#6B7280', marginTop: 2 }}>GSTIN: {r.gstin}</div>
-                </div>
-              ),
-            },
-            {
-              title: 'Invoice Date',
-              dataIndex: 'date',
-              key: 'date',
-              render: (d) => <span style={{ fontSize: 12, color: '#4B5563' }}>{d}</span>,
-            },
-            {
-              title: 'Due Date',
-              dataIndex: 'dueDate',
-              key: 'dueDate',
-              render: (d) => <span style={{ fontSize: 12, color: '#0284C7', fontWeight: 600 }}>{d}</span>,
-            },
-            {
-              title: 'Grand Total (inc. GST)',
-              dataIndex: 'grandTotal',
-              key: 'grandTotal',
-              render: (v, r) => (
-                <div>
-                  <div style={{ fontWeight: 800, color: '#10B981', fontSize: 13 }}>₹{v.toLocaleString()}</div>
-                  <div style={{ fontSize: 11, color: '#6B7280' }}>Paid: ₹{r.paidAmount.toLocaleString()}</div>
-                </div>
-              ),
-            },
-            {
-              title: 'Status',
-              dataIndex: 'status',
-              key: 'status',
-              render: (st) => {
-                const isPaid = st === 'Paid';
-                const isPartiallyPaid = st === 'Partially Paid';
-                const isOverdue = st === 'Overdue';
-                const bg = isPaid ? '#DCFCE7' : isPartiallyPaid ? '#FEF3C7' : isOverdue ? '#FEE2E2' : '#F3F4F6';
-                const color = isPaid ? '#15803D' : isPartiallyPaid ? '#B45309' : isOverdue ? '#DC2626' : '#6B7280';
-                return (
-                  <span
-                    style={{
-                      background: bg,
-                      color: color,
-                      padding: '3px 10px',
-                      borderRadius: 14,
-                      fontWeight: 700,
-                      fontSize: 11,
-                      display: 'inline-block',
-                    }}
-                  >
-                    {st}
-                  </span>
-                );
-              },
-            },
-            {
-              title: 'Actions',
-              key: 'actions',
-              render: (_, r) => (
-                <Space size={4}>
-                  <Tooltip title="Preview & Print">
-                    <Button
-                      size="small"
-                      type="text"
-                      icon={<Printer size={14} color="#5421A8" />}
+        <button
+          onClick={() => setActiveTab('service')}
+          style={{
+            border: activeTab === 'service' ? '1.5px solid #7C3AED' : '1px solid transparent',
+            backgroundColor: activeTab === 'service' ? '#FAF5FF' : 'transparent',
+            color: activeTab === 'service' ? '#4C1D95' : '#4B5563',
+            fontWeight: 700,
+            fontSize: 12.5,
+            padding: '6px 16px',
+            borderRadius: 20,
+            cursor: 'pointer',
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 6,
+          }}
+        >
+          Service & AMC Billings
+        </button>
+
+        <button
+          onClick={() => setActiveTab('unpaid')}
+          style={{
+            border: activeTab === 'unpaid' ? '1.5px solid #7C3AED' : '1px solid transparent',
+            backgroundColor: activeTab === 'unpaid' ? '#FAF5FF' : 'transparent',
+            color: activeTab === 'unpaid' ? '#4C1D95' : '#4B5563',
+            fontWeight: 700,
+            fontSize: 12.5,
+            padding: '6px 16px',
+            borderRadius: 20,
+            cursor: 'pointer',
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 6,
+          }}
+        >
+          Unpaid & Overdue
+        </button>
+      </div>
+
+      {/* 4. High-Contrast Purple Header Table */}
+      <div
+        style={{
+          borderRadius: 20,
+          backgroundColor: '#FFFFFF',
+          border: '1px solid #ECE8F6',
+          boxShadow: '0 4px 20px rgba(84, 33, 168, 0.05)',
+          overflow: 'hidden',
+        }}
+      >
+        <div style={{ overflowX: 'auto', width: '100%' }}>
+          <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
+            <thead>
+              <tr style={{ background: 'linear-gradient(135deg, #4C1D95 0%, #3B0764 100%)', color: '#FFFFFF' }}>
+                <th style={{ padding: '14px 18px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                  📄 Invoice #
+                </th>
+                <th style={{ padding: '14px 18px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                  👤 Customer & GSTIN
+                </th>
+                <th style={{ padding: '14px 18px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                  📅 Invoice Date
+                </th>
+                <th style={{ padding: '14px 18px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                  📅 Due Date
+                </th>
+                <th style={{ padding: '14px 18px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                  💰 Grand Total (Inc. GST)
+                </th>
+                <th style={{ padding: '14px 18px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                  🏷 Status
+                </th>
+                <th style={{ padding: '14px 18px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px', textAlign: 'center' }}>
+                  ⚙ Action
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {filteredInvoices.map((inv, index) => (
+                <tr
+                  key={inv.key}
+                  style={{
+                    borderBottom: '1px solid #F3F4F6',
+                    backgroundColor: index % 2 === 0 ? '#FFFFFF' : '#FAF9FE',
+                    transition: 'background-color 0.2s',
+                  }}
+                >
+                  {/* Invoice # */}
+                  <td style={{ padding: '14px 18px' }}>
+                    <span
+                      style={{
+                        backgroundColor: '#F3E8FF',
+                        color: '#4C1D95',
+                        fontWeight: 800,
+                        fontSize: 12,
+                        padding: '4px 12px',
+                        borderRadius: 14,
+                        display: 'inline-block',
+                        letterSpacing: '0.2px',
+                        cursor: 'pointer',
+                      }}
                       onClick={() => {
-                        setSelectedInvoice(r);
+                        setSelectedInvoice(inv);
                         setIsPreviewModalOpen(true);
                       }}
-                    />
-                  </Tooltip>
-                  <Tooltip title="Send via Email">
-                    <Button
-                      size="small"
-                      type="text"
-                      icon={<Mail size={14} color="#10B981" />}
-                      onClick={() => message.success(`Invoice ${r.invoiceNumber} emailed to client billing contact!`)}
-                    />
-                  </Tooltip>
-                  <Tooltip title="Record Payment">
-                    <Button
-                      size="small"
-                      type="primary"
-                      style={{
-                        background: '#5421A8',
-                        borderColor: '#5421A8',
-                        borderRadius: 6,
-                        fontSize: 10.5,
-                        fontWeight: 700,
-                        height: 26,
-                        padding: '0 8px',
-                      }}
-                      onClick={() => message.success(`Payment collection receipt generated for ${r.invoiceNumber}`)}
                     >
-                      Receive
+                      {inv.invoiceNumber}
+                    </span>
+                  </td>
+
+                  {/* Customer & GSTIN */}
+                  <td style={{ padding: '14px 18px' }}>
+                    <div style={{ fontWeight: 800, color: '#1E1B4B', fontSize: 13 }}>{inv.customer}</div>
+                    <div style={{ fontSize: 11, color: '#6B7280', marginTop: 2 }}>GSTIN: {inv.gstin}</div>
+                  </td>
+
+                  {/* Invoice Date */}
+                  <td style={{ padding: '14px 18px' }}>
+                    <span style={{ fontSize: 12, color: '#374151', fontWeight: 600 }}>{inv.date}</span>
+                  </td>
+
+                  {/* Due Date */}
+                  <td style={{ padding: '14px 18px' }}>
+                    <span style={{ fontSize: 12, color: '#2563EB', fontWeight: 700 }}>{inv.dueDate}</span>
+                  </td>
+
+                  {/* Grand Total */}
+                  <td style={{ padding: '14px 18px' }}>
+                    <div style={{ fontWeight: 800, color: '#059669', fontSize: 13.5 }}>
+                      ₹{inv.grandTotal.toLocaleString()}
+                    </div>
+                    <div style={{ fontSize: 11, color: '#6B7280', marginTop: 1 }}>
+                      Due: ₹{(inv.grandTotal - inv.paidAmount).toLocaleString()}
+                    </div>
+                  </td>
+
+                  {/* Status */}
+                  <td style={{ padding: '14px 18px' }}>
+                    {inv.status === 'Paid' ? (
+                      <span
+                        style={{
+                          backgroundColor: '#F0FDF4',
+                          color: '#16A34A',
+                          fontWeight: 700,
+                          fontSize: 11.5,
+                          padding: '4px 12px',
+                          borderRadius: 20,
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: 6,
+                        }}
+                      >
+                        <span style={{ width: 6, height: 6, borderRadius: '50%', backgroundColor: '#16A34A' }} />
+                        Paid
+                      </span>
+                    ) : inv.status === 'Partially Paid' ? (
+                      <span
+                        style={{
+                          backgroundColor: '#FFFBEB',
+                          color: '#D97706',
+                          fontWeight: 700,
+                          fontSize: 11.5,
+                          padding: '4px 12px',
+                          borderRadius: 20,
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: 6,
+                        }}
+                      >
+                        <span style={{ width: 6, height: 6, borderRadius: '50%', backgroundColor: '#D97706' }} />
+                        Partially Paid
+                      </span>
+                    ) : inv.status === 'Overdue' ? (
+                      <span
+                        style={{
+                          backgroundColor: '#FEF2F2',
+                          color: '#EF4444',
+                          fontWeight: 700,
+                          fontSize: 11.5,
+                          padding: '4px 12px',
+                          borderRadius: 20,
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: 6,
+                        }}
+                      >
+                        <span style={{ width: 6, height: 6, borderRadius: '50%', backgroundColor: '#EF4444' }} />
+                        Overdue
+                      </span>
+                    ) : (
+                      <span
+                        style={{
+                          backgroundColor: '#F3F4F6',
+                          color: '#6B7280',
+                          fontWeight: 700,
+                          fontSize: 11.5,
+                          padding: '4px 12px',
+                          borderRadius: 20,
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: 6,
+                        }}
+                      >
+                        <span style={{ width: 6, height: 6, borderRadius: '50%', backgroundColor: '#6B7280' }} />
+                        {inv.status}
+                      </span>
+                    )}
+                  </td>
+
+                  {/* Actions */}
+                  <td style={{ padding: '14px 18px', textAlign: 'center' }}>
+                    <Button
+                      size="small"
+                      onClick={() => {
+                        setSelectedInvoice(inv);
+                        setIsPreviewModalOpen(true);
+                      }}
+                      style={{
+                        borderRadius: 16,
+                        borderColor: '#DDD6FE',
+                        color: '#4C1D95',
+                        fontSize: 11,
+                        fontWeight: 700,
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 4,
+                        padding: '0 12px',
+                        height: 28,
+                        backgroundColor: '#FAF5FF',
+                      }}
+                    >
+                      <Eye size={12} /> View
                     </Button>
-                  </Tooltip>
-                </Space>
-              ),
-            },
-          ]}
-        />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        {/* Footer Pagination Bar matching screenshot */}
+        <div
+          style={{
+            padding: '12px 18px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            gap: 12,
+            borderTop: '1px solid #ECE8F6',
+            backgroundColor: '#FAF9FE',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: '#6B7280', fontSize: 12, fontWeight: 700 }}>
+            <span
+              style={{
+                width: 18,
+                height: 18,
+                borderRadius: '50%',
+                backgroundColor: '#4C1D95',
+                color: '#FFFFFF',
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                fontSize: 11,
+                fontWeight: 900,
+              }}
+            >
+              i
+            </span>
+            Total Invoices : {filteredInvoices.length}
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              <button
+                disabled
+                style={{
+                  width: 28,
+                  height: 28,
+                  borderRadius: 14,
+                  border: '1px solid #E5E7EB',
+                  backgroundColor: '#FFFFFF',
+                  color: '#9CA3AF',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  cursor: 'not-allowed',
+                }}
+              >
+                <ChevronLeft size={14} />
+              </button>
+              <span
+                style={{
+                  width: 28,
+                  height: 28,
+                  borderRadius: 14,
+                  backgroundColor: '#5421A8',
+                  color: '#FFFFFF',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  fontSize: 12,
+                  fontWeight: 800,
+                }}
+              >
+                1
+              </span>
+              <button
+                disabled
+                style={{
+                  width: 28,
+                  height: 28,
+                  borderRadius: 14,
+                  border: '1px solid #E5E7EB',
+                  backgroundColor: '#FFFFFF',
+                  color: '#9CA3AF',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  cursor: 'not-allowed',
+                }}
+              >
+                <ChevronRight size={14} />
+              </button>
+            </div>
+
+            <span
+              style={{
+                fontSize: 11.5,
+                fontWeight: 700,
+                color: '#374151',
+                backgroundColor: '#FFFFFF',
+                border: '1px solid #E5E7EB',
+                borderRadius: 14,
+                padding: '4px 10px',
+              }}
+            >
+              10 / page ▾
+            </span>
+          </div>
+        </div>
       </div>
 
       {/* CREATE INVOICE MODAL - PREMIUM REDESIGN */}
@@ -679,7 +1181,7 @@ export const FinanceBillingPage: React.FC = () => {
                     width: 90,
                     align: 'center',
                     render: (v) => (
-                      <span style={{ fontSize: 11.5, fontWeight: 700, color: '#6D28D9', background: '#F5F3FF', padding: '2px 8px', borderRadius: 10 }}>
+                      <span style={{ fontSize: 11.5, fontWeight: 700, color: '#4C1D95', background: '#F5F3FF', padding: '2px 8px', borderRadius: 10 }}>
                         {v}%
                       </span>
                     ),
@@ -747,7 +1249,7 @@ export const FinanceBillingPage: React.FC = () => {
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', padding: '4px 0' }}>
                   <span style={{ color: '#64748B', fontWeight: 600 }}>GST ({gstType === 'INTRA' ? 'CGST 9% + SGST 9%' : 'IGST 18%'}):</span>
-                  <span style={{ color: '#6D28D9', fontWeight: 800 }}>₹{totalGst.toLocaleString()}</span>
+                  <span style={{ color: '#4C1D95', fontWeight: 800 }}>₹{totalGst.toLocaleString()}</span>
                 </div>
                 <Divider style={{ margin: '10px 0', borderColor: '#E5E7EB' }} />
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -861,3 +1363,4 @@ export const FinanceBillingPage: React.FC = () => {
     </div>
   );
 };
+

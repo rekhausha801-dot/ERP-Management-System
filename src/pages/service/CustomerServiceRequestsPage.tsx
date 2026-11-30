@@ -40,6 +40,7 @@ import {
   CheckCircle,
   XCircle,
   HelpCircle,
+  ChevronLeft,
   ChevronRight,
   List,
   Eye,
@@ -62,10 +63,13 @@ export const CustomerServiceRequestsPage: React.FC = () => {
   const { user } = useAuth();
   const [form] = Form.useForm();
   const [adminActionForm] = Form.useForm();
+  const [assignWorkForm] = Form.useForm();
   
   // Data State
   const [requests, setRequests] = useState<ServiceRequestRecord[]>([]);
   const [activeTab, setActiveTab] = useState<'pending' | 'all' | 'intake'>('pending');
+  const [isIntakeModalOpen, setIsIntakeModalOpen] = useState(false);
+  const [isAssignModalOpen, setIsAssignModalOpen] = useState(false);
   const [selectedRequest, setSelectedRequest] = useState<ServiceRequestRecord | null>(null);
   const [reviewModalOpen, setReviewModalOpen] = useState(false);
   const [actionType, setActionType] = useState<'Approve' | 'Reject' | 'RequestInfo'>('Approve');
@@ -148,7 +152,38 @@ export const CustomerServiceRequestsPage: React.FC = () => {
     message.success(`Service request ${created.requestNumber} logged and placed in approval queue!`);
     form.resetFields();
     loadRequests();
+    setIsIntakeModalOpen(false);
     setActiveTab('pending');
+  };
+
+  const handleAssignWorkToEmployee = (values: any) => {
+    const created = createServiceRequest({
+      customerName: values.customerName,
+      contactNumber: values.contactNumber,
+      companyName: values.companyName || undefined,
+      serviceType: values.serviceType,
+      serviceLocation: values.serviceLocation,
+      requestDescription: `[Assigned to ${values.employeeName}] - ${values.taskTitle}: ${values.workInstructions}`,
+      priority: values.priority || 'Medium',
+      requestSource: 'Phone Call',
+      submittedBy: adminName,
+      submittedByRole: 'service_admin',
+      requestDate: new Date().toLocaleString(),
+    });
+
+    // Directly approve & dispatch to the employee/technician
+    const ticketNum = `TCK-2026-${Math.floor(700 + Math.random() * 200)}`;
+    updateServiceRequestStatus(created.id, 'Approved', {
+      actor: adminName,
+      comments: `Directly dispatched by Admin ${adminName} to Employee ${values.employeeName}. Scheduled for ${values.scheduledDate || 'Today'}.`,
+      technician: values.employeeName,
+      ticketId: ticketNum,
+    });
+
+    message.success(`Work assigned to ${values.employeeName}! Service Ticket ${ticketNum} generated.`);
+    assignWorkForm.resetFields();
+    loadRequests();
+    setIsAssignModalOpen(false);
   };
 
   const getStatusBadge = (st: ServiceRequestStatus) => {
@@ -194,16 +229,31 @@ export const CustomerServiceRequestsPage: React.FC = () => {
       title: 'Request ID',
       dataIndex: 'requestNumber',
       key: 'requestNumber',
-      width: 130,
-      render: (t: string) => <strong style={{ color: '#6E56CF', fontSize: 13 }}>{t}</strong>,
+      width: 140,
+      render: (t: string) => (
+        <span
+          style={{
+            backgroundColor: '#F3E8FF',
+            color: '#4C1D95',
+            fontWeight: 800,
+            fontSize: 11.5,
+            padding: '4px 12px',
+            borderRadius: 14,
+            display: 'inline-block',
+            letterSpacing: '0.2px',
+          }}
+        >
+          {t}
+        </span>
+      ),
     },
     {
       title: 'Customer & Contact',
       key: 'customer',
       render: (_: any, r: ServiceRequestRecord) => (
         <div>
-          <div style={{ fontWeight: 700, color: '#181433' }}>{r.customerName}</div>
-          <div style={{ fontSize: 12, color: '#64748B' }}>
+          <div style={{ fontWeight: 800, color: '#1E1B4B', fontSize: 13 }}>{r.customerName}</div>
+          <div style={{ fontSize: 11.5, color: '#6B7280', marginTop: 2 }}>
             <PhoneCall size={11} style={{ display: 'inline', marginRight: 4 }} />
             {r.contactNumber}
             {r.companyName && ` • ${r.companyName}`}
@@ -216,8 +266,21 @@ export const CustomerServiceRequestsPage: React.FC = () => {
       key: 'service',
       render: (_: any, r: ServiceRequestRecord) => (
         <div>
-          <Tag color="blue">{r.serviceType}</Tag>
-          <div style={{ fontSize: 11, color: '#8C89A0', marginTop: 2 }}>
+          <span
+            style={{
+              backgroundColor: '#EFF6FF',
+              color: '#2563EB',
+              fontSize: 11,
+              fontWeight: 700,
+              padding: '3px 10px',
+              borderRadius: 14,
+              display: 'inline-block',
+              border: '1px solid #DBEAFE',
+            }}
+          >
+            {r.serviceType}
+          </span>
+          <div style={{ fontSize: 11, color: '#6B7280', marginTop: 3 }}>
             <MapPin size={10} style={{ display: 'inline', marginRight: 3 }} />
             {r.serviceLocation}
           </div>
@@ -228,10 +291,60 @@ export const CustomerServiceRequestsPage: React.FC = () => {
       title: 'Priority',
       dataIndex: 'priority',
       key: 'priority',
-      width: 90,
+      width: 100,
       render: (p: string) => {
-        const color = p === 'Urgent' ? 'red' : p === 'High' ? 'orange' : p === 'Medium' ? 'blue' : 'default';
-        return <Tag color={color}>{p}</Tag>;
+        if (p === 'Urgent') {
+          return (
+            <span
+              style={{
+                backgroundColor: '#FEF2F2',
+                color: '#EF4444',
+                fontWeight: 700,
+                fontSize: 11,
+                padding: '3px 10px',
+                borderRadius: 14,
+                display: 'inline-block',
+                border: '1px solid #FEE2E2',
+              }}
+            >
+              Urgent
+            </span>
+          );
+        }
+        if (p === 'High') {
+          return (
+            <span
+              style={{
+                backgroundColor: '#FFF7ED',
+                color: '#D97706',
+                fontWeight: 700,
+                fontSize: 11,
+                padding: '3px 10px',
+                borderRadius: 14,
+                display: 'inline-block',
+                border: '1px solid #FED7AA',
+              }}
+            >
+              High
+            </span>
+          );
+        }
+        return (
+          <span
+            style={{
+              backgroundColor: '#EFF6FF',
+              color: '#2563EB',
+              fontWeight: 700,
+              fontSize: 11,
+              padding: '3px 10px',
+              borderRadius: 14,
+              display: 'inline-block',
+              border: '1px solid #DBEAFE',
+            }}
+          >
+            {p}
+          </span>
+        );
       },
     },
     {
@@ -239,8 +352,8 @@ export const CustomerServiceRequestsPage: React.FC = () => {
       dataIndex: 'submittedBy',
       key: 'submittedBy',
       render: (s: string) => (
-        <span style={{ fontSize: 12, color: '#475569' }}>
-          <User size={11} style={{ display: 'inline', marginRight: 4 }} />
+        <span style={{ fontSize: 12, color: '#374151', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+          <User size={12} color="#4C1D95" />
           {s}
         </span>
       ),
@@ -250,33 +363,96 @@ export const CustomerServiceRequestsPage: React.FC = () => {
       dataIndex: 'status',
       key: 'status',
       width: 170,
-      render: (st: ServiceRequestStatus) => getStatusBadge(st),
+      render: (st: ServiceRequestStatus) => {
+        if (st === 'Pending Approval') {
+          return (
+            <span
+              style={{
+                backgroundColor: '#FFF7ED',
+                color: '#D97706',
+                fontWeight: 700,
+                fontSize: 11,
+                padding: '4px 10px',
+                borderRadius: 20,
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 5,
+                border: '1px solid #FED7AA',
+              }}
+            >
+              <Clock size={12} color="#D97706" /> Pending Approval
+            </span>
+          );
+        }
+        if (st === 'Approved') {
+          return (
+            <span
+              style={{
+                backgroundColor: '#ECFDF5',
+                color: '#059669',
+                fontWeight: 700,
+                fontSize: 11,
+                padding: '4px 10px',
+                borderRadius: 20,
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 5,
+                border: '1px solid #A7F3D0',
+              }}
+            >
+              <CheckCircle size={12} color="#059669" /> Approved
+            </span>
+          );
+        }
+        return (
+          <span
+            style={{
+              backgroundColor: '#F3E8FF',
+              color: '#4C1D95',
+              fontWeight: 700,
+              fontSize: 11,
+              padding: '4px 10px',
+              borderRadius: 20,
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 5,
+              border: '1px solid #DDD6FE',
+            }}
+          >
+            {st}
+          </span>
+        );
+      },
     },
     {
       title: 'Action',
       key: 'action',
       width: 130,
       render: (_: any, r: ServiceRequestRecord) => (
-        <Space>
-          <Button
-            type="primary"
-            size="small"
-            style={{
-              backgroundColor: r.status === 'Pending Approval' ? '#6E56CF' : '#0F172A',
-              borderColor: r.status === 'Pending Approval' ? '#6E56CF' : '#0F172A',
-              borderRadius: 6,
-              fontWeight: 600,
-            }}
-            onClick={() => {
-              setSelectedRequest(r);
-              adminActionForm.resetFields();
-              setActionType('Approve');
-              setReviewModalOpen(true);
-            }}
-          >
-            {r.status === 'Pending Approval' ? 'Review & Approve' : 'View Details'}
-          </Button>
-        </Space>
+        <Button
+          size="small"
+          onClick={() => {
+            setSelectedRequest(r);
+            adminActionForm.resetFields();
+            setActionType('Approve');
+            setReviewModalOpen(true);
+          }}
+          style={{
+            borderRadius: 16,
+            borderColor: '#DDD6FE',
+            color: '#4C1D95',
+            fontSize: 11,
+            fontWeight: 700,
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 4,
+            padding: '0 12px',
+            height: 28,
+            backgroundColor: '#FAF5FF',
+          }}
+        >
+          <Eye size={12} /> {r.status === 'Pending Approval' ? 'Review & Approve' : 'View'}
+        </Button>
       ),
     },
   ];
@@ -319,46 +495,56 @@ export const CustomerServiceRequestsPage: React.FC = () => {
                 ADMIN WORKFLOW
               </Tag>
             </div>
-            <p style={{ margin: 0, fontSize: 13, color: '#64748B' }}>
-              Review inbound customer phone requests submitted by Office Staff, approve, reject, request information, and dispatch tickets to field technicians.
-            </p>
           </div>
         </div>
 
-        <Space>
+        <Space wrap>
+          <Button
+            type="primary"
+            icon={<Wrench size={15} />}
+            style={{
+              background: 'linear-gradient(135deg, #10B981 0%, #059669 100%)',
+              borderColor: '#059669',
+              borderRadius: 10,
+              fontWeight: 700,
+              boxShadow: '0 2px 8px rgba(16, 185, 129, 0.25)',
+            }}
+            onClick={() => setIsAssignModalOpen(true)}
+          >
+            Assign Work to Employee
+          </Button>
           <Button
             type="primary"
             icon={<Plus size={15} />}
             style={{
-              background: 'linear-gradient(135deg, #7C3AED 0%, #5B21B6 100%)',
-              borderColor: '#7C3AED',
+              background: 'linear-gradient(135deg, #4C1D95 0%, #5B21B6 100%)',
+              borderColor: '#4C1D95',
               borderRadius: 10,
               fontWeight: 600,
             }}
-            onClick={() => setActiveTab('intake')}
+            onClick={() => setIsIntakeModalOpen(true)}
           >
             Log Phone Request Directly
-          </Button>
-          <Button icon={<RefreshCw size={14} />} onClick={loadRequests}>
-            Refresh Queue
           </Button>
         </Space>
       </div>
 
       {/* 2. Top Summary KPI Row - Modern Soft Pill Cards matching Leave Management */}
       <Row gutter={[16, 16]} style={{ marginBottom: 20 }}>
-        {/* Card 1: Pending Approval Queue - Soft Peach / Warm Amber Pill */}
+        {/* Card 1: Pending Approvals - Soft Peach / Warm Amber Pill */}
         <Col xs={24} sm={12} lg={6}>
           <div
             style={{
               background: 'linear-gradient(135deg, #FFFDF8 0%, #FFF5EB 100%)',
               border: '1px solid rgba(245, 158, 11, 0.2)',
               borderRadius: 20,
-              padding: '16px 18px',
+              padding: '16px 20px',
+              height: 84,
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
               boxShadow: '0 6px 20px rgba(245, 158, 11, 0.06)',
+              boxSizing: 'border-box',
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
@@ -372,6 +558,7 @@ export const CustomerServiceRequestsPage: React.FC = () => {
                   alignItems: 'center',
                   justifyContent: 'center',
                   color: '#EA580C',
+                  flexShrink: 0,
                 }}
               >
                 <Clock size={20} />
@@ -395,6 +582,7 @@ export const CustomerServiceRequestsPage: React.FC = () => {
                 alignItems: 'center',
                 justifyContent: 'center',
                 color: '#D97706',
+                flexShrink: 0,
               }}
             >
               <ChevronRight size={16} />
@@ -409,11 +597,13 @@ export const CustomerServiceRequestsPage: React.FC = () => {
               background: 'linear-gradient(135deg, #F8FFF9 0%, #EEFDF3 100%)',
               border: '1px solid rgba(16, 185, 129, 0.2)',
               borderRadius: 20,
-              padding: '16px 18px',
+              padding: '16px 20px',
+              height: 84,
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
               boxShadow: '0 6px 20px rgba(16, 185, 129, 0.06)',
+              boxSizing: 'border-box',
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
@@ -421,12 +611,13 @@ export const CustomerServiceRequestsPage: React.FC = () => {
                 style={{
                   width: 44,
                   height: 44,
-                  borderRadius: 12,
-                  backgroundColor: '#10B981',
+                  borderRadius: '50%',
+                  backgroundColor: '#DCFCE7',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  color: '#FFFFFF',
+                  color: '#10B981',
+                  flexShrink: 0,
                 }}
               >
                 <CheckCircle size={22} />
@@ -450,6 +641,7 @@ export const CustomerServiceRequestsPage: React.FC = () => {
                 alignItems: 'center',
                 justifyContent: 'center',
                 color: '#059669',
+                flexShrink: 0,
               }}
             >
               <ChevronRight size={16} />
@@ -464,11 +656,13 @@ export const CustomerServiceRequestsPage: React.FC = () => {
               background: 'linear-gradient(135deg, #F9FBFF 0%, #EFF6FF 100%)',
               border: '1px solid rgba(59, 130, 246, 0.2)',
               borderRadius: 20,
-              padding: '16px 18px',
+              padding: '16px 20px',
+              height: 84,
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
               boxShadow: '0 6px 20px rgba(59, 130, 246, 0.06)',
+              boxSizing: 'border-box',
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
@@ -482,6 +676,7 @@ export const CustomerServiceRequestsPage: React.FC = () => {
                   alignItems: 'center',
                   justifyContent: 'center',
                   color: '#2563EB',
+                  flexShrink: 0,
                 }}
               >
                 <AlertCircle size={20} />
@@ -505,6 +700,7 @@ export const CustomerServiceRequestsPage: React.FC = () => {
                 alignItems: 'center',
                 justifyContent: 'center',
                 color: '#2563EB',
+                flexShrink: 0,
               }}
             >
               <ChevronRight size={16} />
@@ -519,11 +715,13 @@ export const CustomerServiceRequestsPage: React.FC = () => {
               background: 'linear-gradient(135deg, #FAF7FF 0%, #F3E8FF 100%)',
               border: '1px solid rgba(124, 58, 237, 0.2)',
               borderRadius: 20,
-              padding: '16px 18px',
+              padding: '16px 20px',
+              height: 84,
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
               boxShadow: '0 6px 20px rgba(124, 58, 237, 0.06)',
+              boxSizing: 'border-box',
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
@@ -536,7 +734,8 @@ export const CustomerServiceRequestsPage: React.FC = () => {
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  color: '#7C3AED',
+                  color: '#4C1D95',
+                  flexShrink: 0,
                 }}
               >
                 <PhoneCall size={20} />
@@ -545,7 +744,7 @@ export const CustomerServiceRequestsPage: React.FC = () => {
                 <div style={{ fontSize: 13, fontWeight: 700, color: '#1E1B4B', marginBottom: 2 }}>
                   Total Intake History
                 </div>
-                <div style={{ fontSize: 24, fontWeight: 900, color: '#7C3AED', lineHeight: 1 }}>
+                <div style={{ fontSize: 24, fontWeight: 900, color: '#4C1D95', lineHeight: 1 }}>
                   {requests.length}
                 </div>
               </div>
@@ -559,7 +758,8 @@ export const CustomerServiceRequestsPage: React.FC = () => {
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                color: '#7C3AED',
+                color: '#4C1D95',
+                flexShrink: 0,
               }}
             >
               <ChevronRight size={16} />
@@ -597,15 +797,6 @@ export const CustomerServiceRequestsPage: React.FC = () => {
               ),
             },
             */
-            {
-              key: 'intake',
-              label: (
-                <span style={{ fontWeight: 600 }}>
-                  <Plus size={14} style={{ display: 'inline', marginRight: 6 }} />
-                  Direct Phone Call Intake Form
-                </span>
-              ),
-            },
           ]}
         />
 
@@ -623,14 +814,249 @@ export const CustomerServiceRequestsPage: React.FC = () => {
                 </div>
               </div>
             ) : (
-              <>
-                <Table
-                  dataSource={pendingRequests}
-                  columns={columns}
-                  rowKey="id"
-                  pagination={{ pageSize: 8 }}
-                />
-              </>
+              <div
+                style={{
+                  borderRadius: 20,
+                  backgroundColor: '#FFFFFF',
+                  border: '1px solid #ECE8F6',
+                  boxShadow: '0 4px 20px rgba(84, 33, 168, 0.05)',
+                  overflow: 'hidden',
+                  marginBottom: 16,
+                }}
+              >
+                <div style={{ overflowX: 'auto' }}>
+                  <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
+                    <thead>
+                      <tr style={{ background: 'linear-gradient(135deg, #4C1D95 0%, #3B0764 100%)', color: '#FFFFFF' }}>
+                        <th style={{ padding: '16px 20px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.6px', width: 140 }}>
+                          REQUEST ID
+                        </th>
+                        <th style={{ padding: '16px 20px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.6px' }}>
+                          CUSTOMER & CONTACT
+                        </th>
+                        <th style={{ padding: '16px 20px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.6px' }}>
+                          SERVICE TYPE & LOCATION
+                        </th>
+                        <th style={{ padding: '16px 20px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.6px' }}>
+                          PRIORITY
+                        </th>
+                        <th style={{ padding: '16px 20px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.6px' }}>
+                          SUBMITTED BY
+                        </th>
+                        <th style={{ padding: '16px 20px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.6px' }}>
+                          STATUS
+                        </th>
+                        <th style={{ padding: '16px 20px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.6px', textAlign: 'center' }}>
+                          ACTION
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {pendingRequests.map((r, idx) => (
+                        <tr
+                          key={r.id}
+                          style={{
+                            borderBottom: idx === pendingRequests.length - 1 ? 'none' : '1px solid #F3F4F6',
+                            backgroundColor: idx % 2 === 0 ? '#FFFFFF' : '#FAF9FE',
+                            transition: 'background-color 0.15s',
+                          }}
+                          onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#F5F3FF')}
+                          onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = idx % 2 === 0 ? '#FFFFFF' : '#FAF9FE')}
+                        >
+                          {/* Request ID */}
+                          <td style={{ padding: '14px 20px' }}>
+                            <span
+                              style={{
+                                backgroundColor: '#F3E8FF',
+                                color: '#4C1D95',
+                                fontWeight: 800,
+                                fontSize: 12,
+                                padding: '4px 12px',
+                                borderRadius: 14,
+                                display: 'inline-block',
+                              }}
+                            >
+                              {r.requestNumber || r.id}
+                            </span>
+                          </td>
+
+                          {/* Customer & Contact */}
+                          <td style={{ padding: '14px 20px' }}>
+                            <div style={{ fontWeight: 800, color: '#1E1B4B', fontSize: 13 }}>{r.customerName}</div>
+                            <div style={{ fontSize: 11.5, color: '#6B7280', marginTop: 2 }}>
+                              <PhoneCall size={11} style={{ display: 'inline', marginRight: 4 }} />
+                              {r.contactNumber}
+                              {r.companyName && ` • ${r.companyName}`}
+                            </div>
+                          </td>
+
+                          {/* Service Type & Location */}
+                          <td style={{ padding: '14px 20px' }}>
+                            <span
+                              style={{
+                                backgroundColor: '#EFF6FF',
+                                color: '#2563EB',
+                                fontSize: 11,
+                                fontWeight: 700,
+                                padding: '3px 10px',
+                                borderRadius: 14,
+                                display: 'inline-block',
+                                border: '1px solid #DBEAFE',
+                              }}
+                            >
+                              {r.serviceType}
+                            </span>
+                            <div style={{ fontSize: 11, color: '#6B7280', marginTop: 3 }}>
+                              <MapPin size={10} style={{ display: 'inline', marginRight: 3 }} />
+                              {r.serviceLocation}
+                            </div>
+                          </td>
+
+                          {/* Priority */}
+                          <td style={{ padding: '14px 20px' }}>
+                            {r.priority === 'Urgent' ? (
+                              <span style={{ backgroundColor: '#FEF2F2', color: '#EF4444', fontWeight: 700, fontSize: 11, padding: '3px 10px', borderRadius: 14, display: 'inline-block', border: '1px solid #FEE2E2' }}>
+                                Urgent
+                              </span>
+                            ) : r.priority === 'High' ? (
+                              <span style={{ backgroundColor: '#FFF7ED', color: '#D97706', fontWeight: 700, fontSize: 11, padding: '3px 10px', borderRadius: 14, display: 'inline-block', border: '1px solid #FED7AA' }}>
+                                High
+                              </span>
+                            ) : (
+                              <span style={{ backgroundColor: '#EFF6FF', color: '#2563EB', fontWeight: 700, fontSize: 11, padding: '3px 10px', borderRadius: 14, display: 'inline-block', border: '1px solid #DBEAFE' }}>
+                                {r.priority}
+                              </span>
+                            )}
+                          </td>
+
+                          {/* Submitted By */}
+                          <td style={{ padding: '14px 20px' }}>
+                            <span style={{ fontSize: 12, color: '#374151', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                              <User size={12} color="#4C1D95" />
+                              {r.submittedBy}
+                            </span>
+                          </td>
+
+                          {/* Status */}
+                          <td style={{ padding: '14px 20px' }}>
+                            <span
+                              style={{
+                                backgroundColor: '#FFF7ED',
+                                color: '#D97706',
+                                fontWeight: 700,
+                                fontSize: 11,
+                                padding: '4px 10px',
+                                borderRadius: 20,
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: 5,
+                                border: '1px solid #FED7AA',
+                              }}
+                            >
+                              <Clock size={12} color="#D97706" /> Pending Approval
+                            </span>
+                          </td>
+
+                          {/* Action */}
+                          <td style={{ padding: '14px 20px', textAlign: 'center' }}>
+                            <Button
+                              size="small"
+                              onClick={() => {
+                                setSelectedRequest(r);
+                                adminActionForm.resetFields();
+                                setActionType('Approve');
+                                setReviewModalOpen(true);
+                              }}
+                              style={{
+                                borderRadius: 16,
+                                borderColor: '#DDD6FE',
+                                color: '#4C1D95',
+                                fontSize: 11,
+                                fontWeight: 700,
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: 4,
+                                padding: '0 12px',
+                                height: 28,
+                                backgroundColor: '#FAF5FF',
+                              }}
+                            >
+                              <Eye size={12} /> Review & Approve
+                            </Button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+
+                {/* Bottom Pagination Bar */}
+                <div
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    padding: '14px 20px',
+                    borderTop: '1px solid #F1F5F9',
+                  }}
+                >
+                  <span style={{ fontSize: 12, color: '#6B7280', fontWeight: 600 }}>
+                    Showing 1-{pendingRequests.length} of {pendingRequests.length} records
+                  </span>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <button
+                      disabled
+                      style={{
+                        width: 28,
+                        height: 28,
+                        borderRadius: 8,
+                        border: '1px solid #E2E8F0',
+                        backgroundColor: '#F8FAFC',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        cursor: 'not-allowed',
+                        color: '#94A3B8',
+                      }}
+                    >
+                      <ChevronLeft size={14} />
+                    </button>
+                    <span
+                      style={{
+                        width: 28,
+                        height: 28,
+                        borderRadius: 8,
+                        backgroundColor: '#4C1D95',
+                        color: '#FFFFFF',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        fontWeight: 800,
+                        fontSize: 12,
+                      }}
+                    >
+                      1
+                    </span>
+                    <button
+                      disabled
+                      style={{
+                        width: 28,
+                        height: 28,
+                        borderRadius: 8,
+                        border: '1px solid #E2E8F0',
+                        backgroundColor: '#F8FAFC',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        cursor: 'not-allowed',
+                        color: '#94A3B8',
+                      }}
+                    >
+                      <ChevronRight size={14} />
+                    </button>
+                  </div>
+                </div>
+              </div>
             )}
           </div>
         )}
@@ -820,8 +1246,8 @@ export const CustomerServiceRequestsPage: React.FC = () => {
                   htmlType="submit"
                   icon={<Send size={15} />}
                   style={{
-                    background: 'linear-gradient(135deg, #7C3AED 0%, #5B21B6 100%)',
-                    borderColor: '#7C3AED',
+                    background: 'linear-gradient(135deg, #4C1D95 0%, #5B21B6 100%)',
+                    borderColor: '#4C1D95',
                     borderRadius: 10,
                     fontWeight: 700,
                   }}
@@ -833,6 +1259,431 @@ export const CustomerServiceRequestsPage: React.FC = () => {
           </div>
         )}
       </Card>
+
+      {/* Fast-Track Admin Phone Intake Modal Popup */}
+      <Modal
+        title={
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <div
+              style={{
+                width: 32,
+                height: 32,
+                borderRadius: '50%',
+                backgroundColor: '#EDE9FE',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                color: '#4C1D95',
+              }}
+            >
+              <PhoneCall size={16} />
+            </div>
+            <div>
+              <div style={{ fontSize: 16, fontWeight: 800, color: '#1E1B4B' }}>
+                Fast-Track Admin Phone Intake
+              </div>
+              <div style={{ fontSize: 11.5, color: '#6B7280', fontWeight: 500 }}>
+                Record direct customer calls and immediately process them into the service dispatch queue.
+              </div>
+            </div>
+          </div>
+        }
+        open={isIntakeModalOpen}
+        onCancel={() => setIsIntakeModalOpen(false)}
+        footer={null}
+        width={720}
+        destroyOnHidden
+        style={{ top: 28 }}
+      >
+        <div style={{ paddingTop: 12 }}>
+          <Form
+            form={form}
+            layout="vertical"
+            onFinish={handleCreateNewCallRequest}
+            initialValues={{
+              priority: 'Medium',
+              serviceType: 'Breakdown Repair',
+              requestSource: 'Phone Call',
+            }}
+          >
+            <Row gutter={16}>
+              <Col xs={24} sm={12}>
+                <Form.Item
+                  label={<span style={{ fontWeight: 600 }}>Customer Name</span>}
+                  name="customerName"
+                  rules={[{ required: true, message: 'Please enter customer name' }]}
+                >
+                  <Input placeholder="e.g. Ramesh Krishnan" size="large" />
+                </Form.Item>
+              </Col>
+
+              <Col xs={24} sm={12}>
+                <Form.Item
+                  label={<span style={{ fontWeight: 600 }}>Contact Number</span>}
+                  name="contactNumber"
+                  rules={[{ required: true, message: 'Please enter telephone / mobile' }]}
+                >
+                  <Input placeholder="+91 98402 77889" size="large" />
+                </Form.Item>
+              </Col>
+            </Row>
+
+            <Row gutter={16}>
+              <Col xs={24} sm={12}>
+                <Form.Item label={<span style={{ fontWeight: 600 }}>Company Name (Optional)</span>} name="companyName">
+                  <Input placeholder="e.g. Brakes & Clutch Engineering" size="large" />
+                </Form.Item>
+              </Col>
+
+              <Col xs={24} sm={12}>
+                <Form.Item
+                  label={<span style={{ fontWeight: 600 }}>Service Type</span>}
+                  name="serviceType"
+                  rules={[{ required: true }]}
+                >
+                  <Select size="large">
+                    <Select.Option value="Breakdown Repair">Breakdown Repair</Select.Option>
+                    <Select.Option value="Quarterly Maintenance (AMC)">Quarterly Maintenance (AMC)</Select.Option>
+                    <Select.Option value="Installation & Commissioning">Installation & Commissioning</Select.Option>
+                    <Select.Option value="Warranty Claim">Warranty Claim</Select.Option>
+                  </Select>
+                </Form.Item>
+              </Col>
+            </Row>
+
+            <Form.Item
+              label={<span style={{ fontWeight: 600 }}>Service Location</span>}
+              name="serviceLocation"
+              rules={[{ required: true, message: 'Please enter service location' }]}
+            >
+              <Input placeholder="Site address, industrial corridor, city" size="large" />
+            </Form.Item>
+
+            <Form.Item
+              label={<span style={{ fontWeight: 600 }}>Request Description</span>}
+              name="requestDescription"
+              rules={[{ required: true, message: 'Please enter request description' }]}
+            >
+              <Input.TextArea rows={3} placeholder="Fault symptoms reported by customer during call..." />
+            </Form.Item>
+
+            <Row gutter={16}>
+              <Col xs={24} sm={12}>
+                <Form.Item label={<span style={{ fontWeight: 600 }}>Priority</span>} name="priority">
+                  <Select size="large">
+                    <Select.Option value="Low">Low</Select.Option>
+                    <Select.Option value="Medium">Medium</Select.Option>
+                    <Select.Option value="High">High</Select.Option>
+                    <Select.Option value="Urgent">Urgent</Select.Option>
+                  </Select>
+                </Form.Item>
+              </Col>
+              <Col xs={24} sm={12}>
+                <Form.Item label={<span style={{ fontWeight: 600 }}>Request Source</span>} name="requestSource">
+                  <Input disabled prefix={<PhoneCall size={14} color="#4C1D95" />} value="Phone Call" size="large" />
+                </Form.Item>
+              </Col>
+            </Row>
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 12, marginTop: 16 }}>
+              <Button size="large" onClick={() => setIsIntakeModalOpen(false)}>
+                Cancel
+              </Button>
+              <Button size="large" onClick={() => form.resetFields()}>
+                Reset
+              </Button>
+              <Button
+                type="primary"
+                size="large"
+                htmlType="submit"
+                icon={<Send size={15} />}
+                style={{
+                  background: 'linear-gradient(135deg, #4C1D95 0%, #3B0764 100%)',
+                  borderColor: '#4C1D95',
+                  borderRadius: 10,
+                  fontWeight: 700,
+                }}
+              >
+                Save and Add to Approval Queue
+              </Button>
+            </div>
+          </Form>
+        </div>
+      </Modal>
+
+      {/* Admin Assign Work to Employee Modal Popup */}
+      <Modal
+        title={
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <div
+              style={{
+                width: 34,
+                height: 34,
+                borderRadius: '50%',
+                backgroundColor: '#DCFCE7',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                color: '#16A34A',
+              }}
+            >
+              <Wrench size={18} />
+            </div>
+            <div>
+              <div style={{ fontSize: 16, fontWeight: 800, color: '#0F172A' }}>
+                Admin Work Assignment to Employee
+              </div>
+              <div style={{ fontSize: 11.5, color: '#64748B', fontWeight: 500 }}>
+                Directly delegate field tasks, service orders, and maintenance work to field staff.
+              </div>
+            </div>
+          </div>
+        }
+        open={isAssignModalOpen}
+        onCancel={() => setIsAssignModalOpen(false)}
+        footer={null}
+        width={760}
+        destroyOnHidden
+        style={{ top: 24 }}
+      >
+        <div style={{ paddingTop: 12 }}>
+          <Form
+            form={assignWorkForm}
+            layout="vertical"
+            onFinish={handleAssignWorkToEmployee}
+            initialValues={{
+              employeeName: 'Murugan Selvam',
+              priority: 'High',
+              serviceType: 'Breakdown Repair',
+              scheduledDate: new Date().toISOString().slice(0, 10),
+            }}
+          >
+            {/* Employee Selector & Scheduled Date */}
+            <Row gutter={16}>
+              <Col xs={24} sm={12}>
+                <Form.Item
+                  label={
+                    <span style={{ fontWeight: 700, color: '#0F172A' }}>
+                      Assign To Employee / Technician <span style={{ color: '#EF4444' }}>*</span>
+                    </span>
+                  }
+                  name="employeeName"
+                  rules={[{ required: true, message: 'Please select an employee' }]}
+                >
+                  <Select size="large">
+                    <Select.Option value="Murugan Selvam">Murugan Selvam (Lead Field Engineer - CNC & Drives)</Select.Option>
+                    <Select.Option value="Rajesh Kannan">Rajesh Kannan (Senior Tech - Transformers & Switchgear)</Select.Option>
+                    <Select.Option value="Deepak Varma">Deepak Varma (Specialist - HVAC & Hydraulics)</Select.Option>
+                    <Select.Option value="Dinesh V.">Dinesh V. (Mechanical & Plant Maintenance)</Select.Option>
+                    <Select.Option value="Karthik Raja">Karthik Raja (Field Service Technician)</Select.Option>
+                  </Select>
+                </Form.Item>
+              </Col>
+
+              <Col xs={24} sm={12}>
+                <Form.Item
+                  label={<span style={{ fontWeight: 700, color: '#0F172A' }}>Scheduled Work Date</span>}
+                  name="scheduledDate"
+                  rules={[{ required: true, message: 'Please choose scheduled date' }]}
+                >
+                  <Input type="date" size="large" />
+                </Form.Item>
+              </Col>
+            </Row>
+
+            {/* Task Title & Service Type */}
+            <Row gutter={16}>
+              <Col xs={24} sm={14}>
+                <Form.Item
+                  label={
+                    <span style={{ fontWeight: 700, color: '#0F172A' }}>
+                      Work / Task Title <span style={{ color: '#EF4444' }}>*</span>
+                    </span>
+                  }
+                  name="taskTitle"
+                  rules={[{ required: true, message: 'Please enter task title' }]}
+                >
+                  <Input placeholder="e.g. AC Maintenance & Coolant Refill" size="large" />
+                </Form.Item>
+              </Col>
+
+              <Col xs={24} sm={10}>
+                <Form.Item
+                  label={<span style={{ fontWeight: 700, color: '#0F172A' }}>Service Category</span>}
+                  name="serviceType"
+                  rules={[{ required: true }]}
+                >
+                  <Select size="large">
+                    <Select.Option value="Breakdown Repair">Breakdown Repair</Select.Option>
+                    <Select.Option value="AC Maintenance">AC Maintenance</Select.Option>
+                    <Select.Option value="Quarterly Maintenance (AMC)">Quarterly Maintenance (AMC)</Select.Option>
+                    <Select.Option value="Installation & Commissioning">Installation & Commissioning</Select.Option>
+                    <Select.Option value="Electrical Repair">Electrical Repair</Select.Option>
+                    <Select.Option value="Plumbing Service">Plumbing Service</Select.Option>
+                  </Select>
+                </Form.Item>
+              </Col>
+            </Row>
+
+            {/* Customer / Site Details */}
+            <Row gutter={16}>
+              <Col xs={24} sm={12}>
+                <Form.Item
+                  label={
+                    <span style={{ fontWeight: 700, color: '#0F172A' }}>
+                      Customer / Client Name <span style={{ color: '#EF4444' }}>*</span>
+                    </span>
+                  }
+                  name="customerName"
+                  rules={[{ required: true, message: 'Please enter client name' }]}
+                >
+                  <Input placeholder="e.g. ABC Constructions" size="large" />
+                </Form.Item>
+              </Col>
+
+              <Col xs={24} sm={12}>
+                <Form.Item
+                  label={<span style={{ fontWeight: 700, color: '#0F172A' }}>Client Contact Number</span>}
+                  name="contactNumber"
+                  rules={[{ required: true, message: 'Please enter contact number' }]}
+                >
+                  <Input placeholder="+91 98402 11002" size="large" />
+                </Form.Item>
+              </Col>
+            </Row>
+
+            {/* Site Address Location */}
+            <Form.Item
+              label={
+                <span style={{ fontWeight: 700, color: '#0F172A' }}>
+                  Site Location Address <span style={{ color: '#EF4444' }}>*</span>
+                </span>
+              }
+              name="serviceLocation"
+              rules={[{ required: true, message: 'Please enter site location' }]}
+            >
+              <Input placeholder="e.g. Plot 42, SIDCO Industrial Estate, Guindy, Chennai" size="large" />
+            </Form.Item>
+
+            {/* Priority & Status */}
+            <Row gutter={16}>
+              <Col xs={24} sm={12}>
+                <Form.Item label={<span style={{ fontWeight: 700, color: '#0F172A' }}>Priority</span>} name="priority">
+                  <Select
+                    size="large"
+                    dropdownStyle={{
+                      borderRadius: 12,
+                      padding: 6,
+                    }}
+                  >
+                    <Select.Option value="High">
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '2px 0' }}>
+                        <span
+                          style={{
+                            width: 14,
+                            height: 14,
+                            borderRadius: '50%',
+                            backgroundColor: '#EF4444',
+                            border: '1.5px solid #000000',
+                            display: 'inline-block',
+                            flexShrink: 0,
+                          }}
+                        />
+                        <span style={{ fontWeight: 700, color: '#1E1B4B' }}>High Priority</span>
+                      </div>
+                    </Select.Option>
+                    <Select.Option value="Urgent">
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '2px 0' }}>
+                        <span style={{ fontSize: 15 }}>🔥</span>
+                        <span style={{ fontWeight: 600, color: '#1E1B4B' }}>Urgent (Same Day)</span>
+                      </div>
+                    </Select.Option>
+                    <Select.Option value="Medium">
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '2px 0' }}>
+                        <span
+                          style={{
+                            width: 14,
+                            height: 14,
+                            borderRadius: '50%',
+                            backgroundColor: '#FACC15',
+                            border: '1.5px solid #000000',
+                            display: 'inline-block',
+                            flexShrink: 0,
+                          }}
+                        />
+                        <span style={{ fontWeight: 600, color: '#1E1B4B' }}>Medium Priority</span>
+                      </div>
+                    </Select.Option>
+                    <Select.Option value="Low">
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '2px 0' }}>
+                        <span
+                          style={{
+                            width: 14,
+                            height: 14,
+                            borderRadius: '50%',
+                            backgroundColor: '#22C55E',
+                            border: '1.5px solid #000000',
+                            display: 'inline-block',
+                            flexShrink: 0,
+                          }}
+                        />
+                        <span style={{ fontWeight: 600, color: '#1E1B4B' }}>Low Priority</span>
+                      </div>
+                    </Select.Option>
+                  </Select>
+                </Form.Item>
+              </Col>
+              <Col xs={24} sm={12}>
+                <Form.Item label={<span style={{ fontWeight: 700, color: '#0F172A' }}>Company / Unit (Optional)</span>} name="companyName">
+                  <Input placeholder="e.g. Ambattur Unit 2" size="large" />
+                </Form.Item>
+              </Col>
+            </Row>
+
+            {/* Work Instructions */}
+            <Form.Item
+              label={
+                <span style={{ fontWeight: 700, color: '#0F172A' }}>
+                  Detailed Work Instructions for Employee <span style={{ color: '#EF4444' }}>*</span>
+                </span>
+              }
+              name="workInstructions"
+              rules={[{ required: true, message: 'Please provide task instructions' }]}
+            >
+              <Input.TextArea
+                rows={3}
+                placeholder="Specify required tools, safety PPE, key contact person on site, and expected work checklist..."
+              />
+            </Form.Item>
+
+            {/* Actions */}
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 12, marginTop: 16 }}>
+              <Button size="large" onClick={() => setIsAssignModalOpen(false)}>
+                Cancel
+              </Button>
+              <Button size="large" onClick={() => assignWorkForm.resetFields()}>
+                Reset
+              </Button>
+              <Button
+                type="primary"
+                size="large"
+                htmlType="submit"
+                icon={<Wrench size={15} />}
+                style={{
+                  background: 'linear-gradient(135deg, #10B981 0%, #059669 100%)',
+                  borderColor: '#059669',
+                  borderRadius: 10,
+                  fontWeight: 700,
+                  padding: '0 24px',
+                  boxShadow: '0 4px 14px rgba(16, 185, 129, 0.3)',
+                }}
+              >
+                Assign & Dispatch Work
+              </Button>
+            </div>
+          </Form>
+        </div>
+      </Modal>
 
       {/* Admin Review & Decision Modal */}
       <Modal
@@ -1001,3 +1852,4 @@ export const CustomerServiceRequestsPage: React.FC = () => {
 };
 
 export default CustomerServiceRequestsPage;
+

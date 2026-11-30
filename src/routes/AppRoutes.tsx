@@ -11,6 +11,7 @@ import { SuperAdminLayout } from '../layouts/SuperAdminLayout';
 import { Login } from '../pages/auth/Login';
 import { ForgotPassword } from '../pages/auth/ForgotPassword';
 import { ResetPassword } from '../pages/auth/ResetPassword';
+import { FirstLoginChangePasswordPage } from '../pages/auth/FirstLoginChangePasswordPage';
 
 // Super Admin Pages
 import { SuperAdminDashboard } from '../pages/superadmin/SuperAdminDashboard';
@@ -105,12 +106,18 @@ import { EWayBillPage } from '../pages/gst/EWayBillPage';
 import { GstReportsPage } from '../pages/gst/GstReportsPage';
 import { ItcReconciliationPage } from '../pages/gst/ItcReconciliationPage';
 import { HsnSummaryPage } from '../pages/gst/HsnSummaryPage';
+import { GstDashboardPage } from '../pages/gst/GstDashboardPage';
+import { InputTaxCreditPage } from '../pages/gst/InputTaxCreditPage';
+import { GstRatesPage } from '../pages/gst/GstRatesPage';
 import { CreditorsPage } from '../pages/billing/CreditorsPage';
 import { DebtorsPage } from '../pages/billing/DebtorsPage';
 import { OutstandingPayablesPage } from '../pages/billing/OutstandingPayablesPage';
 import { OutstandingReceivablesPage } from '../pages/billing/OutstandingReceivablesPage';
 import { CompanyProfileSettingsPage as SettingsPage } from '../pages/settings/CompanySettingsPages';
+import { AdminProfilePage } from '../pages/profile/AdminProfilePage';
 import { TaxConfigurationPage } from '../pages/settings/TaxConfigurationPage';
+import { NotificationSettingsPage } from '../pages/settings/NotificationSettingsPage';
+import { BranchManagementPage } from '../pages/settings/BranchManagementPage';
 import { CompanyCalendarPage } from '../pages/calendar/CompanyCalendarPage';
 import { CustomerManagementPage } from '../pages/customers/CustomerManagementPage';
 import { CustomerGroupsPage } from '../pages/customers/CustomerGroupsPage';
@@ -130,6 +137,7 @@ import { JournalAndEntriesPage } from '../pages/finance/JournalAndEntriesPage';
 // Service Pages
 import {
   ServiceTicketsPage,
+  ServiceOrdersPage,
   ServiceJobsPage,
   ServiceTechniciansPage,
   ServiceSchedulingPage,
@@ -142,7 +150,41 @@ import {
 } from '../pages/service/ServicePages';
 import { ServiceQuotationsPage } from '../pages/service/ServiceQuotationsPage';
 import { CustomerServiceRequestsPage } from '../pages/service/CustomerServiceRequestsPage';
+import { ServiceEnquiriesPage } from '../pages/service/ServiceEnquiriesPage';
+import { ComplaintManagementPage } from '../pages/service/ComplaintManagementPage';
+import { ServiceTrackingPage } from '../pages/service/ServiceTrackingPage';
+import { SlaManagementPage } from '../pages/service/SlaManagementPage';
 import { OfficeStaffPortalPage } from '../pages/service/OfficeStaffPortalPage';
+import {
+  ServiceAllEmployeesPage,
+  ServiceAddEmployeePage,
+  ServiceDepartmentsPage,
+  ServiceDesignationsPage,
+  ServiceLeaveManagementPage,
+  ServicePfManagementPage,
+  ServiceAttendancePage,
+  ServicePayrollPage,
+} from '../pages/service/employee';
+import {
+  ServiceInventoryDashboardPage,
+  ServiceStockInOutPage,
+  ServiceStockAdjustmentPage,
+  ServiceLowStockAlertsPage,
+  ServiceSuppliersPage,
+  ServicePurchaseOrdersPage,
+  ServiceStockHistoryPage,
+  ServiceWisePartsUsagePage,
+} from '../pages/service/inventory';
+
+import {
+  ServicePurchaseDashboardPage,
+  ServicePurchaseRequisitionPage,
+  ServicePurchaseApprovalsPage,
+  ServiceGoodsReceivedPage,
+  ServicePurchaseReturnsPage,
+  ServiceSupplierPaymentsPage,
+  ServicePurchaseReportsPage,
+} from '../pages/service/purchases';
 
 // Generic Active Module Viewer for dynamic features
 import { GenericModuleView } from '../pages/GenericModuleView';
@@ -152,36 +194,67 @@ import { CustomerPortal } from '../pages/portals/CustomerPortal';
 import { SupplierPortal } from '../pages/portals/SupplierPortal';
 import { EmployeePortal } from '../pages/portals/EmployeePortal';
 import { FinanceBillingPage } from '../pages/finance/FinanceBillingPage';
+import { FinanceDashboardPage } from '../pages/finance/FinanceDashboardPage';
+import { ServiceIncomePage } from '../pages/finance/ServiceIncomePage';
+import { ProfitLossPage } from '../pages/finance/ProfitLossPage';
 
-// Consolidated Employee & HR Management Pages
-import { HrDashboardPage } from '../pages/hr/HrDashboardPage';
-import { EmployeeManagementPage } from '../pages/hr/EmployeeManagementPage';
-import { AttendanceManagementPage } from '../pages/hr/AttendanceManagementPage';
-import { LeaveManagementPage } from '../pages/hr/LeaveManagementPage';
-import { PayrollManagementPage as PayrollModuleManagementPage } from '../pages/payroll/PayrollManagementPage';
-import { EmployeePayslipsPage } from '../pages/hr/EmployeePayslipsPage';
-import { PayrollManagementPage as HrPayrollManagementPage } from '../pages/hr/PayrollManagementPage';
-import { TaskManagementPage } from '../pages/hr/TaskManagementPage';
-import { PerformanceManagementPage } from '../pages/hr/PerformanceManagementPage';
-import { ExpenseManagementPage } from '../pages/hr/ExpenseManagementPage';
-import { ExitManagementPage } from '../pages/hr/ExitManagementPage';
+// Reports & Analytics Suite (All 7 Dedicated Pages)
+import {
+  SalesReportsPage,
+  PurchaseReportsPage,
+  InventoryReportsPage,
+  CustomerReportsPage,
+  FinancialReportsPage,
+  OutstandingReportsPage,
+  HrReportsPage,
+} from '../pages/reports';
 
-// Enterprise Delivery, Approvals, Documents & Communication Pages
+// Asset Management Suite (All 8 Dedicated Pages)
+import {
+  AssetOverviewPage,
+  AllAssetsPage,
+  AssetCategoriesPage,
+  AssetAllocationPage,
+  AssetTransfersPage,
+  AssetMaintenancePage,
+  AssetDisposalPage,
+  AssetHistoryPage,
+} from '../pages/assets';
+
+// Additional Enterprise Suite Pages
 import { DeliveryManagementPage } from '../pages/delivery/DeliveryManagementPage';
 import { ApprovalManagementPage } from '../pages/approvals/ApprovalManagementPage';
 import { DocumentManagementPage } from '../pages/documents/DocumentManagementPage';
 import { CommunicationTaskManagementPage } from '../pages/communication/CommunicationTaskManagementPage';
 
-// Reports & Analytics Suite Pages
-import { SalesReportsPage } from '../pages/reports/SalesReportsPage';
-import { PurchaseReportsPage } from '../pages/reports/PurchaseReportsPage';
-import { InventoryReportsPage } from '../pages/reports/InventoryReportsPage';
-import { CustomerReportsPage } from '../pages/reports/CustomerReportsPage';
-import { FinancialReportsPage } from '../pages/reports/FinancialReportsPage';
-import { OutstandingReportsPage } from '../pages/reports/OutstandingReportsPage';
-import { HrReportsPage } from '../pages/reports/HrReportsPage';
+// Consolidated Employee & HR Management Pages
+import { HrDashboardPage } from '../pages/hr/HrDashboardPage';
+import { EmployeeManagementPage } from '../pages/hr/EmployeeManagementPage';
+import { AddEmployeePage } from '../pages/hr/AddEmployeePage';
+import { DepartmentsPage } from '../pages/hr/DepartmentsPage';
+import { DesignationsPage } from '../pages/hr/DesignationsPage';
+import { PfManagementPage } from '../pages/hr/PfManagementPage';
+import { AttendanceManagementPage } from '../pages/hr/AttendanceManagementPage';
+import { LeaveManagementPage } from '../pages/hr/LeaveManagementPage';
+import { PayrollManagementPage as PayrollModuleManagementPage } from '../pages/payroll/PayrollManagementPage';
+import { EmployeePayslipsPage } from '../pages/hr/EmployeePayslipsPage';
+import { PayrollManagementPage as HrPayrollManagementPage } from '../pages/hr/PayrollManagementPage';
+import { PayslipManagementPage } from '../pages/hr/PayslipManagementPage';
+import { TaskManagementPage } from '../pages/hr/TaskManagementPage';
+import { PerformanceManagementPage } from '../pages/hr/PerformanceManagementPage';
+import { ExpenseManagementPage } from '../pages/hr/ExpenseManagementPage';
+import { ExitManagementPage } from '../pages/hr/ExitManagementPage';
+import { ServiceEmployeeExpensesPage } from '../pages/service/employee/ServiceEmployeeExpensesPage';
+import { ServiceEmployeePersonalAttendancePage } from '../pages/service/employee/ServiceEmployeePersonalAttendancePage';
+import { ServiceEmployeeSalaryPage } from '../pages/service/employee/ServiceEmployeeSalaryPage';
+import { ServiceEmployeeLeavePage } from '../pages/service/employee/ServiceEmployeeLeavePage';
+import { ServiceEmployeeRequestsPage } from '../pages/service/employee/ServiceEmployeeRequestsPage';
+import { ServiceEmployeeAssignedServicesPage } from '../pages/service/employee/ServiceEmployeeAssignedServicesPage';
+import { ServiceEmployeeReportsPage } from '../pages/service/employee/ServiceEmployeeReportsPage';
+import { ServiceEmployeeProgressPage } from '../pages/service/employee/ServiceEmployeeProgressPage';
 
 // Error Pages & Route Guard
+import { ImportExportPage } from '../pages/settings/ImportExportPage';
 import { NotFoundPage, UnauthorizedPage, ForbiddenPage } from '../pages/errors/ErrorPages';
 import { ModuleAccessRoute } from './ModuleAccessRoute';
 
@@ -205,8 +278,10 @@ export const AppRoutes: React.FC = () => {
       {/* 1. Public Auth Routes */}
       <Route element={<AuthLayout />}>
         <Route path="/login" element={<Login />} />
+        <Route path="/app/login" element={<Login />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/reset-password" element={<ResetPassword />} />
+        <Route path="/set-new-password" element={<FirstLoginChangePasswordPage />} />
       </Route>
 
       {/* 2. Error Routes */}
@@ -272,6 +347,7 @@ export const AppRoutes: React.FC = () => {
         <Route path="documents/history" element={<GenericModuleView title="Document History" />} />
 
         {/* 05. SALES MANAGEMENT (SALES & COMPLETE) */}
+        <Route path="sales/overview" element={<ModuleAccessRoute><SalesOverviewPage /></ModuleAccessRoute>} />
         <Route path="sales/dashboard" element={<ModuleAccessRoute><SalesDashboard /></ModuleAccessRoute>} />
         <Route path="sales/targets" element={<ModuleAccessRoute><SalesTargetsPage /></ModuleAccessRoute>} />
         <Route path="sales/performance" element={<ModuleAccessRoute><SalesTargetsPage /></ModuleAccessRoute>} />
@@ -307,6 +383,8 @@ export const AppRoutes: React.FC = () => {
         <Route path="sales/orders" element={<ModuleAccessRoute><ConfirmedSalesOrdersPage /></ModuleAccessRoute>} />
         <Route path="sales/order-approvals" element={<ModuleAccessRoute><SalesOrdersPage /></ModuleAccessRoute>} />
         <Route path="sales/order-tracking" element={<ModuleAccessRoute><SalesOrderTrackingPage /></ModuleAccessRoute>} />
+        <Route path="sales/customers-mgmt" element={<ModuleAccessRoute><CustomerManagementPage /></ModuleAccessRoute>} />
+        <Route path="sales/payments-received" element={<ModuleAccessRoute><PaymentsReceivedPage /></ModuleAccessRoute>} />
         <Route path="sales/delivery-management" element={<ModuleAccessRoute><GenericModuleView title="Delivery Management" /></ModuleAccessRoute>} />
         <Route path="sales/returns" element={<ModuleAccessRoute><SalesReturnsPage /></ModuleAccessRoute>} />
 
@@ -323,7 +401,8 @@ export const AppRoutes: React.FC = () => {
         <Route path="sales/supplier-contacts" element={<ModuleAccessRoute><GenericModuleView title="Supplier Contacts" /></ModuleAccessRoute>} />
 
         {/* 09. FINANCE EXTENDED */}
-        <Route path="finance/dashboard" element={<FinanceBillingPage />} />
+        <Route path="finance/dashboard" element={<FinanceDashboardPage />} />
+        <Route path="finance/billing" element={<FinanceBillingPage />} />
 
         {/* 14. REPORTS EXTENDED */}
         <Route path="reports/revenue" element={<GenericModuleView title="Revenue Reports" />} />
@@ -342,30 +421,89 @@ export const AppRoutes: React.FC = () => {
         <Route path="services/ticket-assignments" element={<ModuleAccessRoute><GenericModuleView title="Ticket Assignments" /></ModuleAccessRoute>} />
         <Route path="services/ticket-status" element={<ModuleAccessRoute><GenericModuleView title="Ticket Status" /></ModuleAccessRoute>} />
         <Route path="services/ticket-priorities" element={<ModuleAccessRoute><GenericModuleView title="Ticket Priorities" /></ModuleAccessRoute>} />
-        <Route path="services/enquiries" element={<ModuleAccessRoute><GenericModuleView title="Service Enquiries" /></ModuleAccessRoute>} />
+        <Route path="services/enquiries" element={<ModuleAccessRoute><ServiceEnquiriesPage /></ModuleAccessRoute>} />
         <Route path="services/quotations" element={<ModuleAccessRoute><ServiceQuotationsPage /></ModuleAccessRoute>} />
-        <Route path="services/orders" element={<ModuleAccessRoute><GenericModuleView title="Service Orders" /></ModuleAccessRoute>} />
+        <Route path="services/orders" element={<ModuleAccessRoute><ServiceOrdersPage /></ModuleAccessRoute>} />
         <Route path="services/jobs" element={<ModuleAccessRoute><ServiceJobsPage /></ModuleAccessRoute>} />
         <Route path="services/work-orders" element={<ModuleAccessRoute><ServiceJobsPage /></ModuleAccessRoute>} />
         <Route path="services/scheduling" element={<ModuleAccessRoute><ServiceSchedulingPage /></ModuleAccessRoute>} />
         <Route path="services/technicians" element={<ModuleAccessRoute><ServiceTechniciansPage /></ModuleAccessRoute>} />
         <Route path="services/technician-assignments" element={<ModuleAccessRoute><GenericModuleView title="Technician Assignment" /></ModuleAccessRoute>} />
         <Route path="services/visit-management" element={<ModuleAccessRoute><GenericModuleView title="Service Visits" /></ModuleAccessRoute>} />
-        <Route path="services/job-cards" element={<ModuleAccessRoute><GenericModuleView title="Job Cards" /></ModuleAccessRoute>} />
+        <Route path="services/job-cards" element={<ModuleAccessRoute><ServiceEmployeeProgressPage /></ModuleAccessRoute>} />
+        <Route path="services/employee/work-progress" element={<ModuleAccessRoute><ServiceEmployeeProgressPage /></ModuleAccessRoute>} />
+        <Route path="services/employee/progress" element={<ModuleAccessRoute><ServiceEmployeeProgressPage /></ModuleAccessRoute>} />
         <Route path="services/warranty" element={<ModuleAccessRoute><ServiceWarrantyPage /></ModuleAccessRoute>} />
         <Route path="services/amc" element={<ModuleAccessRoute><ServiceAmcPage /></ModuleAccessRoute>} />
         <Route path="services/service-contracts" element={<ModuleAccessRoute><GenericModuleView title="Service Contracts" /></ModuleAccessRoute>} />
         <Route path="services/preventive-maintenance" element={<ModuleAccessRoute><GenericModuleView title="Preventive Maintenance" /></ModuleAccessRoute>} />
-        <Route path="services/complaints" element={<ModuleAccessRoute><GenericModuleView title="Complaint Management" /></ModuleAccessRoute>} />
-        <Route path="services/tracking" element={<ModuleAccessRoute><GenericModuleView title="Service Tracking" /></ModuleAccessRoute>} />
+        <Route path="services/complaints" element={<ModuleAccessRoute><ComplaintManagementPage /></ModuleAccessRoute>} />
+        <Route path="services/tracking" element={<ModuleAccessRoute><ServiceTrackingPage /></ModuleAccessRoute>} />
         <Route path="services/completion" element={<ModuleAccessRoute><GenericModuleView title="Service Completion" /></ModuleAccessRoute>} />
-        <Route path="services/sla-management" element={<ModuleAccessRoute><GenericModuleView title="SLA Management" /></ModuleAccessRoute>} />
+        <Route path="services/sla-management" element={<ModuleAccessRoute><SlaManagementPage /></ModuleAccessRoute>} />
         <Route path="services/feedback" element={<ModuleAccessRoute><ServiceFeedbackPage /></ModuleAccessRoute>} />
         <Route path="services/history" element={<ModuleAccessRoute><GenericModuleView title="Service History" /></ModuleAccessRoute>} />
-        <Route path="services/parts-consumption" element={<ModuleAccessRoute><GenericModuleView title="Parts & Materials Used" /></ModuleAccessRoute>} />
+        <Route path="services/parts-consumption" element={<ModuleAccessRoute><ServiceWisePartsUsagePage /></ModuleAccessRoute>} />
         <Route path="services/spare-parts" element={<ModuleAccessRoute><ServiceSparesPage /></ModuleAccessRoute>} />
         <Route path="services/billing" element={<ModuleAccessRoute><ServiceBillingPage /></ModuleAccessRoute>} />
         <Route path="services/service-invoices" element={<ModuleAccessRoute><GenericModuleView title="Service Invoices" /></ModuleAccessRoute>} />
+
+        {/* Service Inventory Routes (Using service/inventory folder components) */}
+        <Route path="services/inventory" element={<ModuleAccessRoute><ServiceInventoryDashboardPage /></ModuleAccessRoute>} />
+        <Route path="services/inventory/dashboard" element={<ModuleAccessRoute><ServiceInventoryDashboardPage /></ModuleAccessRoute>} />
+        <Route path="services/inventory/stock-in-out" element={<ModuleAccessRoute><ServiceStockInOutPage /></ModuleAccessRoute>} />
+        <Route path="services/inventory/stock-adjustments" element={<ModuleAccessRoute><ServiceStockAdjustmentPage /></ModuleAccessRoute>} />
+        <Route path="services/inventory/low-stock-alerts" element={<ModuleAccessRoute><ServiceLowStockAlertsPage /></ModuleAccessRoute>} />
+        <Route path="services/inventory/suppliers" element={<ModuleAccessRoute><ServiceSuppliersPage /></ModuleAccessRoute>} />
+        <Route path="services/inventory/purchase-orders" element={<ModuleAccessRoute><ServicePurchaseOrdersPage /></ModuleAccessRoute>} />
+        <Route path="services/inventory/stock-history" element={<ModuleAccessRoute><ServiceStockHistoryPage /></ModuleAccessRoute>} />
+        <Route path="services/inventory/parts-usage" element={<ModuleAccessRoute><ServiceWisePartsUsagePage /></ModuleAccessRoute>} />
+        <Route path="services/inventory/service-wise-parts" element={<ModuleAccessRoute><ServiceWisePartsUsagePage /></ModuleAccessRoute>} />
+
+        {/* Service Purchase Management Routes (Dedicated 8 Suite Pages) */}
+        <Route path="services/purchases" element={<ModuleAccessRoute><ServicePurchaseDashboardPage /></ModuleAccessRoute>} />
+        <Route path="services/purchases/dashboard" element={<ModuleAccessRoute><ServicePurchaseDashboardPage /></ModuleAccessRoute>} />
+        <Route path="services/purchases/requisitions" element={<ModuleAccessRoute><ServicePurchaseRequisitionPage /></ModuleAccessRoute>} />
+        <Route path="services/purchases/orders" element={<ModuleAccessRoute><ServicePurchaseOrdersPage /></ModuleAccessRoute>} />
+        <Route path="services/purchases/approvals" element={<ModuleAccessRoute><ServicePurchaseApprovalsPage /></ModuleAccessRoute>} />
+        <Route path="services/purchases/grn" element={<ModuleAccessRoute><ServiceGoodsReceivedPage /></ModuleAccessRoute>} />
+        <Route path="services/purchases/returns" element={<ModuleAccessRoute><ServicePurchaseReturnsPage /></ModuleAccessRoute>} />
+        <Route path="services/purchases/payments" element={<ModuleAccessRoute><ServiceSupplierPaymentsPage /></ModuleAccessRoute>} />
+        <Route path="services/purchases/reports" element={<ModuleAccessRoute><ServicePurchaseReportsPage /></ModuleAccessRoute>} />
+
+        {/* Dedicated Service HR Management Routes (Original HR Pages Restored for Service Admin) */}
+        <Route path="services/employees" element={<Navigate to="/app/services/employee/all" replace />} />
+        <Route path="services/employee" element={<Navigate to="/app/services/employee/all" replace />} />
+        <Route path="services/employee/all" element={<ModuleAccessRoute><EmployeeManagementPage /></ModuleAccessRoute>} />
+        <Route path="services/employee/add" element={<ModuleAccessRoute><AddEmployeePage /></ModuleAccessRoute>} />
+        <Route path="services/employee/departments" element={<ModuleAccessRoute><DepartmentsPage /></ModuleAccessRoute>} />
+        <Route path="services/employee/designations" element={<ModuleAccessRoute><DesignationsPage /></ModuleAccessRoute>} />
+        <Route path="services/employee/leave" element={<ModuleAccessRoute><LeaveManagementPage /></ModuleAccessRoute>} />
+        <Route path="services/employee/leaves" element={<ModuleAccessRoute><ServiceEmployeeLeavePage /></ModuleAccessRoute>} />
+        <Route path="services/employee/my-leave" element={<ModuleAccessRoute><ServiceEmployeeLeavePage /></ModuleAccessRoute>} />
+        <Route path="services/employee/my-leaves" element={<ModuleAccessRoute><ServiceEmployeeLeavePage /></ModuleAccessRoute>} />
+        <Route path="services/employee/requests" element={<ModuleAccessRoute><ServiceEmployeeRequestsPage /></ModuleAccessRoute>} />
+        <Route path="services/employee/my-requests" element={<ModuleAccessRoute><ServiceEmployeeRequestsPage /></ModuleAccessRoute>} />
+        <Route path="services/tasks" element={<ModuleAccessRoute><ServiceEmployeeAssignedServicesPage /></ModuleAccessRoute>} />
+        <Route path="services/employee/assigned-services" element={<ModuleAccessRoute><ServiceEmployeeAssignedServicesPage /></ModuleAccessRoute>} />
+        <Route path="services/employee/my-assigned-services" element={<ModuleAccessRoute><ServiceEmployeeAssignedServicesPage /></ModuleAccessRoute>} />
+        <Route path="services/reports" element={<ModuleAccessRoute><ServiceEmployeeReportsPage /></ModuleAccessRoute>} />
+        <Route path="services/employee/reports" element={<ModuleAccessRoute><ServiceEmployeeReportsPage /></ModuleAccessRoute>} />
+        <Route path="services/employee/my-reports" element={<ModuleAccessRoute><ServiceEmployeeReportsPage /></ModuleAccessRoute>} />
+        <Route path="services/employee/pf" element={<ModuleAccessRoute><PfManagementPage /></ModuleAccessRoute>} />
+        <Route path="services/employee/attendance" element={<ModuleAccessRoute><AttendanceManagementPage /></ModuleAccessRoute>} />
+        <Route path="services/employee/my-attendance" element={<ModuleAccessRoute><ServiceEmployeePersonalAttendancePage /></ModuleAccessRoute>} />
+        <Route path="services/employee/payroll" element={<ModuleAccessRoute><ServicePayrollPage /></ModuleAccessRoute>} />
+        <Route path="services/employee/payslips" element={<ModuleAccessRoute><PayslipManagementPage /></ModuleAccessRoute>} />
+        <Route path="services/employee/payroll-processing" element={<ModuleAccessRoute><ServicePayrollPage /></ModuleAccessRoute>} />
+        <Route path="services/employee/my-salary" element={<ModuleAccessRoute><ServiceEmployeeSalaryPage /></ModuleAccessRoute>} />
+        <Route path="services/employee/expenses" element={<ModuleAccessRoute><ServiceEmployeeExpensesPage /></ModuleAccessRoute>} />
+        <Route path="services/employee-management" element={<Navigate to="/app/services/employee/all" replace />} />
+        <Route path="services/employeemanagement" element={<Navigate to="/app/services/employee/all" replace />} />
+        <Route path="servics/employeemangement" element={<Navigate to="/app/services/employee/all" replace />} />
+        <Route path="employee" element={<Navigate to="/app/hr/employees" replace />} />
+        <Route path="employee/management" element={<Navigate to="/app/hr/employees" replace />} />
+        <Route path="employees" element={<Navigate to="/app/hr/employees" replace />} />
 
         {/* 08. PROJECT MANAGEMENT */}
         <Route path="projects/overview" element={<GenericModuleView title="Project Overview" />} />
@@ -375,15 +513,16 @@ export const AppRoutes: React.FC = () => {
         <Route path="projects/milestones" element={<GenericModuleView title="Project Milestones" />} />
         <Route path="projects/progress" element={<GenericModuleView title="Project Progress" />} />
 
-        {/* 09. ASSET MANAGEMENT */}
-        <Route path="assets/overview" element={<GenericModuleView title="Asset Overview" />} />
-        <Route path="assets/register" element={<GenericModuleView title="All Assets" />} />
-        <Route path="assets/categories" element={<GenericModuleView title="Asset Categories" />} />
-        <Route path="assets/allocation" element={<GenericModuleView title="Asset Allocation" />} />
-        <Route path="assets/transfers" element={<GenericModuleView title="Asset Transfers" />} />
-        <Route path="assets/maintenance" element={<GenericModuleView title="Asset Maintenance" />} />
-        <Route path="assets/disposal" element={<GenericModuleView title="Asset Disposal" />} />
-        <Route path="assets/history" element={<GenericModuleView title="Asset History" />} />
+        {/* 09. ASSET MANAGEMENT (ALL 8 DEDICATED SUITE PAGES) */}
+        <Route path="assets" element={<Navigate to="/app/assets/overview" replace />} />
+        <Route path="assets/overview" element={<AssetOverviewPage />} />
+        <Route path="assets/register" element={<AllAssetsPage />} />
+        <Route path="assets/categories" element={<AssetCategoriesPage />} />
+        <Route path="assets/allocation" element={<AssetAllocationPage />} />
+        <Route path="assets/transfers" element={<AssetTransfersPage />} />
+        <Route path="assets/maintenance" element={<AssetMaintenancePage />} />
+        <Route path="assets/disposal" element={<AssetDisposalPage />} />
+        <Route path="assets/history" element={<AssetHistoryPage />} />
 
         {/* 08. PRODUCT MANAGEMENT */}
         <Route path="sales/products" element={<ModuleAccessRoute><AllProductsPage /></ModuleAccessRoute>} />
@@ -402,6 +541,13 @@ export const AppRoutes: React.FC = () => {
         <Route path="mfg/work-orders" element={<ModuleAccessRoute><ManufacturingProductionPage /></ModuleAccessRoute>} />
         <Route path="mfg/quality-control" element={<ModuleAccessRoute><ManufacturingProductionPage /></ModuleAccessRoute>} />
         <Route path="sales/inventory" element={<ModuleAccessRoute><InventoryOverviewPage /></ModuleAccessRoute>} />
+        <Route path="inventory/dashboard" element={<ModuleAccessRoute><InventoryOverviewPage /></ModuleAccessRoute>} />
+        <Route path="inventory/stock-in-out" element={<ModuleAccessRoute><ServiceStockInOutPage /></ModuleAccessRoute>} />
+        <Route path="inventory/stock-adjustments" element={<ModuleAccessRoute><ServiceStockAdjustmentPage /></ModuleAccessRoute>} />
+        <Route path="inventory/low-stock-alerts" element={<ModuleAccessRoute><ServiceLowStockAlertsPage /></ModuleAccessRoute>} />
+        <Route path="inventory/suppliers" element={<ModuleAccessRoute><ServiceSuppliersPage /></ModuleAccessRoute>} />
+        <Route path="inventory/purchase-orders" element={<ModuleAccessRoute><ServicePurchaseOrdersPage /></ModuleAccessRoute>} />
+        <Route path="inventory/stock-history" element={<ModuleAccessRoute><ServiceStockHistoryPage /></ModuleAccessRoute>} />
         <Route path="sales/stock-management" element={<ModuleAccessRoute><StockManagementPage /></ModuleAccessRoute>} />
         <Route path="sales/stock-in" element={<ModuleAccessRoute><StockInPage /></ModuleAccessRoute>} />
         <Route path="sales/stock-out" element={<ModuleAccessRoute><StockOutPage /></ModuleAccessRoute>} />
@@ -430,6 +576,8 @@ export const AppRoutes: React.FC = () => {
         {/* 12. PURCHASE MANAGEMENT & SUPPLIERS */}
         <Route path="sales/purchases" element={<ModuleAccessRoute><PurchaseOverviewPage /></ModuleAccessRoute>} />
         <Route path="sales/purchase-orders" element={<ModuleAccessRoute><PurchaseOrdersPage /></ModuleAccessRoute>} />
+        <Route path="sales/purchase-bills" element={<ModuleAccessRoute><PurchaseInvoicesBillsPage /></ModuleAccessRoute>} />
+        <Route path="sales/payments-made" element={<ModuleAccessRoute><PaymentsMadePage /></ModuleAccessRoute>} />
         <Route path="sales/grn" element={<ModuleAccessRoute><GoodsReceivedPage /></ModuleAccessRoute>} />
         <Route path="sales/suppliers" element={<ModuleAccessRoute><SuppliersPage /></ModuleAccessRoute>} />
         <Route path="sales/supplier-groups" element={<ModuleAccessRoute><SupplierGroupsPage /></ModuleAccessRoute>} />
@@ -455,6 +603,9 @@ export const AppRoutes: React.FC = () => {
         <Route path="finance/credit-debit-notes" element={<UnifiedNotesPage />} />
         <Route path="finance/gst/e-invoice" element={<EInvoicePage />} />
         <Route path="finance/gst/e-way-bill" element={<EWayBillPage />} />
+        <Route path="finance/gst/dashboard" element={<GstDashboardPage />} />
+        <Route path="finance/gst/rates" element={<GstRatesPage />} />
+        <Route path="finance/gst/itc" element={<InputTaxCreditPage />} />
         <Route path="finance/gst/itc-reconciliation" element={<ItcReconciliationPage />} />
         <Route path="finance/gst/hsn-summary" element={<Navigate to="/app/finance/gst/reports?tab=hsn" replace />} />
         <Route path="finance/gst/reports" element={<GstReportsPage />} />
@@ -468,20 +619,23 @@ export const AppRoutes: React.FC = () => {
         <Route path="finance/general-ledger" element={<GenericModuleView title="General Ledger" />} />
         <Route path="finance/journal-entries" element={<JournalAndEntriesPage />} />
         <Route path="finance/cash-flow" element={<GenericModuleView title="Cash Flow" />} />
-        <Route path="finance/income" element={<Navigate to="/app/finance/journal-entries?tab=income" replace />} />
+        <Route path="finance/income" element={<ServiceIncomePage />} />
         <Route path="finance/balance-sheet" element={<GenericModuleView title="Balance Sheet" />} />
         <Route path="finance/invoice-templates" element={<InvoiceTemplatesPage />} />
         <Route path="finance/payment-reminders" element={<PaymentRemindersPage />} />
         <Route path="payments" element={<PaymentsPage />} />
-        <Route path="finance/payment-history" element={<GenericModuleView title="Payment History" />} />
+        <Route path="finance/payment-history" element={<PaymentsReceivedPage />} />
         <Route path="finance/refunds" element={<GenericModuleView title="Refund Management" />} />
         <Route path="finance/reconciliation" element={<GenericModuleView title="Payment Reconciliation" />} />
         <Route path="finance/receivables" element={<OutstandingReceivablesPage />} />
         <Route path="finance/payables" element={<OutstandingPayablesPage />} />
-        <Route path="finance/expenses" element={<Navigate to="/app/finance/journal-entries?tab=expenses" replace />} />
+        <Route path="finance/expenses" element={<ExpenseManagementPage />} />
         <Route path="finance/tax" element={<TaxConfigurationPage />} />
         <Route path="finance/bank-cash" element={<GenericModuleView title="Cash & Bank" />} />
-        <Route path="finance/profit-loss" element={<GenericModuleView title="Profit & Loss" />} />
+        <Route path="finance/profit-loss" element={<ProfitLossPage />} />
+        <Route path="billing/payments-received" element={<PaymentsReceivedPage />} />
+        <Route path="billing/outstanding-receivables" element={<OutstandingReceivablesPage />} />
+        <Route path="billing/history" element={<PaymentsReceivedPage />} />
 
         {/* 12. APPROVAL MANAGEMENT */}
         <Route path="approvals" element={<ApprovalManagementPage />} />
@@ -511,6 +665,12 @@ export const AppRoutes: React.FC = () => {
         <Route path="reports/service" element={<GenericModuleView title="Service Reports" />} />
         <Route path="reports/activities" element={<GenericModuleView title="Activity Reports" />} />
         <Route path="reports/custom" element={<CustomReportBuilderPage />} />
+        <Route path="reports/service-income" element={<ServiceIncomePage />} />
+        <Route path="reports/expense" element={<ExpenseManagementPage />} />
+        <Route path="reports/payment" element={<PaymentsReceivedPage />} />
+        <Route path="reports/pending-payment" element={<OutstandingReceivablesPage />} />
+        <Route path="reports/profit-loss" element={<ProfitLossPage />} />
+        <Route path="reports/gst" element={<GstReportsPage />} />
 
         {/* 14. ENTERPRISE PORTALS */}
         <Route path="portal/customer" element={<CustomerPortal />} />
@@ -538,10 +698,11 @@ export const AppRoutes: React.FC = () => {
 
         {/* Backward-Compatible Submenu Aliases & Redirects for HR */}
         <Route path="hr/all-employees" element={<Navigate to="/app/hr/employees" replace />} />
-        <Route path="hr/add-employee" element={<Navigate to="/app/hr/employees" replace />} />
+        <Route path="hr/add-employee" element={<AddEmployeePage />} />
         <Route path="hr/employee-profiles" element={<Navigate to="/app/hr/employees" replace />} />
-        <Route path="hr/departments" element={<Navigate to="/app/hr/employees" replace />} />
-        <Route path="hr/designations" element={<Navigate to="/app/hr/employees" replace />} />
+        <Route path="hr/departments" element={<DepartmentsPage />} />
+        <Route path="hr/designations" element={<DesignationsPage />} />
+        <Route path="hr/tax-statutory-deductions" element={<PfManagementPage />} />
         <Route path="hr/branch-allocation" element={<Navigate to="/app/hr/employees" replace />} />
         <Route path="hr/employee-documents" element={<Navigate to="/app/hr/employees" replace />} />
         <Route path="hr/employee-status" element={<Navigate to="/app/hr/employees" replace />} />
@@ -620,20 +781,21 @@ export const AppRoutes: React.FC = () => {
         <Route path="hr/employee-history" element={<Navigate to="/app/hr/exit" replace />} />
 
         {/* 16. SETTINGS */}
+        <Route path="profile" element={<AdminProfilePage />} />
         <Route path="settings" element={<SettingsPage />} />
         <Route path="settings/company" element={<SettingsPage />} />
         <Route path="settings/profile" element={<SettingsPage />} />
         <Route path="settings/company-profile" element={<SettingsPage />} />
-        <Route path="settings/branches" element={<GenericModuleView title="Branch Management" />} />
+        <Route path="settings/branches" element={<BranchManagementPage />} />
         <Route path="settings/users" element={<UserManagementPage />} />
         <Route path="settings/roles" element={<RolesPermissionsPage />} />
         <Route path="settings/modules" element={<ERPPlans />} />
         <Route path="settings/subscription" element={<SubscriptionManagementPage />} />
         <Route path="settings/tax" element={<TaxConfigurationPage />} />
         <Route path="settings/payments" element={<GenericModuleView title="Payment Settings" />} />
-        <Route path="settings/notifications" element={<GenericModuleView title="Notification Settings" />} />
+        <Route path="settings/notifications" element={<NotificationSettingsPage />} />
         <Route path="settings/integrations" element={<GenericModuleView title="Integrations" />} />
-        <Route path="settings/import-export" element={<GenericModuleView title="Import / Export" />} />
+        <Route path="settings/import-export" element={<ImportExportPage />} />
         <Route path="settings/audit-logs" element={<GenericModuleView title="Audit Logs" />} />
         <Route path="settings/system" element={<PlatformSettingsPage />} />
       </Route>

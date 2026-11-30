@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+﻿import React, { useState, useMemo } from 'react';
 import {
   Table,
   Button,
@@ -279,7 +279,7 @@ export const DebitNotesPage: React.FC = () => {
                 padding: '1px 6px',
                 borderRadius: 4,
                 backgroundColor: record.partyType === 'Customer' ? '#EFF6FF' : '#FAF5FF',
-                color: record.partyType === 'Customer' ? '#1D4ED8' : '#7C3AED',
+                color: record.partyType === 'Customer' ? '#1D4ED8' : '#4C1D95',
                 border: `1px solid ${record.partyType === 'Customer' ? '#BFDBFE' : '#DDD6FE'}`,
               }}
             >
@@ -1007,7 +1007,7 @@ export const DebitNotesPage: React.FC = () => {
         }
         open={isDetailDrawerOpen}
         onClose={() => setIsDetailDrawerOpen(false)}
-        width={580}
+        size={580}
       >
         {selectedNote && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
@@ -1053,7 +1053,7 @@ export const DebitNotesPage: React.FC = () => {
                     padding: '2px 8px',
                     borderRadius: 4,
                     backgroundColor: selectedNote.partyType === 'Customer' ? '#EFF6FF' : '#FAF5FF',
-                    color: selectedNote.partyType === 'Customer' ? '#1D4ED8' : '#7C3AED',
+                    color: selectedNote.partyType === 'Customer' ? '#1D4ED8' : '#4C1D95',
                     border: `1px solid ${selectedNote.partyType === 'Customer' ? '#BFDBFE' : '#DDD6FE'}`,
                   }}
                 >
@@ -1120,3 +1120,4 @@ export const DebitNotesPage: React.FC = () => {
 };
 
 export default DebitNotesPage;
+

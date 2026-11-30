@@ -942,7 +942,7 @@ export const PurchaseOrdersPage: React.FC = () => {
             growth: 'Vendor Accounts',
             isPositive: true,
             isDark: false,
-            icon: <CreditCard size={20} color="#6D28D9" />,
+            icon: <CreditCard size={20} color="#4C1D95" />,
           },
         ]}
       />
@@ -1173,7 +1173,7 @@ export const PurchaseOrdersPage: React.FC = () => {
           )
         }
         placement="right"
-        width={750}
+        size={750}
         open={isDrawerOpen}
         onClose={() => setIsDrawerOpen(false)}
       >
@@ -1590,3 +1590,4 @@ export const PurchaseOrdersPage: React.FC = () => {
     </div>
   );
 };
+

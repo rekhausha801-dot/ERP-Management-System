@@ -56,4 +56,12 @@ export const MOCK_USERS: User[] = [
     companyId: 'comp-xyz',
     status: 'active',
   },
+  {
+    id: 'usr-employee',
+    name: 'Rekha (Employee)',
+    email: 'employee@pqrservices.com',
+    role: 'employee',
+    companyId: 'comp-pqr',
+    status: 'active',
+  },
 ];

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { Card, Table, Tag, Space, Button, Typography, Modal, Form, Input, Select, DatePicker, message, Row, Col } from 'antd';
 import {
   Bell,
@@ -112,14 +112,14 @@ export const NoticesAnnouncementsPage: React.FC = () => {
               alignItems: 'center',
               gap: 6,
               backgroundColor: '#FAF5FF',
-              color: '#9333EA',
+              color: '#4C1D95',
               padding: '4px 14px',
               borderRadius: 20,
               fontSize: 12,
               fontWeight: 600,
             }}
           >
-            <Star size={14} color="#9333EA" />
+            <Star size={14} color="#4C1D95" />
             Product Update
           </span>
         );
@@ -179,7 +179,7 @@ export const NoticesAnnouncementsPage: React.FC = () => {
             height: 28,
             borderRadius: '50%',
             backgroundColor: '#F3E8FF',
-            color: '#6D28D9',
+            color: '#4C1D95',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -258,14 +258,14 @@ export const NoticesAnnouncementsPage: React.FC = () => {
       render: (_: any, record: AnnouncementNoticeItem) => (
         <Button
           type="text"
-          icon={<Eye size={15} color="#6D28D9" />}
+          icon={<Eye size={15} color="#4C1D95" />}
           onClick={() => {
             setSelectedNotice(record);
             setIsViewModalOpen(true);
           }}
           style={{
             backgroundColor: '#F3E8FF',
-            color: '#6D28D9',
+            color: '#4C1D95',
             fontWeight: 700,
             borderRadius: 16,
             display: 'inline-flex',
@@ -353,7 +353,7 @@ export const NoticesAnnouncementsPage: React.FC = () => {
               height: 32,
               borderRadius: '50%',
               border: 'none',
-              backgroundColor: '#6D28D9',
+              backgroundColor: '#4C1D95',
               color: '#FFFFFF',
               display: 'flex',
               alignItems: 'center',
@@ -389,7 +389,7 @@ export const NoticesAnnouncementsPage: React.FC = () => {
       <Modal
         title={
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <Bell size={18} color="#6D28D9" />
+            <Bell size={18} color="#4C1D95" />
             <span style={{ fontWeight: 700 }}>Notice Details</span>
           </div>
         }
@@ -460,3 +460,4 @@ export const NoticesAnnouncementsPage: React.FC = () => {
     </div>
   );
 };
+

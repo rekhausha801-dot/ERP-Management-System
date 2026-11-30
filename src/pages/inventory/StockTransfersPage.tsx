@@ -391,7 +391,7 @@ export const StockTransfersPage: React.FC = () => {
         title={`Stock Transfer Dossier: ${selectedTransfer?.transferNo}`}
         open={!!selectedTransfer}
         onClose={() => setSelectedTransfer(null)}
-        width={480}
+        size={480}
       >
         {selectedTransfer && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>

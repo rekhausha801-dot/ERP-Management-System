@@ -499,7 +499,7 @@ export const DebtorsPage: React.FC = () => {
             <span>Customer Debtor Statement — {selectedDebtor?.customerName}</span>
           </div>
         }
-        width={680}
+        size={680}
         open={isDetailDrawerOpen}
         onClose={() => setIsDetailDrawerOpen(false)}
         extra={

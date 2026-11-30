@@ -621,7 +621,7 @@ export const StockInOutPage: React.FC = () => {
         title={`Stock In Details: ${selectedStockIn?.grnNumber}`}
         open={!!selectedStockIn}
         onClose={() => setSelectedStockIn(null)}
-        width={480}
+        size={480}
       >
         {selectedStockIn && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
@@ -645,7 +645,7 @@ export const StockInOutPage: React.FC = () => {
         title={`Stock Out Details: ${selectedStockOut?.issueNumber}`}
         open={!!selectedStockOut}
         onClose={() => setSelectedStockOut(null)}
-        width={480}
+        size={480}
       >
         {selectedStockOut && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>

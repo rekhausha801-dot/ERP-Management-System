@@ -1,6 +1,6 @@
 import React from 'react';
 import { BrowserRouter } from 'react-router-dom';
-import { ConfigProvider } from 'antd';
+import { ConfigProvider, App as AntdApp } from 'antd';
 import { AuthProvider } from './context/AuthContext';
 import { NotificationProvider } from './context/NotificationContext';
 import { SupplierPurchaseProvider } from './context/SupplierPurchaseContext';
@@ -15,19 +15,21 @@ export const App: React.FC = () => {
   return (
     <ErrorBoundary>
       <ConfigProvider theme={antdTheme}>
-        <AuthProvider>
-          <NotificationProvider>
-            <SupplierPurchaseProvider>
-              <InventoryProvider>
-                <TaxProvider>
-                  <BrowserRouter>
-                    <AppRoutes />
-                  </BrowserRouter>
-                </TaxProvider>
-              </InventoryProvider>
-            </SupplierPurchaseProvider>
-          </NotificationProvider>
-        </AuthProvider>
+        <AntdApp>
+          <AuthProvider>
+            <NotificationProvider>
+              <SupplierPurchaseProvider>
+                <InventoryProvider>
+                  <TaxProvider>
+                    <BrowserRouter>
+                      <AppRoutes />
+                    </BrowserRouter>
+                  </TaxProvider>
+                </InventoryProvider>
+              </SupplierPurchaseProvider>
+            </NotificationProvider>
+          </AuthProvider>
+        </AntdApp>
       </ConfigProvider>
     </ErrorBoundary>
   );

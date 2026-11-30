@@ -113,11 +113,11 @@ export const CompanyCalendarPage: React.FC = () => {
       case 'Meeting':
         return <Users size={16} color="#3B82F6" />;
       case 'Project':
-        return <Presentation size={16} color="#8B5CF6" />;
+        return <Presentation size={16} color="#5B21B6" />;
       case 'Personal':
-        return <Gift size={16} color="#A855F7" />;
+        return <Gift size={16} color="#5B21B6" />;
       case 'Audit':
-        return <FileCheck size={16} color="#7C3AED" />;
+        return <FileCheck size={16} color="#4C1D95" />;
       default:
         return <Sparkles size={16} color="#6366F1" />;
     }
@@ -136,7 +136,7 @@ export const CompanyCalendarPage: React.FC = () => {
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              color: '#6D28D9',
+              color: '#4C1D95',
             }}
           >
             <CalendarIcon size={16} />
@@ -153,7 +153,7 @@ export const CompanyCalendarPage: React.FC = () => {
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              color: '#6D28D9',
+              color: '#4C1D95',
             }}
           >
             <Presentation size={16} />
@@ -170,7 +170,7 @@ export const CompanyCalendarPage: React.FC = () => {
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              color: '#6D28D9',
+              color: '#4C1D95',
             }}
           >
             <Gift size={16} />
@@ -187,7 +187,7 @@ export const CompanyCalendarPage: React.FC = () => {
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              color: '#6D28D9',
+              color: '#4C1D95',
             }}
           >
             <FileText size={16} />
@@ -204,7 +204,7 @@ export const CompanyCalendarPage: React.FC = () => {
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              color: '#6D28D9',
+              color: '#4C1D95',
             }}
           >
             <CalendarCheck size={16} />
@@ -475,7 +475,7 @@ export const CompanyCalendarPage: React.FC = () => {
               width: 48,
               height: 48,
               borderRadius: 14,
-              background: 'linear-gradient(135deg, #7C3AED 0%, #5B21B6 100%)',
+              background: 'linear-gradient(135deg, #4C1D95 0%, #5B21B6 100%)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -554,13 +554,14 @@ export const CompanyCalendarPage: React.FC = () => {
                 width: 32,
                 height: 32,
                 borderRadius: 16,
-                backgroundColor: '#1E1B4B',
+                background: 'linear-gradient(135deg, #4C1D95 0%, #3B0764 100%)',
                 color: '#FFFFFF',
                 fontWeight: 800,
                 fontSize: 12,
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
+                boxShadow: '0 2px 8px rgba(76, 29, 149, 0.3)',
               }}
             >
               JD
@@ -589,7 +590,7 @@ export const CompanyCalendarPage: React.FC = () => {
               display: 'flex',
               alignItems: 'center',
               gap: 8,
-              background: 'linear-gradient(135deg, #6D28D9 0%, #5B21B6 100%)',
+              background: 'linear-gradient(135deg, #4C1D95 0%, #3B0764 100%)',
               color: '#FFFFFF',
               border: 'none',
               padding: '9px 18px',
@@ -696,7 +697,7 @@ export const CompanyCalendarPage: React.FC = () => {
               alignItems: 'center',
               justifyContent: 'center',
               cursor: 'pointer',
-              color: '#7C3AED',
+              color: '#4C1D95',
             }}
             onClick={() => message.info('Filter options opened')}
           >
@@ -738,7 +739,7 @@ export const CompanyCalendarPage: React.FC = () => {
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              color: '#6D28D9',
+              color: '#4C1D95',
               boxShadow: '0 6px 16px rgba(109, 40, 217, 0.15)',
               flexShrink: 0,
             }}
@@ -774,7 +775,7 @@ export const CompanyCalendarPage: React.FC = () => {
                 width: 40,
                 height: 40,
                 borderRadius: 10,
-                backgroundColor: '#7C3AED',
+                backgroundColor: '#4C1D95',
                 color: '#FFFFFF',
                 display: 'flex',
                 alignItems: 'center',
@@ -848,13 +849,13 @@ export const CompanyCalendarPage: React.FC = () => {
       <Card
         bordered={false}
         style={{
-          backgroundColor: '#FFFFFF',
-          borderRadius: 20,
-          boxShadow: '0 12px 36px rgba(15, 23, 42, 0.08), 0 4px 12px rgba(15, 23, 42, 0.04)',
-          border: '1px solid rgba(226, 232, 240, 0.8)',
-          overflow: 'hidden',
+          backgroundColor: 'transparent',
+          borderRadius: 0,
+          boxShadow: 'none',
+          border: 'none',
+          overflow: 'visible',
         }}
-        styles={{ body: { padding: '16px 20px' } }}
+        styles={{ body: { padding: '0' } }}
       >
         {/* Table Title and Pill Filter Tabs */}
         <div
@@ -872,7 +873,7 @@ export const CompanyCalendarPage: React.FC = () => {
               style={{
                 width: 4,
                 height: 20,
-                backgroundColor: '#6D28D9',
+                backgroundColor: '#4C1D95',
                 borderRadius: 2,
                 display: 'inline-block',
               }}
@@ -894,7 +895,7 @@ export const CompanyCalendarPage: React.FC = () => {
             <button
               onClick={() => setActiveTab('all')}
               style={{
-                backgroundColor: activeTab === 'all' ? '#5B21B6' : '#F1F5F9',
+                backgroundColor: activeTab === 'all' ? '#4C1D95' : '#F1F5F9',
                 color: activeTab === 'all' ? '#FFFFFF' : '#64748B',
                 border: 'none',
                 padding: '6px 16px',
@@ -910,7 +911,7 @@ export const CompanyCalendarPage: React.FC = () => {
             <button
               onClick={() => setActiveTab('upcoming')}
               style={{
-                backgroundColor: activeTab === 'upcoming' ? '#5B21B6' : 'transparent',
+                backgroundColor: activeTab === 'upcoming' ? '#4C1D95' : 'transparent',
                 color: activeTab === 'upcoming' ? '#FFFFFF' : '#64748B',
                 border: 'none',
                 padding: '6px 14px',
@@ -925,7 +926,7 @@ export const CompanyCalendarPage: React.FC = () => {
             <button
               onClick={() => setActiveTab('completed')}
               style={{
-                backgroundColor: activeTab === 'completed' ? '#5B21B6' : 'transparent',
+                backgroundColor: activeTab === 'completed' ? '#4C1D95' : 'transparent',
                 color: activeTab === 'completed' ? '#FFFFFF' : '#64748B',
                 border: 'none',
                 padding: '6px 14px',
@@ -999,7 +1000,7 @@ export const CompanyCalendarPage: React.FC = () => {
                 height: 28,
                 borderRadius: 8,
                 border: 'none',
-                backgroundColor: '#5B21B6',
+                backgroundColor: '#4C1D95',
                 color: '#FFFFFF',
                 fontWeight: 700,
                 cursor: 'pointer',
@@ -1028,7 +1029,7 @@ export const CompanyCalendarPage: React.FC = () => {
       <Modal
         title={
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <CalendarIcon size={20} color="#6D28D9" />
+            <CalendarIcon size={20} color="#4C1D95" />
             <span style={{ fontSize: 17, fontWeight: 700, color: '#1E1B4B' }}>
               Add New Event to Calendar
             </span>
@@ -1067,8 +1068,8 @@ export const CompanyCalendarPage: React.FC = () => {
               type="primary"
               htmlType="submit"
               style={{
-                background: 'linear-gradient(135deg, #6D28D9 0%, #5B21B6 100%)',
-                borderColor: '#5B21B6',
+                background: 'linear-gradient(135deg, #4C1D95 0%, #3B0764 100%)',
+                borderColor: '#4C1D95',
                 fontWeight: 700,
                 borderRadius: 8,
               }}
@@ -1083,7 +1084,7 @@ export const CompanyCalendarPage: React.FC = () => {
       <Modal
         title={
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <CalendarIcon size={20} color="#6D28D9" />
+            <CalendarIcon size={20} color="#4C1D95" />
             <span style={{ fontSize: 17, fontWeight: 700, color: '#1E1B4B' }}>
               Event Details ({selectedEvent?.code})
             </span>
@@ -1095,8 +1096,8 @@ export const CompanyCalendarPage: React.FC = () => {
           <Button
             type="primary"
             style={{
-              background: 'linear-gradient(135deg, #6D28D9 0%, #5B21B6 100%)',
-              borderColor: '#5B21B6',
+              background: 'linear-gradient(135deg, #4C1D95 0%, #3B0764 100%)',
+              borderColor: '#4C1D95',
               fontWeight: 700,
             }}
             onClick={() => setViewModalOpen(false)}
@@ -1133,3 +1134,4 @@ export const CompanyCalendarPage: React.FC = () => {
     </div>
   );
 };
+

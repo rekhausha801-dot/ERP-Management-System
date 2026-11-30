@@ -47,6 +47,8 @@ import {
   Coins,
   DollarSign,
   CheckSquare,
+  Cpu,
+  Wrench,
   LucideIcon,
 } from 'lucide-react';
 

@@ -945,7 +945,7 @@ export const CreditNotesPage: React.FC = () => {
         }
         open={isDetailDrawerOpen}
         onClose={() => setIsDetailDrawerOpen(false)}
-        width={560}
+        size={560}
       >
         {selectedNote && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>

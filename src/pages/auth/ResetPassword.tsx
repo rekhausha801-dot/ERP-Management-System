@@ -1,22 +1,37 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Card, Form, Input, Button, Typography, message } from 'antd';
 import { Lock, CheckCircle2, ShieldCheck, ArrowRight } from 'lucide-react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, useSearchParams, Link } from 'react-router-dom';
+import { authService } from '../../services/authService';
 
 const { Title, Text, Paragraph } = Typography;
 
 export const ResetPassword: React.FC = () => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const [success, setSuccess] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [form] = Form.useForm();
 
-  const onFinish = () => {
+  const tokenParam = searchParams.get('token') || '';
+
+  useEffect(() => {
+    if (tokenParam) {
+      form.setFieldsValue({ token: tokenParam });
+    }
+  }, [tokenParam, form]);
+
+  const onFinish = async (values: { token: string; newPassword: string }) => {
     setLoading(true);
-    setTimeout(() => {
-      setLoading(false);
+    try {
+      const res = await authService.resetPassword(values.token.trim(), values.newPassword);
       setSuccess(true);
-      message.success('Password updated successfully!');
-    }, 600);
+      message.success(res.message || 'Password updated successfully!');
+    } catch (err: any) {
+      message.error(err.response?.data?.message || err.message || 'Invalid or expired reset token');
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -46,7 +61,7 @@ export const ResetPassword: React.FC = () => {
       </div>
 
       <Card
-        bordered
+        variant="outlined"
         style={{
           borderRadius: 12,
           boxShadow: '0 4px 20px rgba(81, 37, 140, 0.06)',
@@ -73,7 +88,21 @@ export const ResetPassword: React.FC = () => {
             </Button>
           </div>
         ) : (
-          <Form layout="vertical" onFinish={onFinish}>
+          <Form form={form} layout="vertical" onFinish={onFinish}>
+            <Form.Item name="token" hidden initialValue={tokenParam}>
+              <Input type="hidden" />
+            </Form.Item>
+
+            {!tokenParam && (
+              <Form.Item
+                label="Reset Token"
+                name="token"
+                rules={[{ required: true, message: 'Please enter or paste your reset token' }]}
+              >
+                <Input size="large" placeholder="Enter token from reset link" />
+              </Form.Item>
+            )}
+
             <Form.Item
               label="New Password"
               name="newPassword"

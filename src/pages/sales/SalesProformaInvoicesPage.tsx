@@ -1491,7 +1491,7 @@ export const SalesProformaInvoicesPage: React.FC = () => {
         }
         open={viewDrawerOpen}
         onClose={() => setViewDrawerOpen(false)}
-        width={620}
+        size={620}
       >
         {selectedPI && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>

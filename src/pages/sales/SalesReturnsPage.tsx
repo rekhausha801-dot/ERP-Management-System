@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+﻿import React, { useState, useMemo } from 'react';
 import {
   Row,
   Col,
@@ -539,7 +539,7 @@ export const SalesReturnsPage: React.FC = () => {
       case 'Pending Approval':
         return (
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '3px 10px', borderRadius: 20, background: '#FAF5FF', color: ROYAL_PURPLE, fontSize: 11.5, fontWeight: 700, border: '1px solid #E9D5FF' }}>
-            <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#7C3AED' }} /> Requested
+            <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#4C1D95' }} /> Requested
           </span>
         );
       case 'Rejected':
@@ -563,7 +563,7 @@ export const SalesReturnsPage: React.FC = () => {
         );
       case 'Wrong Item':
         return (
-          <span style={{ display: 'inline-flex', alignItems: 'center', padding: '2px 8px', borderRadius: 6, background: '#FAF5FF', color: '#6D28D9', fontSize: 11, fontWeight: 700, border: '1px solid #DDD6FE' }}>
+          <span style={{ display: 'inline-flex', alignItems: 'center', padding: '2px 8px', borderRadius: 6, background: '#FAF5FF', color: '#4C1D95', fontSize: 11, fontWeight: 700, border: '1px solid #DDD6FE' }}>
             Wrong Item
           </span>
         );
@@ -1113,7 +1113,7 @@ export const SalesReturnsPage: React.FC = () => {
             <div
               onClick={() => clearFilters()}
               style={{
-                background: 'linear-gradient(135deg, #5B21B6 0%, #4C1D95 100%)',
+                background: 'linear-gradient(135deg, #4C1D95 0%, #3B0764 100%)',
                 borderRadius: 20,
                 padding: '16px 20px',
                 color: '#FFFFFF',
@@ -1138,7 +1138,7 @@ export const SalesReturnsPage: React.FC = () => {
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    color: '#5B21B6',
+                    color: '#4C1D95',
                     boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
                     flexShrink: 0,
                   }}
@@ -1403,7 +1403,7 @@ export const SalesReturnsPage: React.FC = () => {
           </div>
         }
         placement="right"
-        width={620}
+        size={620}
         onClose={() => setIsDrawerOpen(false)}
         open={isDrawerOpen}
         extra={
@@ -1846,3 +1846,4 @@ export const SalesReturnsPage: React.FC = () => {
     </div>
   );
 };
+

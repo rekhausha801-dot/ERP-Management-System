@@ -1,21 +1,54 @@
-import React, { useState } from 'react';
-import { Layout } from 'antd';
+import React, { useState, useEffect } from 'react';
+import { Layout, Drawer } from 'antd';
 import { Outlet, useLocation } from 'react-router-dom';
 import { Navbar } from './Navbar';
 import { Sidebar } from './Sidebar';
 import { Footer } from './Footer';
 import { useAuth } from '../context/AuthContext';
-import type { ErpPackage } from '../config/modules.config';
 
 const { Content } = Layout;
 
 export const MainLayout: React.FC = () => {
   const [collapsed, setCollapsed] = useState(false);
+  const [isMobile, setIsMobile] = useState<boolean>(() => {
+    if (typeof window !== 'undefined') {
+      return window.innerWidth <= 768;
+    }
+    return false;
+  });
+  const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const { selectedCompany } = useAuth();
   const location = useLocation();
 
   const isPosKiosk = location.pathname.startsWith('/app/sales/pos');
   const packageType = (selectedCompany?.packageType as any) || 'COMPLETE';
+
+  useEffect(() => {
+    const handleResize = () => {
+      const mobile = window.innerWidth <= 768;
+      setIsMobile(mobile);
+      if (!mobile) {
+        setMobileDrawerOpen(false);
+      }
+    };
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
+  // When mobile user navigates to another page, auto close drawer
+  useEffect(() => {
+    if (isMobile) {
+      setMobileDrawerOpen(false);
+    }
+  }, [location.pathname, isMobile]);
+
+  const handleToggle = () => {
+    if (isMobile) {
+      setMobileDrawerOpen((prev) => !prev);
+    } else {
+      setCollapsed((prev) => !prev);
+    }
+  };
 
   return (
     <Layout
@@ -26,14 +59,45 @@ export const MainLayout: React.FC = () => {
         backgroundColor: '#FFFFFF',
         display: 'flex',
         flexDirection: 'row',
+        width: '100vw',
       }}
     >
-      <Sidebar
-        collapsed={collapsed}
-        packageType={packageType}
-        companyName={selectedCompany?.name || 'Company ERP'}
-        companyCode={selectedCompany?.code || 'ERP'}
-      />
+      {/* Desktop Sider (Hidden on Mobile) */}
+      {!isMobile && (
+        <Sidebar
+          collapsed={collapsed}
+          packageType={packageType}
+          companyName={selectedCompany?.name || 'Company ERP'}
+          companyCode={selectedCompany?.code || 'ERP'}
+        />
+      )}
+
+      {/* Mobile Drawer: Holds the EXACT full Sidebar with ALL its menus and content intact */}
+      {isMobile && (
+        <Drawer
+          placement="left"
+          open={mobileDrawerOpen}
+          onClose={() => setMobileDrawerOpen(false)}
+          closable={false}
+          styles={{
+            body: { padding: 0, height: '100%', overflow: 'hidden', backgroundColor: '#211044' },
+            header: { display: 'none' },
+          }}
+          size={270}
+          style={{ padding: 0 }}
+        >
+          <div style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
+            <Sidebar
+              collapsed={false}
+              packageType={packageType}
+              companyName={selectedCompany?.name || 'Company ERP'}
+              companyCode={selectedCompany?.code || 'ERP'}
+            />
+          </div>
+        </Drawer>
+      )}
+
+      {/* Main Content Area */}
       <Layout
         style={{
           height: '100vh',
@@ -47,12 +111,12 @@ export const MainLayout: React.FC = () => {
         }}
       >
         <Navbar
-          collapsed={collapsed}
-          onToggleCollapse={() => setCollapsed(!collapsed)}
+          collapsed={isMobile ? !mobileDrawerOpen : collapsed}
+          onToggleCollapse={handleToggle}
         />
         <Content
           style={{
-            padding: isPosKiosk ? '0' : '20px 24px 0',
+            padding: isPosKiosk ? '0' : (isMobile ? '12px 12px 0' : '20px 24px 0'),
             overflowY: isPosKiosk ? 'hidden' : 'auto',
             overflowX: 'hidden',
             flex: 1,

@@ -16,6 +16,7 @@ import {
   LogoutOutlined,
   SettingOutlined,
   SafetyCertificateOutlined,
+  UserOutlined,
 } from '@ant-design/icons';
 import {
   Sun,
@@ -338,6 +339,12 @@ export const Navbar: React.FC<NavbarProps> = ({ collapsed, onToggleCollapse }) =
       ),
     },
     { type: 'divider' as const },
+    {
+      key: 'profile',
+      icon: <UserOutlined />,
+      label: 'Admin Profile',
+      onClick: () => navigate('/app/profile'),
+    },
     {
       key: 'settings',
       icon: <SettingOutlined />,

@@ -32,6 +32,7 @@ import {
   Download,
   Bell,
   ChevronDown,
+  ChevronRight,
   Layers,
   Award,
   Briefcase,
@@ -45,6 +46,7 @@ import {
   MessageSquare,
   ShieldAlert,
   Filter,
+  ListFilter,
 } from 'lucide-react';
 import {
   INITIAL_CUSTOMER_CONTACTS,
@@ -109,54 +111,46 @@ export const CustomerContactsPage: React.FC<{ embedded?: boolean }> = ({ embedde
     {
       title: 'Total Contacts',
       value: totalContacts.toString(),
-      growth: '+3 This Quarter',
-      isDark: true,
-      cardBg: 'linear-gradient(135deg, #3A1078 0%, #5421A8 50%, #43148F 100%)',
-      titleColor: 'rgba(255, 255, 255, 0.85)',
-      valueColor: '#FFFFFF',
-      growthColor: '#4ADE80',
-      icon: <Users size={20} color="#5421A8" />,
-      iconBg: '#FFFFFF',
-      boxShadow: '0 8px 20px rgba(58, 16, 120, 0.22)',
+      bg: 'linear-gradient(135deg, #F8FAFF 0%, #EEF4FF 100%)',
+      border: '1px solid #DCE7FF',
+      iconBg: '#DBEAFE',
+      iconColor: '#2563EB',
+      valColor: '#1D4ED8',
+      chevronBg: 'rgba(37, 99, 235, 0.08)',
+      icon: <Users size={22} />,
     },
     {
       title: 'Active Contacts',
       value: activeContacts.toString(),
-      growth: `${Math.round((activeContacts / (totalContacts || 1)) * 100)}% Operational`,
-      isDark: false,
-      cardBg: '#FFFFFF',
-      titleColor: '#6B7280',
-      valueColor: '#111827',
-      growthColor: '#10B981',
-      icon: <CheckCircle size={18} color="#FFFFFF" />,
-      iconBg: '#0284C7',
-      boxShadow: '0 4px 14px rgba(2, 132, 199, 0.08)',
+      bg: 'linear-gradient(135deg, #F6FDF9 0%, #E8F8F0 100%)',
+      border: '1px solid #CEF1DF',
+      iconBg: '#10B981',
+      iconColor: '#FFFFFF',
+      valColor: '#059669',
+      chevronBg: 'rgba(16, 185, 129, 0.1)',
+      icon: <CheckCircle size={22} />,
     },
     {
       title: 'Primary Contacts',
       value: primaryContacts.toString(),
-      growth: 'Verified Decision Makers',
-      isDark: true,
-      cardBg: 'linear-gradient(135deg, #2A0D5C 0%, #4C1D95 50%, #3B0764 100%)',
-      titleColor: 'rgba(255, 255, 255, 0.85)',
-      valueColor: '#FFFFFF',
-      growthColor: '#4ADE80',
-      icon: <Star size={20} color="#4C1D95" />,
-      iconBg: '#FFFFFF',
-      boxShadow: '0 8px 20px rgba(42, 13, 92, 0.22)',
+      bg: 'linear-gradient(135deg, #FFFDF7 0%, #FFF4E5 100%)',
+      border: '1px solid #FFE4C2',
+      iconBg: '#FED7AA',
+      iconColor: '#D97706',
+      valColor: '#D97706',
+      chevronBg: 'rgba(217, 119, 6, 0.1)',
+      icon: <Star size={22} />,
     },
     {
-      title: 'Multi-Contact Companies',
+      title: 'Multi-Contact Co.',
       value: companiesWithMultipleContacts.toString(),
-      growth: 'Deep Account Penetration',
-      isDark: false,
-      cardBg: '#FFFFFF',
-      titleColor: '#6B7280',
-      valueColor: '#111827',
-      growthColor: '#10B981',
-      icon: <Building size={18} color="#FFFFFF" />,
-      iconBg: '#F59E0B',
-      boxShadow: '0 4px 14px rgba(245, 158, 11, 0.08)',
+      bg: 'linear-gradient(135deg, #FAF7FF 0%, #F3E8FF 100%)',
+      border: '1px solid #E9D5FF',
+      iconBg: '#EDE9FE',
+      iconColor: '#4C1D95',
+      valColor: '#4C1D95',
+      chevronBg: 'rgba(124, 58, 237, 0.1)',
+      icon: <Building size={22} />,
     },
   ];
 
@@ -317,11 +311,11 @@ export const CustomerContactsPage: React.FC<{ embedded?: boolean }> = ({ embedde
           flexWrap: 'wrap',
           rowGap: 14,
           columnGap: 20,
-          padding: '14px 20px',
-          background: 'linear-gradient(135deg, rgba(255, 255, 255, 0.95) 0%, rgba(248, 245, 254, 0.9) 100%)',
-          borderRadius: 18,
-          border: '1px solid #EAE4F5',
-          boxShadow: '0 4px 20px rgba(84, 33, 168, 0.04)',
+          padding: '16px 22px',
+          background: 'linear-gradient(135deg, rgba(255, 255, 255, 0.98) 0%, rgba(248, 245, 254, 0.95) 100%)',
+          borderRadius: 20,
+          border: '1px solid #ECE8F6',
+          boxShadow: '0 4px 20px rgba(84, 33, 168, 0.05)',
           backdropFilter: 'blur(8px)',
           width: '100%',
           boxSizing: 'border-box',
@@ -330,28 +324,28 @@ export const CustomerContactsPage: React.FC<{ embedded?: boolean }> = ({ embedde
         <div style={{ display: 'flex', alignItems: 'center', gap: 14, minWidth: 260, flex: '1 1 auto' }}>
           <div
             style={{
-              width: 40,
-              height: 40,
-              borderRadius: 12,
+              width: 44,
+              height: 44,
+              borderRadius: 14,
               background: 'linear-gradient(135deg, #7544D6 0%, #5421A8 100%)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              boxShadow: '0 4px 12px rgba(84, 33, 168, 0.28)',
+              boxShadow: '0 4px 14px rgba(84, 33, 168, 0.3)',
               flexShrink: 0,
             }}
           >
-            <UserCheck size={20} color="#FFFFFF" />
+            <UserCheck size={22} color="#FFFFFF" />
           </div>
           <div>
             <h1
               style={{
-                fontSize: 20,
-                fontWeight: 800,
-                color: '#211044',
+                fontSize: 22,
+                fontWeight: 900,
+                color: '#1E1B4B',
                 margin: 0,
                 letterSpacing: '-0.3px',
-                lineHeight: 1.25,
+                lineHeight: 1.2,
               }}
             >
               Customer Contact Persons & Stakeholders
@@ -360,7 +354,7 @@ export const CustomerContactsPage: React.FC<{ embedded?: boolean }> = ({ embedde
               style={{
                 fontSize: 12,
                 color: '#6B7280',
-                margin: '3px 0 0 0',
+                margin: '4px 0 0',
                 lineHeight: 1.3,
               }}
             >
@@ -369,65 +363,45 @@ export const CustomerContactsPage: React.FC<{ embedded?: boolean }> = ({ embedde
           </div>
         </div>
 
-        {/* Right Action Controls */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', flexShrink: 0 }}>
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              background: '#FFFFFF',
-              border: '1px solid #ECE8F6',
-              borderRadius: 30,
-              padding: '6px 14px',
-              width: 220,
-              boxShadow: '0 2px 6px rgba(84, 33, 168, 0.04)',
-            }}
-          >
-            <Search size={14} color="#7544D6" style={{ marginRight: 8, flexShrink: 0 }} />
-            <input
-              placeholder="Search contacts..."
-              value={search}
-              onChange={e => setSearch(e.target.value)}
-              style={{
-                border: 'none',
-                outline: 'none',
-                background: 'transparent',
-                fontSize: 12.5,
-                color: '#1F2937',
-                width: '100%',
-              }}
-            />
-          </div>
-
+        {/* Action Buttons */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
           <Button
-            icon={<FileSpreadsheet size={14} />}
             onClick={handleExportCSV}
+            icon={<FileSpreadsheet size={14} color="#5421A8" />}
             style={{
               borderRadius: 20,
-              fontWeight: 600,
-              fontSize: 12,
-              borderColor: '#ECE8F6',
-              color: '#4B5563',
-              height: 36,
-              padding: '0 14px',
+              fontWeight: 700,
+              fontSize: 12.5,
+              borderColor: '#E5E7EB',
+              color: '#5421A8',
+              height: 38,
+              padding: '0 16px',
               backgroundColor: '#FFFFFF',
+              boxShadow: '0 2px 4px rgba(0,0,0,0.03)',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 6,
             }}
           >
             Export Excel
           </Button>
 
           <Button
-            icon={<Download size={14} />}
             onClick={handleExportPDF}
+            icon={<Download size={14} color="#5421A8" />}
             style={{
               borderRadius: 20,
-              fontWeight: 600,
-              fontSize: 12,
-              borderColor: '#ECE8F6',
-              color: '#4B5563',
-              height: 36,
-              padding: '0 14px',
+              fontWeight: 700,
+              fontSize: 12.5,
+              borderColor: '#E5E7EB',
+              color: '#5421A8',
+              height: 38,
+              padding: '0 16px',
               backgroundColor: '#FFFFFF',
+              boxShadow: '0 2px 4px rgba(0,0,0,0.03)',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 6,
             }}
           >
             Export PDF
@@ -441,14 +415,14 @@ export const CustomerContactsPage: React.FC<{ embedded?: boolean }> = ({ embedde
               background: 'linear-gradient(135deg, #7544D6 0%, #5421A8 100%)',
               borderColor: '#5421A8',
               borderRadius: 24,
-              fontWeight: 700,
-              height: 36,
-              padding: '0 18px',
-              boxShadow: '0 4px 12px rgba(84, 33, 168, 0.25)',
+              fontWeight: 800,
+              height: 38,
+              padding: '0 20px',
+              boxShadow: '0 4px 14px rgba(84, 33, 168, 0.3)',
               display: 'inline-flex',
               alignItems: 'center',
               gap: 6,
-              fontSize: 12.5,
+              fontSize: 13,
             }}
           >
             Add Contact
@@ -457,154 +431,120 @@ export const CustomerContactsPage: React.FC<{ embedded?: boolean }> = ({ embedde
       </div>
       )}
 
-      {/* 2. Top 4 Compact Premium KPI Cards */}
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(4, 1fr)',
-          gap: 16,
-          width: '100%',
-        }}
-      >
+      {/* 2. Four Soft KPI Metric Cards (matching Image 2) */}
+      <Row gutter={[16, 16]}>
         {kpiCards.map((kpi, idx) => (
-          <div
-            key={idx}
-            style={{
-              background: kpi.cardBg,
-              borderRadius: 16,
-              padding: '16px 18px',
-              border: kpi.isDark ? 'none' : '1px solid #ECE8F6',
-              boxShadow: kpi.boxShadow,
-              position: 'relative',
-              overflow: 'hidden',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-            }}
-          >
-            <div>
-              <div
-                style={{
-                  fontSize: 11.5,
-                  fontWeight: 600,
-                  color: kpi.titleColor,
-                  textTransform: 'uppercase',
-                  letterSpacing: '0.5px',
-                  marginBottom: 4,
-                }}
-              >
-                {kpi.title}
-              </div>
-              <div
-                style={{
-                  fontSize: 24,
-                  fontWeight: 900,
-                  color: kpi.valueColor,
-                  lineHeight: 1.1,
-                  fontFamily: 'Inter, system-ui, sans-serif',
-                }}
-              >
-                {kpi.value}
-              </div>
-              <div
-                style={{
-                  fontSize: 11.5,
-                  fontWeight: 700,
-                  color: kpi.growthColor,
-                  marginTop: 6,
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 4,
-                }}
-              >
-                <span>{kpi.growth}</span>
-                <span
-                  style={{
-                    color: kpi.isDark ? 'rgba(255, 255, 255, 0.65)' : '#9CA3AF',
-                    fontWeight: 500,
-                  }}
-                >
-                  &bull; verified
-                </span>
-              </div>
-            </div>
+          <Col xs={24} sm={12} md={6} key={idx}>
             <div
               style={{
-                width: 42,
-                height: 42,
-                borderRadius: 12,
-                background: kpi.iconBg,
+                background: kpi.bg,
+                border: kpi.border,
+                borderRadius: 20,
+                padding: '14px 18px',
                 display: 'flex',
                 alignItems: 'center',
-                justifyContent: 'center',
-                boxShadow: kpi.isDark ? '0 4px 10px rgba(0,0,0,0.18)' : '0 3px 8px rgba(0,0,0,0.06)',
-                flexShrink: 0,
+                justifyContent: 'space-between',
+                boxShadow: '0 4px 14px rgba(84, 33, 168, 0.04)',
               }}
             >
-              {kpi.icon}
+              <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+                <div
+                  style={{
+                    width: 44,
+                    height: 44,
+                    borderRadius: 14,
+                    backgroundColor: kpi.iconBg,
+                    color: kpi.iconColor,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  {kpi.icon}
+                </div>
+                <div>
+                  <div style={{ fontSize: 12, fontWeight: 700, color: '#475569', marginBottom: 2 }}>
+                    {kpi.title}
+                  </div>
+                  <div style={{ fontSize: 22, fontWeight: 900, color: kpi.valColor, lineHeight: 1 }}>
+                    {kpi.value}
+                  </div>
+                </div>
+              </div>
+              <div
+                style={{
+                  width: 26,
+                  height: 26,
+                  borderRadius: '50%',
+                  backgroundColor: kpi.chevronBg,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  color: kpi.iconColor,
+                }}
+              >
+                <ChevronRight size={15} />
+              </div>
             </div>
-          </div>
+          </Col>
         ))}
-      </div>
+      </Row>
 
-      {/* 3. Contact Directory Table Card with exact CRM Dashboard styling */}
+      {/* 3. Contact Persons Table Container (exact Image 2 style) */}
       <div
         style={{
+          borderRadius: 20,
           backgroundColor: '#FFFFFF',
-          borderRadius: 16,
-          padding: '18px 20px',
           border: '1px solid #ECE8F6',
-          boxShadow: '0 4px 18px rgba(84, 33, 168, 0.05)',
-          display: 'flex',
-          flexDirection: 'column',
+          boxShadow: '0 4px 20px rgba(84, 33, 168, 0.05)',
           overflow: 'hidden',
         }}
       >
-        {/* Table Top Header and Filter Bar */}
+        {/* Table Sub-header */}
         <div
           style={{
+            padding: '14px 20px',
             display: 'flex',
-            justifyContent: 'space-between',
             alignItems: 'center',
-            marginBottom: 16,
-            paddingBottom: 14,
-            borderBottom: '1px solid #F5F3FB',
+            justifyContent: 'space-between',
             flexWrap: 'wrap',
             gap: 12,
+            borderBottom: '1px solid #F3F4F6',
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <div
-              style={{
-                width: 34,
-                height: 34,
-                borderRadius: 10,
-                background: 'linear-gradient(135deg, #F3E8FF 0%, #EDE9FE 100%)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                boxShadow: '0 2px 6px rgba(117, 68, 214, 0.12)',
-                flexShrink: 0,
-              }}
-            >
-              <Users size={17} color="#7544D6" />
-            </div>
-            <div>
-              <span style={{ fontSize: 16, fontWeight: 700, color: '#1E1B4B', letterSpacing: '-0.2px' }}>
-                Contact Persons & Stakeholders
-              </span>
-              <div style={{ fontSize: 11, color: '#9CA3AF', fontWeight: 500 }}>
-                Organizational contact matrix, decision makers, and communication preferences
-              </div>
-            </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <ListFilter size={18} color="#5421A8" />
+            <span style={{ fontSize: 15, fontWeight: 800, color: '#1E1B4B' }}>
+              Contact Persons & Stakeholders
+            </span>
           </div>
 
-          {/* Quick Filters */}
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+            {/* Search input with rounded pill */}
+            <div style={{ position: 'relative', width: 220 }}>
+              <Search
+                size={14}
+                color="#9CA3AF"
+                style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', zIndex: 1 }}
+              />
+              <Input
+                placeholder="Search contacts..."
+                value={search}
+                onChange={e => setSearch(e.target.value)}
+                style={{
+                  borderRadius: 20,
+                  paddingLeft: 34,
+                  height: 34,
+                  fontSize: 12,
+                  borderColor: '#E5E7EB',
+                }}
+              />
+            </div>
+
             <Select
               value={companyFilter}
               onChange={setCompanyFilter}
-              style={{ width: 180, height: 34 }}
+              style={{ width: 175, height: 34 }}
               options={[
                 { label: 'All Companies', value: 'ALL' },
                 ...customers.map(c => ({ label: c.name, value: c.id })),
@@ -613,69 +553,108 @@ export const CustomerContactsPage: React.FC<{ embedded?: boolean }> = ({ embedde
             <Select
               value={departmentFilter}
               onChange={setDepartmentFilter}
-              style={{ width: 145, height: 34 }}
+              style={{ width: 180, height: 34 }}
               options={[
                 { label: 'All Departments', value: 'ALL' },
-                { label: 'Procurement', value: 'Procurement' },
-                { label: 'Plant Operations', value: 'Plant Operations' },
-                { label: 'Supply Chain', value: 'Supply Chain' },
-                { label: 'Finance & Accounts', value: 'Finance & Billing' },
-                { label: 'Engineering', value: 'Engineering & Maintenance' },
-                { label: 'Executive Management', value: 'Executive Management' },
+                { label: 'Plant Maintenance & Services', value: 'Plant Maintenance & Services' },
+                { label: 'Equipment Maintenance', value: 'Equipment Maintenance' },
+                { label: 'Technical Services', value: 'Technical Services' },
+                { label: 'Service Contracts & Billing', value: 'Service Contracts & Billing' },
+                { label: 'Field Service Operations', value: 'Field Service Operations' },
+                { label: 'Plant Reliability Engineering', value: 'Plant Reliability Engineering' },
+                { label: 'Facilities & Maintenance', value: 'Facilities & Maintenance' },
               ]}
             />
             <Select
               value={roleFilter}
               onChange={setRoleFilter}
-              style={{ width: 145, height: 34 }}
+              style={{ width: 160, height: 34 }}
               options={[
                 { label: 'All Roles', value: 'ALL' },
                 { label: 'Decision Maker', value: 'Decision Maker' },
-                { label: 'Procurement Specialist', value: 'Procurement Specialist' },
                 { label: 'Technical Evaluator', value: 'Technical Evaluator' },
                 { label: 'Finance / Billing', value: 'Finance / Billing' },
+                { label: 'Procurement Specialist', value: 'Procurement Specialist' },
               ]}
             />
             <Select
               value={statusFilter}
               onChange={setStatusFilter}
-              style={{ width: 115, height: 34 }}
+              style={{ width: 120, height: 34 }}
               options={[
                 { label: 'All Status', value: 'ALL' },
                 { label: 'Active', value: 'Active' },
                 { label: 'Inactive', value: 'Inactive' },
               ]}
             />
-            <div style={{ fontSize: 12, color: '#6B7280', fontWeight: 600, marginLeft: 2 }}>
-              Total: <strong style={{ color: '#5421A8' }}>{filteredContacts.length}</strong>
-            </div>
+
+            <Button
+              icon={<Filter size={13} color="#5421A8" />}
+              onClick={() => {
+                setCompanyFilter('ALL');
+                setDepartmentFilter('ALL');
+                setRoleFilter('ALL');
+                setStatusFilter('ALL');
+                setSearch('');
+              }}
+              style={{
+                borderRadius: 20,
+                fontSize: 12,
+                fontWeight: 600,
+                borderColor: '#E5E7EB',
+                color: '#374151',
+                height: 34,
+                padding: '0 14px',
+              }}
+            >
+              Filter
+            </Button>
+
+            <Button
+              icon={<Download size={13} color="#5421A8" />}
+              onClick={handleExportCSV}
+              style={{
+                borderRadius: 20,
+                fontSize: 12,
+                fontWeight: 600,
+                borderColor: '#E5E7EB',
+                color: '#374151',
+                height: 34,
+                padding: '0 14px',
+              }}
+            >
+              Export
+            </Button>
           </div>
         </div>
 
-        {/* Clean Dashboard-Style Table */}
+        {/* High-Contrast Deep Purple Header Table (Matching Image 2) */}
         <div style={{ overflowX: 'auto', width: '100%' }}>
-          <table style={{ width: '100%', borderCollapse: 'separate', borderSpacing: 0, textAlign: 'left' }}>
+          <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
             <thead>
-              <tr style={{ backgroundColor: '#FAF9FE' }}>
-                <th style={{ padding: '9px 12px', fontSize: 10.5, color: '#6B7280', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.4px', borderTopLeftRadius: 8, borderBottomLeftRadius: 8, minWidth: 200 }}>
+              <tr style={{ background: 'linear-gradient(135deg, #4C1D95 0%, #3B0764 100%)', color: '#FFFFFF' }}>
+                <th style={{ padding: '12px 14px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', width: 44, textAlign: 'center' }}>
+                  #
+                </th>
+                <th style={{ padding: '12px 14px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
                   Contact Person
                 </th>
-                <th style={{ padding: '9px 12px', fontSize: 10.5, color: '#6B7280', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.4px', minWidth: 190 }}>
+                <th style={{ padding: '12px 14px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
                   Associated Company
                 </th>
-                <th style={{ padding: '9px 12px', fontSize: 10.5, color: '#6B7280', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.4px', minWidth: 150 }}>
+                <th style={{ padding: '12px 14px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
                   Department
                 </th>
-                <th style={{ padding: '9px 12px', fontSize: 10.5, color: '#6B7280', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.4px', width: 140, textAlign: 'center' }}>
+                <th style={{ padding: '12px 14px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px', textAlign: 'center' }}>
                   Contact Role
                 </th>
-                <th style={{ padding: '9px 12px', fontSize: 10.5, color: '#6B7280', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.4px', minWidth: 180 }}>
+                <th style={{ padding: '12px 14px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
                   Email & Phone
                 </th>
-                <th style={{ padding: '9px 12px', fontSize: 10.5, color: '#6B7280', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.4px', width: 90, textAlign: 'center' }}>
+                <th style={{ padding: '12px 14px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px', textAlign: 'center' }}>
                   Status
                 </th>
-                <th style={{ padding: '9px 12px', fontSize: 10.5, color: '#6B7280', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.4px', textAlign: 'right', borderTopRightRadius: 8, borderBottomRightRadius: 8, width: 130 }}>
+                <th style={{ padding: '12px 14px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px', textAlign: 'center' }}>
                   Actions
                 </th>
               </tr>
@@ -683,29 +662,36 @@ export const CustomerContactsPage: React.FC<{ embedded?: boolean }> = ({ embedde
             <tbody>
               {filteredContacts.length === 0 ? (
                 <tr>
-                  <td colSpan={7} style={{ padding: '36px', textAlign: 'center', color: '#9CA3AF', fontSize: 13, fontStyle: 'italic' }}>
+                  <td colSpan={8} style={{ padding: '36px', textAlign: 'center', color: '#6B7280', fontSize: 13, fontStyle: 'italic' }}>
                     No contact persons match your search or filter.
                   </td>
                 </tr>
               ) : (
-                filteredContacts.map(cnt => {
+                filteredContacts.map((cnt, index) => {
                   return (
                     <tr
                       key={cnt.id}
                       style={{
+                        borderBottom: '1px solid #F3F4F6',
+                        backgroundColor: index % 2 === 0 ? '#FFFFFF' : '#FAF9FE',
                         transition: 'background-color 0.15s ease',
                       }}
-                      onMouseEnter={e => (e.currentTarget.style.backgroundColor = '#FBF9FF')}
-                      onMouseLeave={e => (e.currentTarget.style.backgroundColor = 'transparent')}
+                      onMouseEnter={e => (e.currentTarget.style.backgroundColor = '#F5F0FF')}
+                      onMouseLeave={e => (e.currentTarget.style.backgroundColor = index % 2 === 0 ? '#FFFFFF' : '#FAF9FE')}
                     >
+                      {/* # */}
+                      <td style={{ padding: '12px 14px', textAlign: 'center', fontWeight: 800, color: '#1E1B4B', fontSize: 12 }}>
+                        {index + 1}
+                      </td>
+
                       {/* 1. Contact Person Name, Title, and Primary Flag */}
-                      <td style={{ padding: '12px 12px', borderBottom: '1px solid #F3F0FA' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                      <td style={{ padding: '12px 14px' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
                           <span
                             style={{
-                              fontWeight: 700,
-                              color: '#1F2937',
-                              fontSize: 12.5,
+                              fontWeight: 800,
+                              color: '#1E1B4B',
+                              fontSize: 13,
                               cursor: 'pointer',
                             }}
                             onClick={() => setViewingContact(cnt)}
@@ -728,40 +714,41 @@ export const CustomerContactsPage: React.FC<{ embedded?: boolean }> = ({ embedde
                             </span>
                           )}
                         </div>
-                        <div style={{ fontSize: 11.5, color: '#6B7280', marginTop: 2 }}>
+                        <div style={{ fontSize: 11.5, color: '#6B7280', marginTop: 3 }}>
                           {cnt.designation} &bull; <span style={{ color: '#9CA3AF' }}>{cnt.branchLocation || 'HQ'}</span>
                         </div>
                       </td>
 
                       {/* 2. Associated Company */}
-                      <td style={{ padding: '12px 12px', borderBottom: '1px solid #F3F0FA' }}>
-                        <div style={{ fontWeight: 600, color: '#5421A8', fontSize: 12.5 }}>
+                      <td style={{ padding: '12px 14px' }}>
+                        <div style={{ fontWeight: 800, color: '#1E1B4B', fontSize: 13 }}>
                           {cnt.customerName}
                         </div>
-                        <div style={{ fontSize: 11, color: '#9CA3AF', marginTop: 1 }}>
+                        <div style={{ fontSize: 11, color: '#9CA3AF', marginTop: 2 }}>
                           Rep: {cnt.assignedAccountManager || 'Vikram Seth'}
                         </div>
                       </td>
 
                       {/* 3. Department */}
-                      <td style={{ padding: '12px 12px', borderBottom: '1px solid #F3F0FA', whiteSpace: 'nowrap' }}>
+                      <td style={{ padding: '12px 14px' }}>
                         <span style={{ fontSize: 12, fontWeight: 600, color: '#374151' }}>
                           {cnt.department}
                         </span>
                       </td>
 
                       {/* 4. Contact Role */}
-                      <td style={{ padding: '12px 12px', textAlign: 'center', borderBottom: '1px solid #F3F0FA', whiteSpace: 'nowrap' }}>
+                      <td style={{ padding: '12px 14px', textAlign: 'center' }}>
                         <span
                           style={{
                             backgroundColor: cnt.contactRole === 'Decision Maker' ? '#ECFDF5' : cnt.contactRole === 'Procurement Specialist' ? '#EEF2FF' : '#FAF5FF',
-                            color: cnt.contactRole === 'Decision Maker' ? '#059669' : cnt.contactRole === 'Procurement Specialist' ? '#4338CA' : '#7C3AED',
-                            padding: '3px 9px',
+                            color: cnt.contactRole === 'Decision Maker' ? '#059669' : cnt.contactRole === 'Procurement Specialist' ? '#4338CA' : '#4C1D95',
+                            padding: '3px 10px',
                             borderRadius: 14,
-                            fontSize: 10.5,
+                            fontSize: 11,
                             fontWeight: 700,
                             display: 'inline-block',
                             border: '1px solid rgba(0,0,0,0.06)',
+                            whiteSpace: 'nowrap',
                           }}
                         >
                           {cnt.contactRole || 'Key Stakeholder'}
@@ -769,24 +756,26 @@ export const CustomerContactsPage: React.FC<{ embedded?: boolean }> = ({ embedde
                       </td>
 
                       {/* 5. Email & Phone */}
-                      <td style={{ padding: '12px 12px', borderBottom: '1px solid #F3F0FA' }}>
-                        <div style={{ fontSize: 11.5, color: '#374151', display: 'flex', alignItems: 'center', gap: 5 }}>
-                          <Mail size={12} color="#7544D6" /> {cnt.email}
+                      <td style={{ padding: '12px 14px' }}>
+                        <div style={{ fontSize: 11.5, color: '#374151', display: 'flex', alignItems: 'center', gap: 6 }}>
+                          <Mail size={13} color="#7544D6" style={{ flexShrink: 0 }} />
+                          <span style={{ wordBreak: 'break-all' }}>{cnt.email}</span>
                         </div>
-                        <div style={{ fontSize: 11.5, color: '#6B7280', marginTop: 2, display: 'flex', alignItems: 'center', gap: 5 }}>
-                          <Phone size={12} color="#10B981" /> {cnt.phone}
+                        <div style={{ fontSize: 11.5, color: '#6B7280', marginTop: 4, display: 'flex', alignItems: 'center', gap: 6 }}>
+                          <Phone size={13} color="#10B981" style={{ flexShrink: 0 }} />
+                          <span>{cnt.phone}</span>
                         </div>
                       </td>
 
                       {/* 6. Status Badge */}
-                      <td style={{ padding: '12px 12px', textAlign: 'center', borderBottom: '1px solid #F3F0FA', whiteSpace: 'nowrap' }}>
+                      <td style={{ padding: '12px 14px', textAlign: 'center', whiteSpace: 'nowrap' }}>
                         <span
                           style={{
                             backgroundColor: cnt.status === 'Active' ? '#DCFCE7' : '#F3F4F6',
                             color: cnt.status === 'Active' ? '#15803D' : '#6B7280',
                             padding: '3px 10px',
                             borderRadius: 14,
-                            fontSize: 10.5,
+                            fontSize: 11,
                             fontWeight: 700,
                             display: 'inline-block',
                             boxShadow: cnt.status === 'Active' ? '0 1px 2px rgba(21, 128, 61, 0.15)' : 'none',
@@ -797,76 +786,66 @@ export const CustomerContactsPage: React.FC<{ embedded?: boolean }> = ({ embedde
                       </td>
 
                       {/* 7. Quick Actions */}
-                      <td style={{ padding: '12px 12px', textAlign: 'right', borderBottom: '1px solid #F3F0FA', whiteSpace: 'nowrap' }}>
-                        <Space size={3}>
-                          <Tooltip title="View Stakeholder Profile">
-                            <Button
-                              type="text"
-                              size="small"
-                              style={{
-                                color: '#5421A8',
-                                width: 26,
-                                height: 26,
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                padding: 0,
-                              }}
-                              icon={<Eye size={14} />}
-                              onClick={() => setViewingContact(cnt)}
-                            />
-                          </Tooltip>
-                          <Tooltip title="Edit Contact">
-                            <Button
-                              type="text"
-                              size="small"
-                              style={{
-                                color: '#7544D6',
-                                width: 26,
-                                height: 26,
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                padding: 0,
-                              }}
-                              icon={<Edit size={14} />}
-                              onClick={() => handleOpenEdit(cnt)}
-                            />
-                          </Tooltip>
-                          <Tooltip title={cnt.status === 'Active' ? 'Deactivate Contact' : 'Activate Contact'}>
-                            <Button
-                              type="text"
-                              size="small"
-                              style={{
-                                color: cnt.status === 'Active' ? '#F59E0B' : '#10B981',
-                                width: 26,
-                                height: 26,
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                padding: 0,
-                              }}
-                              icon={<ShieldAlert size={14} />}
-                              onClick={() => handleToggleStatus(cnt)}
-                            />
-                          </Tooltip>
-                          <Tooltip title="Remove Contact">
-                            <Button
-                              type="text"
-                              size="small"
-                              danger
-                              style={{
-                                width: 26,
-                                height: 26,
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                padding: 0,
-                              }}
-                              icon={<Trash2 size={14} />}
-                              onClick={() => handleDelete(cnt)}
-                            />
-                          </Tooltip>
+                      <td style={{ padding: '12px 14px', textAlign: 'center', whiteSpace: 'nowrap' }}>
+                        <Space size={4}>
+                          <Button
+                            type="text"
+                            size="small"
+                            onClick={() => setViewingContact(cnt)}
+                            style={{
+                              borderRadius: 16,
+                              fontSize: 11.5,
+                              fontWeight: 700,
+                              color: '#4C1D95',
+                              backgroundColor: '#F3E8FF',
+                              border: '1px solid #E9D5FF',
+                              height: 28,
+                              padding: '0 10px',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: 4,
+                            }}
+                          >
+                            <Eye size={12} /> View
+                          </Button>
+                          <Button
+                            type="text"
+                            size="small"
+                            onClick={() => handleOpenEdit(cnt)}
+                            style={{
+                              borderRadius: 16,
+                              fontSize: 11.5,
+                              fontWeight: 700,
+                              color: '#374151',
+                              backgroundColor: '#F3F4F6',
+                              border: '1px solid #E5E7EB',
+                              height: 28,
+                              padding: '0 8px',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                            }}
+                          >
+                            <Edit size={12} />
+                          </Button>
+                          <Button
+                            type="text"
+                            size="small"
+                            danger
+                            onClick={() => handleDelete(cnt)}
+                            style={{
+                              borderRadius: 16,
+                              fontSize: 11.5,
+                              fontWeight: 700,
+                              backgroundColor: '#FEE2E2',
+                              border: '1px solid #FECACA',
+                              height: 28,
+                              padding: '0 8px',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                            }}
+                          >
+                            <Trash2 size={12} />
+                          </Button>
                         </Space>
                       </td>
                     </tr>
@@ -885,7 +864,7 @@ export const CustomerContactsPage: React.FC<{ embedded?: boolean }> = ({ embedde
         title={editingContact ? `Edit Stakeholder: ${editingContact.contactPersonName}` : 'Add New Stakeholder / Contact Person'}
         width={720}
         footer={null}
-        destroyOnClose
+        destroyOnHidden
       >
         <Form form={form} layout="vertical" onFinish={handleSave} style={{ marginTop: 16 }}>
           <Form.Item name="customerId" label="Associated Customer Company" rules={[{ required: true, message: 'Please select company' }]}>
@@ -1037,7 +1016,7 @@ export const CustomerContactsPage: React.FC<{ embedded?: boolean }> = ({ embedde
       <Drawer
         open={!!viewingContact}
         onClose={() => setViewingContact(null)}
-        width={560}
+        size={560}
         title={
           viewingContact ? (
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -1103,3 +1082,4 @@ export const CustomerContactsPage: React.FC<{ embedded?: boolean }> = ({ embedde
     </div>
   );
 };
+

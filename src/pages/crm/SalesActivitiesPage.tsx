@@ -703,7 +703,7 @@ export const SalesActivitiesPage: React.FC = () => {
         onCancel={() => setIsModalOpen(false)}
         title="Log Client Sales Activity"
         footer={null}
-        destroyOnClose
+        destroyOnHidden
       >
         <Form form={form} layout="vertical" onFinish={handleCreateActivity} style={{ marginTop: 14 }}>
           <Row gutter={16}>
