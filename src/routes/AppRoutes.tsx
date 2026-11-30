@@ -50,6 +50,10 @@ import { PurchaseOrdersPage } from '../pages/purchases/PurchaseOrdersPage';
 import { PurchaseRequisitionsPage } from '../pages/purchases/PurchaseRequisitionsPage';
 import { GoodsReceivedPage } from '../pages/purchases/GoodsReceivedPage';
 import { SuppliersPage } from '../pages/purchases/SuppliersPage';
+import { SupplierGroupsPage } from '../pages/purchases/SupplierGroupsPage';
+import { SupplierContactsPage } from '../pages/purchases/SupplierContactsPage';
+import { SupplierQuotationsPage } from '../pages/purchases/SupplierQuotationsPage';
+import { RfqManagementPage } from '../pages/purchases/RfqManagementPage';
 import { PurchaseReturnsPage } from '../pages/purchases/PurchaseReturnsPage';
 import { PurchaseAnalyticsPage } from '../pages/purchases/PurchaseAnalyticsPage';
 import { InvoiceTemplatesPage } from '../pages/billing/InvoiceTemplatesPage';
@@ -58,16 +62,24 @@ import { HrRecruitmentPage } from '../pages/hr/HrRecruitmentPage';
 import { CustomReportBuilderPage } from '../pages/reports/CustomReportBuilderPage';
 import { NotificationsRemindersPage } from '../pages/operations/NotificationsRemindersPage';
 import { RoleBasedDashboardsPage } from '../pages/dashboard/RoleBasedDashboardsPage';
+import { ManufacturingProductionPage } from '../pages/mfg/ManufacturingProductionPage';
 
 // Inventory Management Pages
 import { InventoryOverviewPage } from '../pages/inventory/InventoryOverviewPage';
 import { StockManagementPage } from '../pages/inventory/StockManagementPage';
-import { StockInOutPage } from '../pages/inventory/StockInOutPage';
+import { StockInPage } from '../pages/inventory/StockInPage';
+import { StockOutPage } from '../pages/inventory/StockOutPage';
+import { StockLedgerPage } from '../pages/inventory/StockLedgerPage';
 import { StockTransfersPage } from '../pages/inventory/StockTransfersPage';
 import { StockAdjustmentsPage } from '../pages/inventory/StockAdjustmentsPage';
 import { LowStockAlertsPage } from '../pages/inventory/LowStockAlertsPage';
 import { WarehouseManagementPage } from '../pages/inventory/WarehouseManagementPage';
+import { BatchSerialTrackingPage } from '../pages/inventory/BatchSerialTrackingPage';
+import { StockValuationPage } from '../pages/inventory/StockValuationPage';
+import { InventoryAuditsPage } from '../pages/inventory/InventoryAuditsPage';
 import { InventoryAnalyticsReportsPage } from '../pages/inventory/InventoryAnalyticsReportsPage';
+import { ExpiryTrackingPage } from '../pages/inventory/ExpiryTrackingPage';
+import { BarcodeLabelsPage } from '../pages/inventory/BarcodeLabelsPage';
 
 // Product & Brand Management Pages
 import { AllProductsPage } from '../pages/products/AllProductsPage';
@@ -91,6 +103,8 @@ import { AccountsReceivablePayablePage } from '../pages/finance/AccountsReceivab
 import { EInvoicePage } from '../pages/gst/EInvoicePage';
 import { EWayBillPage } from '../pages/gst/EWayBillPage';
 import { GstReportsPage } from '../pages/gst/GstReportsPage';
+import { ItcReconciliationPage } from '../pages/gst/ItcReconciliationPage';
+import { HsnSummaryPage } from '../pages/gst/HsnSummaryPage';
 import { CreditorsPage } from '../pages/billing/CreditorsPage';
 import { DebtorsPage } from '../pages/billing/DebtorsPage';
 import { OutstandingPayablesPage } from '../pages/billing/OutstandingPayablesPage';
@@ -111,6 +125,7 @@ import { LeadAssignmentsPage } from '../pages/crm/LeadAssignmentsPage';
 import { EnquiriesListPage } from '../pages/crm/EnquiriesListPage';
 import { SalesActivitiesPage } from '../pages/crm/SalesActivitiesPage';
 import { CentralFollowUpsPage } from '../pages/crm/CentralFollowUpsPage';
+import { JournalAndEntriesPage } from '../pages/finance/JournalAndEntriesPage';
 
 
 // Service Pages
@@ -174,6 +189,7 @@ import { EmployeeManagementPage } from '../pages/hr/EmployeeManagementPage';
 import { AttendanceManagementPage } from '../pages/hr/AttendanceManagementPage';
 import { LeaveManagementPage } from '../pages/hr/LeaveManagementPage';
 import { PayrollManagementPage } from '../pages/payroll/PayrollManagementPage';
+import { EmployeePayslipsPage } from '../pages/hr/EmployeePayslipsPage';
 import { TaskManagementPage } from '../pages/hr/TaskManagementPage';
 import { PerformanceManagementPage } from '../pages/hr/PerformanceManagementPage';
 import { ExpenseManagementPage } from '../pages/hr/ExpenseManagementPage';
@@ -398,19 +414,29 @@ export const AppRoutes: React.FC = () => {
         <Route path="sales/discounts" element={<ModuleAccessRoute><ProductPricingPage /></ModuleAccessRoute>} />
         <Route path="sales/uom" element={<ModuleAccessRoute><GenericModuleView title="Units of Measurement" /></ModuleAccessRoute>} />
 
-        {/* 11. INVENTORY MANAGEMENT */}
+        {/* 11. INVENTORY MANAGEMENT (INTEGRATED ENTERPRISE SUITE) */}
+        <Route path="mfg/production" element={<ModuleAccessRoute><ManufacturingProductionPage /></ModuleAccessRoute>} />
+        <Route path="mfg/bom" element={<ModuleAccessRoute><ManufacturingProductionPage /></ModuleAccessRoute>} />
+        <Route path="mfg/work-orders" element={<ModuleAccessRoute><ManufacturingProductionPage /></ModuleAccessRoute>} />
+        <Route path="mfg/quality-control" element={<ModuleAccessRoute><ManufacturingProductionPage /></ModuleAccessRoute>} />
         <Route path="sales/inventory" element={<ModuleAccessRoute><InventoryOverviewPage /></ModuleAccessRoute>} />
         <Route path="sales/stock-management" element={<ModuleAccessRoute><StockManagementPage /></ModuleAccessRoute>} />
-        <Route path="sales/stock-in-out" element={<ModuleAccessRoute><StockInOutPage /></ModuleAccessRoute>} />
-        <Route path="sales/low-stock-alerts" element={<ModuleAccessRoute><LowStockAlertsPage /></ModuleAccessRoute>} />
+        <Route path="sales/stock-in" element={<ModuleAccessRoute><StockInPage /></ModuleAccessRoute>} />
+        <Route path="sales/stock-out" element={<ModuleAccessRoute><StockOutPage /></ModuleAccessRoute>} />
+        <Route path="sales/stock-ledger" element={<ModuleAccessRoute><StockLedgerPage /></ModuleAccessRoute>} />
+        <Route path="sales/stock-in-out" element={<ModuleAccessRoute><StockLedgerPage /></ModuleAccessRoute>} />
         <Route path="sales/stock-transfers" element={<ModuleAccessRoute><StockTransfersPage /></ModuleAccessRoute>} />
         <Route path="sales/stock-adjustments" element={<ModuleAccessRoute><StockAdjustmentsPage /></ModuleAccessRoute>} />
         <Route path="sales/warehouses" element={<ModuleAccessRoute><WarehouseManagementPage /></ModuleAccessRoute>} />
-        <Route path="sales/inventory-reports" element={<ModuleAccessRoute><InventoryAnalyticsReportsPage /></ModuleAccessRoute>} />
-        <Route path="sales/stock-valuation" element={<ModuleAccessRoute><InventoryAnalyticsReportsPage /></ModuleAccessRoute>} />
+        <Route path="sales/batch-serial" element={<ModuleAccessRoute><BatchSerialTrackingPage /></ModuleAccessRoute>} />
         <Route path="sales/reorder-levels" element={<ModuleAccessRoute><LowStockAlertsPage /></ModuleAccessRoute>} />
-        <Route path="sales/stock-history" element={<ModuleAccessRoute><StockInOutPage /></ModuleAccessRoute>} />
-        <Route path="sales/batch-serial" element={<ModuleAccessRoute><InventoryAnalyticsReportsPage /></ModuleAccessRoute>} />
+        <Route path="sales/low-stock-alerts" element={<ModuleAccessRoute><LowStockAlertsPage /></ModuleAccessRoute>} />
+        <Route path="sales/barcodes" element={<ModuleAccessRoute><BarcodeLabelsPage /></ModuleAccessRoute>} />
+        <Route path="sales/stock-valuation" element={<ModuleAccessRoute><StockValuationPage /></ModuleAccessRoute>} />
+        <Route path="sales/inventory-audits" element={<ModuleAccessRoute><InventoryAuditsPage /></ModuleAccessRoute>} />
+        <Route path="sales/inventory-reports" element={<ModuleAccessRoute><InventoryAnalyticsReportsPage /></ModuleAccessRoute>} />
+        <Route path="sales/stock-history" element={<ModuleAccessRoute><StockLedgerPage /></ModuleAccessRoute>} />
+        <Route path="sales/expiry-tracking" element={<ModuleAccessRoute><ExpiryTrackingPage /></ModuleAccessRoute>} />
 
         {/* 01. DASHBOARD */}
         <Route path="sales/dashboard" element={<SalesDashboard />} />
@@ -419,23 +445,28 @@ export const AppRoutes: React.FC = () => {
         {/* 04. SALES MANAGEMENT */}
         <Route path="sales/pos" element={<ModuleAccessRoute><PosSalesPage /></ModuleAccessRoute>} />
 
-        {/* 12. PURCHASE MANAGEMENT */}
+        {/* 12. PURCHASE MANAGEMENT & SUPPLIERS */}
         <Route path="sales/purchases" element={<ModuleAccessRoute><PurchaseOverviewPage /></ModuleAccessRoute>} />
         <Route path="sales/purchase-orders" element={<ModuleAccessRoute><PurchaseOrdersPage /></ModuleAccessRoute>} />
         <Route path="sales/purchase-bills" element={<ModuleAccessRoute><PurchaseInvoicesBillsPage /></ModuleAccessRoute>} />
         <Route path="sales/payments-made" element={<ModuleAccessRoute><PaymentsMadePage /></ModuleAccessRoute>} />
         <Route path="sales/grn" element={<ModuleAccessRoute><GoodsReceivedPage /></ModuleAccessRoute>} />
         <Route path="sales/suppliers" element={<ModuleAccessRoute><SuppliersPage /></ModuleAccessRoute>} />
+        <Route path="sales/supplier-groups" element={<ModuleAccessRoute><SupplierGroupsPage /></ModuleAccessRoute>} />
+        <Route path="sales/supplier-contacts" element={<ModuleAccessRoute><SupplierContactsPage /></ModuleAccessRoute>} />
+        <Route path="sales/purchase-requisitions" element={<ModuleAccessRoute><PurchaseRequisitionsPage /></ModuleAccessRoute>} />
+        <Route path="sales/rfqs" element={<ModuleAccessRoute><RfqManagementPage /></ModuleAccessRoute>} />
+        <Route path="sales/supplier-quotations" element={<ModuleAccessRoute><SupplierQuotationsPage /></ModuleAccessRoute>} />
         <Route path="sales/purchase-returns" element={<ModuleAccessRoute><PurchaseReturnsPage /></ModuleAccessRoute>} />
         <Route path="sales/purchase-analytics" element={<ModuleAccessRoute><PurchaseAnalyticsPage /></ModuleAccessRoute>} />
-        <Route path="sales/purchase-requisitions" element={<ModuleAccessRoute><PurchaseRequisitionsPage /></ModuleAccessRoute>} />
-        <Route path="sales/rfqs" element={<ModuleAccessRoute><PurchaseRequisitionsPage /></ModuleAccessRoute>} />
-        <Route path="sales/supplier-payments" element={<ModuleAccessRoute><GenericModuleView title="Supplier Payments" /></ModuleAccessRoute>} />
+        <Route path="sales/supplier-payments" element={<ModuleAccessRoute><PaymentsMadePage /></ModuleAccessRoute>} />
+        <Route path="purchases/payments" element={<ModuleAccessRoute><PaymentsMadePage /></ModuleAccessRoute>} />
 
         {/* 13. FINANCE & ACCOUNTS */}
         <Route path="billing" element={<AllInvoicesPage />} />
         <Route path="finance/invoices" element={<AllInvoicesPage />} />
         <Route path="finance/create-invoice" element={<CreateInvoicePage />} />
+        <Route path="sales/create-invoice" element={<CreateInvoicePage />} />
         <Route path="sales/invoices" element={<AllInvoicesPage />} />
         <Route path="finance/chart-of-accounts" element={<ChartOfAccountsPage />} />
         <Route path="finance/bank-reconciliation" element={<BankReconciliationPage />} />
@@ -444,16 +475,20 @@ export const AppRoutes: React.FC = () => {
         <Route path="finance/credit-debit-notes" element={<UnifiedNotesPage />} />
         <Route path="finance/gst/e-invoice" element={<EInvoicePage />} />
         <Route path="finance/gst/e-way-bill" element={<EWayBillPage />} />
+        <Route path="finance/gst/itc-reconciliation" element={<ItcReconciliationPage />} />
+        <Route path="finance/gst/hsn-summary" element={<Navigate to="/app/finance/gst/reports?tab=hsn" replace />} />
         <Route path="finance/gst/reports" element={<GstReportsPage />} />
+        <Route path="finance/gst/returns" element={<Navigate to="/app/finance/gst/reports" replace />} />
+        <Route path="finance/gst/gstr9" element={<Navigate to="/app/finance/gst/reports?tab=gstr9" replace />} />
         <Route path="finance/proforma-invoices" element={<GenericModuleView title="Proforma Invoices" />} />
         <Route path="finance/credit-notes" element={<CreditNotesPage />} />
         <Route path="finance/debit-notes" element={<DebitNotesPage />} />
         <Route path="finance/creditors" element={<CreditorsPage />} />
         <Route path="finance/debtors" element={<DebtorsPage />} />
         <Route path="finance/general-ledger" element={<GenericModuleView title="General Ledger" />} />
-        <Route path="finance/journal-entries" element={<GenericModuleView title="Journal Entries" />} />
+        <Route path="finance/journal-entries" element={<JournalAndEntriesPage />} />
         <Route path="finance/cash-flow" element={<GenericModuleView title="Cash Flow" />} />
-        <Route path="finance/income" element={<GenericModuleView title="Income" />} />
+        <Route path="finance/income" element={<Navigate to="/app/finance/journal-entries?tab=income" replace />} />
         <Route path="finance/balance-sheet" element={<GenericModuleView title="Balance Sheet" />} />
         <Route path="finance/invoice-templates" element={<InvoiceTemplatesPage />} />
         <Route path="finance/payment-reminders" element={<PaymentRemindersPage />} />
@@ -463,7 +498,7 @@ export const AppRoutes: React.FC = () => {
         <Route path="finance/reconciliation" element={<GenericModuleView title="Payment Reconciliation" />} />
         <Route path="finance/receivables" element={<OutstandingReceivablesPage />} />
         <Route path="finance/payables" element={<OutstandingPayablesPage />} />
-        <Route path="finance/expenses" element={<GenericModuleView title="Expenses" />} />
+        <Route path="finance/expenses" element={<Navigate to="/app/finance/journal-entries?tab=expenses" replace />} />
         <Route path="finance/tax" element={<TaxConfigurationPage />} />
         <Route path="finance/bank-cash" element={<GenericModuleView title="Cash & Bank" />} />
         <Route path="finance/profit-loss" element={<GenericModuleView title="Profit & Loss" />} />
@@ -510,7 +545,12 @@ export const AppRoutes: React.FC = () => {
         <Route path="hr/attendance" element={<AttendanceManagementPage />} />
         <Route path="hr/leave" element={<LeaveManagementPage />} />
         <Route path="hr/payroll" element={<PayrollManagementPage />} />
-        <Route path="hr/payslips" element={<GenericModuleView title="Employee Payslips" />} />
+        <Route path="hr/salary-advance" element={<Navigate to="/app/hr/payroll?tab=loans" replace />} />
+        <Route path="payroll" element={<PayrollManagementPage />} />
+        <Route path="payroll/dashboard" element={<Navigate to="/app/hr/payroll" replace />} />
+        <Route path="payroll/processing" element={<Navigate to="/app/hr/payroll?tab=processing" replace />} />
+        <Route path="payroll/payslips" element={<Navigate to="/app/hr/payroll?tab=payslips" replace />} />
+        <Route path="hr/payslips" element={<EmployeePayslipsPage />} />
         <Route path="hr/tasks" element={<TaskManagementPage />} />
         <Route path="hr/performance" element={<PerformanceManagementPage />} />
         <Route path="hr/expenses" element={<ExpenseManagementPage />} />
@@ -601,6 +641,9 @@ export const AppRoutes: React.FC = () => {
 
         {/* 16. SETTINGS */}
         <Route path="settings" element={<SettingsPage />} />
+        <Route path="settings/company" element={<SettingsPage />} />
+        <Route path="settings/profile" element={<SettingsPage />} />
+        <Route path="settings/company-profile" element={<SettingsPage />} />
         <Route path="settings/branches" element={<GenericModuleView title="Branch Management" />} />
         <Route path="settings/users" element={<UserManagementPage />} />
         <Route path="settings/roles" element={<RolesPermissionsPage />} />

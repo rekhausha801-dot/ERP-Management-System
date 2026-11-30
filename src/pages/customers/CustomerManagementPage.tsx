@@ -80,6 +80,9 @@ import {
 } from '../../mock/salesServiceData';
 import { INITIAL_SALES_ACTIVITIES } from '../../mock/crmCustomerStore';
 import type { Enquiry, Quotation, SalesOrder, Payment, ServiceTicket, Invoice } from '../../types';
+import { CustomerGroupsPage } from './CustomerGroupsPage';
+import { CustomerContactsPage } from './CustomerContactsPage';
+import { Boxes, UserCheck } from 'lucide-react';
 
 const avatarMap: Record<string, string> = {
   'Vikram Seth': 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=60&auto=format&fit=crop&q=80',
@@ -89,6 +92,7 @@ const avatarMap: Record<string, string> = {
 const defaultAvatar = 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=60&auto=format&fit=crop&q=80';
 
 export const CustomerManagementPage: React.FC = () => {
+  const [activeCustomerTab, setActiveCustomerTab] = useState<'all' | 'groups' | 'contacts'>('all');
   const [customers, setCustomers] = useState<ExtendedCustomer[]>(INITIAL_CUSTOMERS);
   const [followUps, setFollowUps] = useState<CustomerFollowUp[]>(INITIAL_FOLLOW_UPS);
   const [communications, setCommunications] = useState<CustomerCommunication[]>(INITIAL_COMMUNICATIONS);
@@ -619,6 +623,86 @@ export const CustomerManagementPage: React.FC = () => {
         </div>
       </div>
 
+      {/* Unified Luxury Section Navigation Tabs */}
+      <div
+        style={{
+          background: 'linear-gradient(135deg, #FFFFFF 0%, #FAF8FF 100%)',
+          borderRadius: 16,
+          padding: '8px 14px',
+          border: '1px solid #ECE8F6',
+          boxShadow: '0 4px 16px rgba(110, 86, 207, 0.05)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 12,
+          flexWrap: 'wrap',
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          {[
+            { key: 'all', label: 'All Customers', icon: <Users size={15} />, count: totalCustomersCount },
+            { key: 'groups', label: 'Customer Groups', icon: <Boxes size={15} /> },
+            { key: 'contacts', label: 'Customer Contacts', icon: <UserCheck size={15} /> },
+          ].map((tab) => {
+            const isActive = activeCustomerTab === tab.key;
+            return (
+              <button
+                key={tab.key}
+                type="button"
+                onClick={() => setActiveCustomerTab(tab.key as any)}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 8,
+                  padding: '8px 16px',
+                  borderRadius: 10,
+                  fontSize: 12.5,
+                  fontWeight: 700,
+                  whiteSpace: 'nowrap',
+                  cursor: 'pointer',
+                  transition: 'all 0.2s cubic-bezier(0.4, 0, 0.2, 1)',
+                  border: isActive ? '1px solid #583EC7' : '1px solid #E2E8F0',
+                  background: isActive
+                    ? 'linear-gradient(135deg, #19153B 0%, #583EC7 100%)'
+                    : '#FFFFFF',
+                  color: isActive ? '#FFFFFF' : '#475569',
+                  boxShadow: isActive ? '0 4px 14px rgba(88, 62, 199, 0.25)' : '0 1px 3px rgba(0,0,0,0.02)',
+                }}
+              >
+                <span style={{ color: isActive ? '#FFFFFF' : '#6E56CF', display: 'flex', alignItems: 'center' }}>
+                  {tab.icon}
+                </span>
+                <span>{tab.label}</span>
+                {tab.count !== undefined && (
+                  <span
+                    style={{
+                      fontSize: 10.5,
+                      fontWeight: 800,
+                      padding: '1px 7px',
+                      borderRadius: 12,
+                      background: isActive ? 'rgba(255,255,255,0.2)' : '#EDE9FE',
+                      color: isActive ? '#FFFFFF' : '#6E56CF',
+                    }}
+                  >
+                    {tab.count}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+
+        <div style={{ fontSize: 12, color: '#64748B', fontWeight: 600 }}>
+          Module: <strong style={{ color: '#19153B' }}>Sri Thillai CRM & Enterprise Accounts</strong>
+        </div>
+      </div>
+
+      {activeCustomerTab === 'groups' && <CustomerGroupsPage embedded={true} />}
+      {activeCustomerTab === 'contacts' && <CustomerContactsPage embedded={true} />}
+
+      {activeCustomerTab === 'all' && (
+      <>
+
       {/* 2. Top 4 Compact Premium KPI Cards */}
       <div
         style={{
@@ -1100,6 +1184,8 @@ export const CustomerManagementPage: React.FC = () => {
           </table>
         </div>
       </div>
+      </>
+      )}
 
       {/* ========================================================= */}
       {/* 360° CUSTOMER PROFILE DRAWER                             */}
@@ -1342,6 +1428,54 @@ export const CustomerManagementPage: React.FC = () => {
                         ]}
                         locale={{ emptyText: 'No payments recorded.' }}
                       />
+                    </div>
+                  ),
+                },
+                {
+                  key: 'contacts-tab',
+                  label: (
+                    <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                      <Users size={14} /> Customer Contacts
+                    </span>
+                  ),
+                  children: (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <span style={{ fontSize: 13, fontWeight: 700, color: '#1E1B4B' }}>Authorized Representatives & Billing Contacts</span>
+                        <Button size="small" type="primary" style={{ borderRadius: 6, backgroundColor: '#5421A8', borderColor: '#5421A8' }}>
+                          + Add Representative
+                        </Button>
+                      </div>
+
+                      {/* Primary Contact Card */}
+                      <div style={{ background: '#FAF5FF', border: '1.5px solid #DDD6FE', borderRadius: 10, padding: '14px 16px' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                          <div>
+                            <span style={{ fontSize: 14, fontWeight: 800, color: '#1E1B4B' }}>{selectedCustomer.contactPerson || selectedCustomer.name}</span>
+                            <Tag color="purple" style={{ marginLeft: 8, fontWeight: 700 }}>Primary Key Contact</Tag>
+                          </div>
+                          <span style={{ fontSize: 12, color: '#6B7280' }}>Procurement Head</span>
+                        </div>
+                        <div style={{ display: 'flex', gap: 24, marginTop: 8, fontSize: 12.5, color: '#4B5563' }}>
+                          <span>📞 Phone: <strong>{selectedCustomer.phone || '+91 98401 23456'}</strong></span>
+                          <span>✉ Email: <strong>{selectedCustomer.email || 'billing@customer.com'}</strong></span>
+                        </div>
+                      </div>
+
+                      {/* Secondary / Department Contacts */}
+                      <div style={{ background: '#FFFFFF', border: '1px solid #E5E7EB', borderRadius: 10, padding: '14px 16px' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                          <div>
+                            <span style={{ fontSize: 13.5, fontWeight: 700, color: '#1E1B4B' }}>Accounts & Audit Department</span>
+                            <Tag color="blue" style={{ marginLeft: 8 }}>Finance Contact</Tag>
+                          </div>
+                          <span style={{ fontSize: 12, color: '#6B7280' }}>Finance Executive</span>
+                        </div>
+                        <div style={{ display: 'flex', gap: 24, marginTop: 8, fontSize: 12.5, color: '#4B5563' }}>
+                          <span>📞 Phone: <strong>+91 44 2819 4400</strong></span>
+                          <span>✉ Email: <strong>accounts@{selectedCustomer.code.toLowerCase()}.in</strong></span>
+                        </div>
+                      </div>
                     </div>
                   ),
                 },

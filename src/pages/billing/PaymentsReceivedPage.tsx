@@ -227,9 +227,8 @@ export const PaymentsReceivedPage: React.FC = () => {
       dataIndex: 'amountReceived',
       key: 'amountReceived',
       width: 150,
-      align: 'right' as const,
       render: (v: number) => (
-        <div style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
+        <div style={{ textAlign: 'left', whiteSpace: 'nowrap' }}>
           <span style={{ fontWeight: 800, color: '#059669', fontSize: 13.5, fontVariantNumeric: 'tabular-nums' }}>
             ₹{v.toLocaleString('en-IN')}
           </span>
@@ -331,14 +330,14 @@ export const PaymentsReceivedPage: React.FC = () => {
 
   return (
     <div style={{ padding: '0 4px', display: 'flex', flexDirection: 'column', gap: 16 }}>
-      {/* 1. PAGE HEADER BANNER (Single Row Layout matching Purple ERP Theme) */}
+      {/* 1. PAGE HEADER BANNER */}
       <div
         style={{
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'center',
-          gap: 16,
-          padding: '12px 20px',
+          gap: 20,
+          padding: '14px 20px',
           backgroundColor: PURPLE_LIGHT_BG,
           borderRadius: 16,
           border: `1px solid ${PURPLE_BORDER}`,
@@ -347,11 +346,11 @@ export const PaymentsReceivedPage: React.FC = () => {
           boxSizing: 'border-box',
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 14, minWidth: 0, flex: 1 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 14, minWidth: 'max-content', flexShrink: 0 }}>
           <div
             style={{
-              width: 42,
-              height: 42,
+              width: 44,
+              height: 44,
               borderRadius: 12,
               backgroundColor: '#EDE7F6',
               display: 'flex',
@@ -364,23 +363,23 @@ export const PaymentsReceivedPage: React.FC = () => {
           >
             <CreditCard size={22} />
           </div>
-          <div style={{ minWidth: 0 }}>
-            <h1 style={{ margin: 0, fontSize: 20, fontWeight: 800, color: '#0F172A', letterSpacing: '-0.02em', whiteSpace: 'nowrap' }}>
+          <div>
+            <h1 style={{ margin: 0, fontSize: 19, fontWeight: 800, color: '#0F172A', letterSpacing: '-0.02em', whiteSpace: 'nowrap' }}>
               Payments Received (Collections)
             </h1>
-            <p style={{ margin: 0, fontSize: 12, color: '#6B7280', fontWeight: 500, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-              Track customer incoming collections, bank remittances, advance deposits, and invoice-wise settlement allocations.
+            <p style={{ margin: '2px 0 0 0', fontSize: 12, color: '#6B7280', fontWeight: 500, whiteSpace: 'nowrap' }}>
+              Track customer collections, remittances, advance deposits, and settlement allocations.
             </p>
           </div>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0, marginLeft: 'auto' }}>
           <Button
             icon={<Printer size={14} />}
             onClick={() => window.print()}
             style={{ borderRadius: 10, height: 38, fontWeight: 600, borderColor: '#CBD5E1' }}
           >
-            Print Receipts Log
+            Print Log
           </Button>
           <Button
             icon={<Download size={14} />}
@@ -415,15 +414,12 @@ export const PaymentsReceivedPage: React.FC = () => {
           {/* Card 1: Total Receipts (Soft Lavender/Purple Theme) */}
           <Col xs={24} sm={12} md={6}>
             <div
-              onClick={() => setActiveTab('all')}
               style={{
                 background: 'linear-gradient(180deg, #FAF5FF 0%, #F5EEFD 100%)',
                 borderRadius: 16,
                 padding: '16px 18px',
-                border: activeTab === 'all' ? `1.5px solid ${ROYAL_PURPLE}` : '1px solid #E9D5FF',
+                border: '1px solid #E9D5FF',
                 boxShadow: '0 2px 10px rgba(68, 26, 135, 0.05)',
-                cursor: 'pointer',
-                transition: 'all 0.2s ease',
                 display: 'flex',
                 flexDirection: 'column',
                 justifyContent: 'space-between',

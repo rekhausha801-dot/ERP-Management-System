@@ -407,8 +407,13 @@ export const EInvoicePage: React.FC = () => {
             <ShieldCheck size={22} />
           </div>
           <div>
-            <div style={{ fontSize: 18, fontWeight: 800, color: '#111827', letterSpacing: '-0.01em' }}>
-              E-Invoicing Portal (IRN & QR)
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              <span style={{ fontSize: 18, fontWeight: 800, color: '#111827', letterSpacing: '-0.01em' }}>
+                E-Invoicing Portal (IRN & QR)
+              </span>
+              <Tag color="default" style={{ borderRadius: 6, fontWeight: 600, fontSize: 11 }}>
+                Portal: Not connected
+              </Tag>
             </div>
             <div style={{ fontSize: 12.5, color: '#6B7280', marginTop: 2 }}>
               Automated GST E-Invoicing compliant with NIC IRP specifications, B2B digitally signed IRN & QR embedding.

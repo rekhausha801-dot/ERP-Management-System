@@ -120,8 +120,23 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const navigate = useNavigate();
   const location = useLocation();
   const { logout, user } = useAuth();
+  const [navVersion, setNavVersion] = React.useState(0);
 
-  const navigationSections = getFilteredNavigation(user?.role);
+  React.useEffect(() => {
+    const handleConfigUpdate = () => setNavVersion((v) => v + 1);
+    window.addEventListener('erp_gst_config_updated', handleConfigUpdate);
+    window.addEventListener('erp_business_type_updated', handleConfigUpdate);
+    window.addEventListener('storage', handleConfigUpdate);
+    return () => {
+      window.removeEventListener('erp_gst_config_updated', handleConfigUpdate);
+      window.removeEventListener('erp_business_type_updated', handleConfigUpdate);
+      window.removeEventListener('storage', handleConfigUpdate);
+    };
+  }, []);
+
+  const navigationSections = React.useMemo(() => {
+    return getFilteredNavigation(user?.role);
+  }, [user?.role, navVersion]);
   const pkgMeta = ERP_PACKAGES[packageType] || ERP_PACKAGES.COMPLETE;
 
   // Map navigation items to Ant Design Menu items using unique key (item.key) to prevent React key collisions
@@ -163,7 +178,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   };
 
   const antMenuItems = navigationSections.map((section) => {
-    if (section.route || !section.children || section.children.length === 0) {
+    if (!section.children || section.children.length === 0) {
       return {
         key: section.key,
         icon: React.createElement(section.icon, { size: 16, style: { marginRight: 8 } }),
@@ -173,25 +188,39 @@ export const Sidebar: React.FC<SidebarProps> = ({
     return {
       key: section.key,
       icon: React.createElement(section.icon, { size: 16, style: { marginRight: 8 } }),
-      label: section.label,
+      label: section.route ? (
+        <span
+          onClick={(e) => {
+            e.stopPropagation();
+            navigate(section.route!);
+            if (mobileOpen && onMobileClose) onMobileClose();
+          }}
+          style={{ cursor: 'pointer' }}
+        >
+          {section.label}
+        </span>
+      ) : (
+        section.label
+      ),
       children: section.children.map(buildAntMenuItem),
     };
   });
 
-  // Find active selected key based on location.pathname
+  // Find active selected key based on location.pathname and search
   const selectedMenuKey = React.useMemo(() => {
+    const currentFull = location.pathname + location.search;
     for (const section of navigationSections) {
-      if (section.route === location.pathname) {
+      if (section.route === currentFull || section.route === location.pathname) {
         return section.key;
       }
       if (section.children) {
         for (const child of section.children) {
-          if (child.route === location.pathname) {
+          if (child.route === currentFull || child.route === location.pathname) {
             return child.key;
           }
           if (child.children) {
             for (const sub of child.children) {
-              if (sub.route === location.pathname) {
+              if (sub.route === currentFull || sub.route === location.pathname) {
                 return sub.key;
               }
             }
@@ -200,17 +229,18 @@ export const Sidebar: React.FC<SidebarProps> = ({
       }
     }
     return '';
-  }, [location.pathname, navigationSections]);
+  }, [location.pathname, location.search, navigationSections]);
 
   // Find active open group key based on location.pathname
   const findActiveGroupKey = (): string => {
+    const currentFull = location.pathname + location.search;
     for (const section of navigationSections) {
-      if (section.route === location.pathname) {
+      if (section.route === currentFull || section.route === location.pathname) {
         return section.key;
       }
       if (section.children) {
         for (const child of section.children) {
-          if (child.route === location.pathname) {
+          if (child.route === currentFull || child.route === location.pathname) {
             return section.key;
           }
         }

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Table,
   Button,
@@ -11,6 +11,9 @@ import {
   Input,
   InputNumber,
   Drawer,
+  Space,
+  notification,
+  Tooltip,
 } from 'antd';
 import {
   ShieldAlert,
@@ -27,35 +30,209 @@ import {
   Building2,
   Clock,
   DollarSign,
+  Sparkles,
+  FileText,
+  Zap,
 } from 'lucide-react';
 import { SalesModuleHeader } from '../sales/SalesPages';
 import { SalesKpiCardsRow } from '../../components/dashboard/SalesKpiCardsRow';
 import { useNavigate } from 'react-router-dom';
 import { INITIAL_REORDER_ITEMS, INITIAL_PRODUCTS } from './inventoryMockData';
+import { INITIAL_PURCHASE_ORDERS, PurchaseOrderRecord } from '../purchases/PurchaseOrdersPage';
 import type { ReorderPlanItem } from './inventoryData';
 
 export const LowStockAlertsPage: React.FC = () => {
   const navigate = useNavigate();
-  const [reorderItems, setReorderItems] = useState<ReorderPlanItem[]>(INITIAL_REORDER_ITEMS);
+
+  // Load replenishment items with local persistence
+  const [reorderItems, setReorderItems] = useState<ReorderPlanItem[]>(() => {
+    try {
+      const stored = localStorage.getItem('erp_low_stock_reorder_items');
+      if (stored) {
+        const parsed = JSON.parse(stored);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+    } catch (e) {
+      console.warn('Failed to load low stock items from storage', e);
+    }
+    return INITIAL_REORDER_ITEMS;
+  });
+
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
+  const [autoOrderEnabled, setAutoOrderEnabled] = useState<boolean>(() => {
+    return localStorage.getItem('erp_auto_order_low_stock') === 'true';
+  });
 
   // Modals & Drawers
   const [selectedItem, setSelectedItem] = useState<ReorderPlanItem | null>(null);
   const [isPRModalOpen, setIsPRModalOpen] = useState(false);
   const [prForm] = Form.useForm();
 
-  // Handle Generate Purchase Request
-  const handleCreatePR = (values: any) => {
-    if (!selectedItem) return;
-    setReorderItems(
-      reorderItems.map((r) =>
-        r.id === selectedItem.id ? { ...r, status: 'PO Created' } : r
-      )
-    );
-    setIsPRModalOpen(false);
-    message.success(`Purchase Requisition successfully routed to Procurement for ${selectedItem.sku}!`);
+  // Keep reorder items persisted
+  const updateItemsAndStore = (items: ReorderPlanItem[]) => {
+    setReorderItems(items);
+    try {
+      localStorage.setItem('erp_low_stock_reorder_items', JSON.stringify(items));
+    } catch (e) {
+      console.warn('Failed to persist low stock items', e);
+    }
   };
+
+  // Helper to append newly generated Draft Purchase Orders into localStorage
+  const savePurchaseOrderToDraft = (itemsToOrder: ReorderPlanItem[]) => {
+    try {
+      const stored = localStorage.getItem('erp_purchase_orders_list');
+      let currentOrders: PurchaseOrderRecord[] = stored ? JSON.parse(stored) : INITIAL_PURCHASE_ORDERS;
+
+      const newDrafts: PurchaseOrderRecord[] = itemsToOrder.map((r, index) => {
+        const qty = r.suggestedReorderQty || 10;
+        const estCost = r.estimatedCost || 50000;
+        const unitPrice = Math.round(estCost / qty);
+        const totalAmount = Math.round(estCost * 1.18); // 18% GST
+
+        return {
+          id: `po-auto-${Date.now()}-${index}`,
+          poNumber: `PO-DRAFT-${Math.floor(1000 + Math.random() * 9000)}`,
+          supplierName: r.preferredSupplier,
+          supplierCompany: `${r.preferredSupplier} Industrial Solutions`,
+          supplierBranch: 'Regional Depot Hub',
+          contactPerson: 'Vendor Supply Lead',
+          phone: '+91 98401 55667',
+          email: 'procurement@vendor.com',
+          city: 'Chennai',
+          state: 'Tamil Nadu',
+          country: 'India',
+          gstin: '33AABCX8812L1Z9',
+          department: 'Inventory & Supply Chain',
+          departmentHead: 'Rajesh Khanna (Operations Head)',
+          purchasedBy: 'Auto-Replenishment System (Bot)',
+          requestedBy: `Low Stock Alert (${r.availableStock} <= ${r.reorderPoint} Units)`,
+          negotiatedBy: 'System Standard Matrix',
+          approvedBy: 'Pending Procurement Review',
+          purchaseDate: new Date().toISOString().slice(0, 10),
+          expectedDeliveryDate: new Date(Date.now() + (r.leadTimeDays || 7) * 86400000).toISOString().slice(0, 10),
+          brand: r.category.split(' ')[0] || 'Industrial Pro',
+          product: r.productName,
+          quantity: qty,
+          unitPurchasePrice: unitPrice,
+          totalAmount,
+          amountPaid: 0,
+          balanceDue: totalAmount,
+          approvalStatus: 'Draft',
+          grnStatus: 'Pending',
+          items: [
+            {
+              id: `poi-auto-${Date.now()}-${index}`,
+              brand: r.category.split(' ')[0] || 'Industrial Pro',
+              product: r.productName,
+              sku: r.sku,
+              category: r.category,
+              unit: 'Pcs',
+              orderedQty: qty,
+              receivedQty: 0,
+              pendingQty: qty,
+              originalPrice: unitPrice,
+              negotiatedPrice: unitPrice,
+              finalUnitPrice: unitPrice,
+              discount: 0,
+              gstPercent: 18,
+              freight: 0,
+              effectiveUnitCost: Math.round(unitPrice * 1.18),
+              totalProductAmount: totalAmount,
+            },
+          ],
+        };
+      });
+
+      const updated = [...newDrafts, ...currentOrders];
+      localStorage.setItem('erp_purchase_orders_list', JSON.stringify(updated));
+      return newDrafts;
+    } catch (e) {
+      console.error('Failed to create Draft Purchase Orders in localStorage', e);
+      return [];
+    }
+  };
+
+  // Automatically trigger draft orders for all Critical / Low Stock items
+  const handleAutoOrderAllToDraft = () => {
+    const pendingItems = reorderItems.filter(
+      (r) => r.status === 'Critical Shortage' || r.status === 'Pending PR'
+    );
+
+    if (pendingItems.length === 0) {
+      message.info('All depleted items already have Purchase Orders created.');
+      return;
+    }
+
+    const createdDrafts = savePurchaseOrderToDraft(pendingItems);
+    const updated = reorderItems.map((r) =>
+      pendingItems.some((p) => p.id === r.id) ? { ...r, status: 'PO Created' as const } : r
+    );
+    updateItemsAndStore(updated);
+
+    notification.success({
+      message: 'Automatic Orders Created in Draft!',
+      description: `${createdDrafts.length} item(s) ordered and saved as "Draft" in Purchase Orders (${createdDrafts.map(d => d.poNumber).join(', ')}). You can review or approve them now.`,
+      btn: (
+        <Button
+          type="primary"
+          size="small"
+          onClick={() => navigate('/app/sales/purchase-orders')}
+          style={{ background: '#5421A8', borderColor: '#5421A8', fontWeight: 700 }}
+        >
+          View in Purchase Orders &rarr;
+        </Button>
+      ),
+      duration: 6,
+    });
+  };
+
+  // Single Item: Order to Draft PO
+  const handleSingleOrderToDraft = (item: ReorderPlanItem, customQty?: number, customSupplier?: string) => {
+    const itemToOrder: ReorderPlanItem = {
+      ...item,
+      suggestedReorderQty: customQty || item.suggestedReorderQty,
+      preferredSupplier: customSupplier || item.preferredSupplier,
+      estimatedCost: customQty ? Math.round((item.estimatedCost / item.suggestedReorderQty) * customQty) : item.estimatedCost,
+    };
+
+    const created = savePurchaseOrderToDraft([itemToOrder]);
+    const updated = reorderItems.map((r) =>
+      r.id === item.id ? { ...r, status: 'PO Created' as const } : r
+    );
+    updateItemsAndStore(updated);
+    setIsPRModalOpen(false);
+
+    notification.success({
+      message: 'Product Ordered & Placed in Draft PO',
+      description: `${item.productName} (${item.sku}) successfully drafted under PO Number: ${created[0]?.poNumber || 'DRAFT'}.`,
+      btn: (
+        <Button
+          type="primary"
+          size="small"
+          onClick={() => navigate('/app/sales/purchase-orders')}
+          style={{ background: '#5421A8', borderColor: '#5421A8', fontWeight: 700 }}
+        >
+          Open Purchase Orders &rarr;
+        </Button>
+      ),
+      duration: 5,
+    });
+  };
+
+  // Auto-order feature listener (if auto-order toggle is on, it automatically puts any new shortage in Draft)
+  useEffect(() => {
+    localStorage.setItem('erp_auto_order_low_stock', String(autoOrderEnabled));
+    if (autoOrderEnabled) {
+      const pendingItems = reorderItems.filter(
+        (r) => r.status === 'Critical Shortage' || r.status === 'Pending PR'
+      );
+      if (pendingItems.length > 0) {
+        handleAutoOrderAllToDraft();
+      }
+    }
+  }, [autoOrderEnabled]);
 
   const filtered = reorderItems.filter((r) => {
     const matchesSearch =
@@ -78,13 +255,35 @@ export const LowStockAlertsPage: React.FC = () => {
         searchPlaceholder="Search product SKU, name, preferred supplier..."
         searchValue={search}
         onSearchChange={setSearch}
-        primaryActionLabel="Bulk Generate Reorders"
-        onPrimaryAction={() => {
-          setReorderItems(reorderItems.map((r) => ({ ...r, status: 'PO Created' })));
-          message.success('Bulk Purchase Orders created for all depleted inventory items!');
-        }}
+        primaryActionLabel="Auto-Order All to Draft"
+        primaryActionIcon={<Zap size={15} />}
+        onPrimaryAction={handleAutoOrderAllToDraft}
         extraActions={
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+            {/* Auto-Replenish Switch Button */}
+            <Button
+              type={autoOrderEnabled ? 'primary' : 'default'}
+              icon={<Zap size={14} color={autoOrderEnabled ? '#FFFFFF' : '#D97706'} />}
+              onClick={() => {
+                const next = !autoOrderEnabled;
+                setAutoOrderEnabled(next);
+                message.info(next ? 'Auto-Order Mode: ON. Shortages will automatically generate Draft POs.' : 'Auto-Order Mode: OFF.');
+              }}
+              style={{
+                borderRadius: 20,
+                fontWeight: 700,
+                fontSize: 12,
+                borderColor: autoOrderEnabled ? '#10B981' : '#FDE68A',
+                backgroundColor: autoOrderEnabled ? '#10B981' : '#FFFBEB',
+                color: autoOrderEnabled ? '#FFFFFF' : '#B45309',
+                height: 36,
+                padding: '0 14px',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              Auto-Order: {autoOrderEnabled ? 'ENABLED' : 'OFF'}
+            </Button>
+
             <Button
               icon={<ShoppingCart size={14} />}
               onClick={() => navigate('/app/sales/purchase-orders')}
@@ -97,10 +296,12 @@ export const LowStockAlertsPage: React.FC = () => {
                 height: 36,
                 padding: '0 14px',
                 backgroundColor: '#FFFFFF',
+                whiteSpace: 'nowrap',
               }}
             >
-              Purchase Orders
+              View Draft POs
             </Button>
+
             <Button
               icon={<FileSpreadsheet size={14} />}
               onClick={() => message.success('Exporting Stock Depletion Schedule...')}
@@ -113,6 +314,7 @@ export const LowStockAlertsPage: React.FC = () => {
                 height: 36,
                 padding: '0 14px',
                 backgroundColor: '#FFFFFF',
+                whiteSpace: 'nowrap',
               }}
             >
               Export Report
@@ -149,7 +351,7 @@ export const LowStockAlertsPage: React.FC = () => {
           {
             title: 'Active Reorder Enquiries',
             value: `${reorderItems.filter((r) => r.status === 'PO Created').length} In Progress`,
-            growth: 'Purchase Orders Placed',
+            growth: 'Draft POs Generated',
             isPositive: false,
             isDark: false,
             icon: <CheckCircle2 size={20} color="#10B981" />,
@@ -194,6 +396,25 @@ export const LowStockAlertsPage: React.FC = () => {
                 { label: 'PO Created', value: 'PO Created' },
               ]}
             />
+
+            {reorderItems.some((r) => r.status !== 'PO Created') && (
+              <Button
+                type="primary"
+                size="small"
+                icon={<Zap size={13} />}
+                onClick={handleAutoOrderAllToDraft}
+                style={{
+                  background: 'linear-gradient(135deg, #7544D6 0%, #5421A8 100%)',
+                  borderColor: '#5421A8',
+                  borderRadius: 8,
+                  fontWeight: 700,
+                  fontSize: 12,
+                  height: 34,
+                }}
+              >
+                Auto-Order Depleted to Draft
+              </Button>
+            )}
           </div>
           <div style={{ fontSize: 12, color: '#64748B', fontWeight: 600 }}>
             Showing <strong style={{ color: '#5421A8' }}>{filtered.length}</strong> Alerts
@@ -302,30 +523,52 @@ export const LowStockAlertsPage: React.FC = () => {
 
                   <td style={{ padding: '14px 20px', borderBottom: '1px solid #F3F0FA', textAlign: 'right' }}>
                     {r.status !== 'PO Created' ? (
+                      <Space size={6}>
+                        <Button
+                          size="small"
+                          type="primary"
+                          icon={<Zap size={12} />}
+                          onClick={() => handleSingleOrderToDraft(r)}
+                          style={{
+                            background: '#5421A8',
+                            borderColor: '#5421A8',
+                            fontWeight: 700,
+                            fontSize: 11,
+                            borderRadius: 8,
+                          }}
+                        >
+                          Auto-Order to Draft
+                        </Button>
+                        <Button
+                          size="small"
+                          onClick={() => {
+                            setSelectedItem(r);
+                            prForm.setFieldsValue({
+                              suggestedQty: r.suggestedReorderQty,
+                              supplier: r.preferredSupplier,
+                            });
+                            setIsPRModalOpen(true);
+                          }}
+                          style={{
+                            borderColor: '#DDD6FE',
+                            color: '#5421A8',
+                            fontWeight: 600,
+                            fontSize: 11,
+                            borderRadius: 8,
+                          }}
+                        >
+                          Customize PO
+                        </Button>
+                      </Space>
+                    ) : (
                       <Button
                         size="small"
-                        type="primary"
-                        onClick={() => {
-                          setSelectedItem(r);
-                          prForm.setFieldsValue({
-                            suggestedQty: r.suggestedReorderQty,
-                            supplier: r.preferredSupplier,
-                          });
-                          setIsPRModalOpen(true);
-                        }}
-                        style={{
-                          background: '#5421A8',
-                          borderColor: '#5421A8',
-                          fontWeight: 700,
-                          fontSize: 11,
-                        }}
+                        type="link"
+                        onClick={() => navigate('/app/sales/purchase-orders')}
+                        style={{ fontSize: 11, color: '#059669', fontWeight: 800, padding: 0 }}
                       >
-                        Create PO
+                        Draft PO Created &rarr;
                       </Button>
-                    ) : (
-                      <span style={{ fontSize: 11, color: '#059669', fontWeight: 700 }}>
-                        PO Generated &check;
-                      </span>
                     )}
                   </td>
                 </tr>
@@ -335,7 +578,7 @@ export const LowStockAlertsPage: React.FC = () => {
         </div>
       </div>
 
-      {/* 4. Modal: Create PO */}
+      {/* 4. Modal: Customize & Create PO */}
       <Modal
         title={`Generate Purchase Order: ${selectedItem?.sku}`}
         open={isPRModalOpen}
@@ -343,7 +586,16 @@ export const LowStockAlertsPage: React.FC = () => {
         footer={null}
         width={520}
       >
-        <Form form={prForm} layout="vertical" onFinish={handleCreatePR} style={{ marginTop: 12 }}>
+        <Form
+          form={prForm}
+          layout="vertical"
+          onFinish={(values) => {
+            if (selectedItem) {
+              handleSingleOrderToDraft(selectedItem, values.suggestedQty, values.supplier);
+            }
+          }}
+          style={{ marginTop: 12 }}
+        >
           <Form.Item label="Product SKU & Name">
             <Input value={`${selectedItem?.sku} - ${selectedItem?.productName}`} disabled />
           </Form.Item>
@@ -358,10 +610,10 @@ export const LowStockAlertsPage: React.FC = () => {
               <Input value={`₹${selectedItem?.estimatedCost.toLocaleString()}`} disabled />
             </Form.Item>
           </div>
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 14 }}>
             <Button onClick={() => setIsPRModalOpen(false)}>Cancel</Button>
-            <Button type="primary" htmlType="submit" style={{ background: '#5421A8', borderColor: '#5421A8' }}>
-              Confirm & Create PO
+            <Button type="primary" htmlType="submit" style={{ background: '#5421A8', borderColor: '#5421A8', fontWeight: 700 }}>
+              Confirm & Save as Draft PO
             </Button>
           </div>
         </Form>
@@ -369,3 +621,5 @@ export const LowStockAlertsPage: React.FC = () => {
     </div>
   );
 };
+
+export default LowStockAlertsPage;

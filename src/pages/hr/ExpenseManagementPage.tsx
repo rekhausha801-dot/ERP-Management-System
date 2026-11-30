@@ -34,7 +34,7 @@ export const ExpenseManagementPage: React.FC = () => {
     const newClaim: ExpenseItem = {
       key: String(Date.now()),
       claimId: `EXP-${800 + expenses.length + 1}`,
-      empName: values.empName || 'Janani Ramesh',
+      empName: values.empName || 'Janani',
       category: values.category,
       amount: Number(values.amount) || 1000,
       date: new Date().toISOString().split('T')[0],
@@ -148,7 +148,7 @@ export const ExpenseManagementPage: React.FC = () => {
       {/* Claim Modal */}
       <Modal title="File Official Expense Claim" open={isClaimModal} onCancel={() => setIsClaimModal(false)} footer={null}>
         <Form form={form} layout="vertical" onFinish={handleCreateClaim}>
-          <Form.Item label="Employee Name" name="empName" initialValue="Janani Ramesh" rules={[{ required: true }]}>
+          <Form.Item label="Employee Name" name="empName" initialValue="Janani" rules={[{ required: true }]}>
             <Input />
           </Form.Item>
           <Form.Item label="Expense Category" name="category" initialValue="Fuel & Conveyance" rules={[{ required: true }]}>

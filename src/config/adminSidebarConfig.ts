@@ -2,75 +2,80 @@ import type { MenuGroupConfig } from './menuConfig';
 
 /**
  * COMPLETE ADMIN SIDEBAR CONFIGURATION
- * Dedicated file containing the full Admin enterprise navigation structure.
+ * Finalized 16-Module Universal ERP Enterprise Navigation Structure
  */
 export const ADMIN_FULL_SIDEBAR_GROUPS: MenuGroupConfig[] = [
-  // ==========================================
-  // 01. BUSINESS OVERVIEW (COMMON)
-  // ==========================================
+  // 1. Dashboard
   {
-    key: 'grp-business-overview',
-    label: 'Business Overview',
+    key: 'dash-overview',
+    label: 'Dashboard',
     iconName: 'LayoutDashboard',
+    path: '/app/dashboard',
     section: 'common',
     allowedPackages: ['COMPLETE', 'SALES', 'SERVICE'],
-    children: [
-      { key: 'bo-dashboard', label: 'Dashboard', path: '/app/dashboard', iconName: 'LayoutDashboard' },
-      { key: 'bo-notifications', label: 'Notifications', path: '/app/notifications', iconName: 'Bell' },
-      { key: 'bo-calendar', label: 'Company Calendar', path: '/app/calendar', iconName: 'Calendar' },
-    ],
   },
 
-  // ==========================================
-  // 02. CUSTOMER MANAGEMENT (COMMON)
-  // ==========================================
+  // 2. Suppliers & Purchase Management
   {
-    key: 'grp-customer-mgmt',
-    label: 'Customer Management',
-    iconName: 'Users',
-    section: 'common',
-    allowedPackages: ['COMPLETE', 'SALES', 'SERVICE'],
+    key: 'grp-purchase-mgmt',
+    label: 'Suppliers & Purchase Management',
+    iconName: 'ShoppingCart',
+    section: 'sales',
+    allowedPackages: ['COMPLETE', 'SALES'],
     children: [
-      { key: 'cm-customers', label: 'Customers', path: '/app/customers', iconName: 'Users' },
-      { key: 'cm-groups', label: 'Customer Groups', path: '/app/customers/groups', iconName: 'Boxes' },
-      { key: 'cm-contacts', label: 'Customer Contacts', path: '/app/customers/contacts', iconName: 'UserCheck' },
+      { key: 'pur-suppliers-master', label: 'Suppliers Master', path: '/app/sales/suppliers', iconName: 'Users' },
+      { key: 'pur-overview', label: 'Purchase Overview', path: '/app/sales/purchases', iconName: 'BarChart3' },
+      { key: 'pur-requisitions', label: 'Purchase Requisitions', path: '/app/sales/purchase-requisitions', iconName: 'FileText' },
+      { key: 'pur-orders', label: 'Purchase Orders', path: '/app/sales/purchase-orders', iconName: 'ShoppingCart' },
+      { key: 'pur-grn', label: 'Goods Received Notes (GRN)', path: '/app/sales/grn', iconName: 'FileCheck' },
+      { key: 'pur-ledger', label: 'Supplier Ledger', path: '/app/sales/purchase-bills', iconName: 'BookOpen' },
+      { key: 'pur-payments', label: 'Supplier Payments', path: '/app/purchases/payments', iconName: 'CreditCard' },
+      { key: 'pur-returns', label: 'Purchase Returns', path: '/app/sales/purchase-returns', iconName: 'Undo2' },
+      { key: 'pur-analytics', label: 'Purchase Analytics', path: '/app/sales/purchase-analytics', iconName: 'TrendingUp' },
     ],
   },
 
-  // ==========================================
-  // 03. COMMUNICATION (COMMON)
-  // ==========================================
+  // 3. Inventory & Stock
   {
-    key: 'grp-communication',
-    label: 'Communication',
-    iconName: 'MessageSquare',
-    section: 'common',
-    allowedPackages: ['COMPLETE', 'SALES', 'SERVICE'],
+    key: 'grp-inventory-mgmt',
+    label: 'Inventory & Stock',
+    iconName: 'Boxes',
+    section: 'sales',
+    allowedPackages: ['COMPLETE', 'SALES'],
     children: [
-      { key: 'comm-messages', label: 'Messages', path: '/app/communication/messages', iconName: 'MessageSquare' },
-      { key: 'comm-emails', label: 'Email History', path: '/app/communication/emails', iconName: 'FileText' },
-      { key: 'comm-announcements', label: 'Announcements', path: '/app/communication/announcements', iconName: 'FileText' },
+      { key: 'inv-overview', label: 'Inventory Overview', path: '/app/sales/inventory', iconName: 'BarChart3' },
+      { key: 'inv-stock-mgmt', label: 'Stock Master', path: '/app/sales/stock-management', iconName: 'Boxes' },
+      { key: 'inv-stock-in', label: 'Stock In', path: '/app/sales/stock-in', iconName: 'Layers' },
+      { key: 'inv-stock-out', label: 'Stock Out', path: '/app/sales/stock-out', iconName: 'Layers' },
+      { key: 'inv-stock-ledger', label: 'Stock Ledger', path: '/app/sales/stock-ledger', iconName: 'BookOpen' },
+      { key: 'inv-adjustments', label: 'Stock Adjustments', path: '/app/sales/stock-adjustments', iconName: 'SlidersHorizontal' },
+      { key: 'inv-transfers', label: 'Stock Transfers', path: '/app/sales/stock-transfers', iconName: 'Truck' },
+      { key: 'inv-batch-serial', label: 'Batch & Serial Tracking', path: '/app/sales/batch-serial', iconName: 'Layers' },
+      { key: 'inv-warehouses', label: 'Warehouse & Bin Management', path: '/app/sales/warehouses', iconName: 'Building2' },
+      { key: 'inv-expiry', label: 'Expiry Tracking', path: '/app/sales/expiry-tracking', iconName: 'Clock' },
+      { key: 'inv-reorder', label: 'Reorder Levels & Low Stock', path: '/app/sales/low-stock-alerts', iconName: 'ShieldAlert' },
+      { key: 'inv-barcodes', label: 'Barcode & Labels', path: '/app/sales/barcodes', iconName: 'QrCode' },
+      { key: 'inv-valuation-audits', label: 'Stock Valuation & Audits', path: '/app/sales/inventory-reports', iconName: 'FileSpreadsheet' },
     ],
   },
 
-  // ==========================================
-  // 04. DOCUMENT MANAGEMENT (COMMON)
-  // ==========================================
+  // 4. Products & Pricing
   {
-    key: 'grp-documents',
-    label: 'Document Management',
-    iconName: 'FileText',
-    section: 'common',
-    allowedPackages: ['COMPLETE', 'SALES', 'SERVICE'],
+    key: 'grp-product-mgmt',
+    label: 'Products & Pricing',
+    iconName: 'Package',
+    section: 'sales',
+    allowedPackages: ['COMPLETE', 'SALES'],
     children: [
-      { key: 'dm-docs', label: 'Documents', path: '/app/documents', iconName: 'FileText' },
-      { key: 'dm-templates', label: 'Document Templates', path: '/app/documents/templates', iconName: 'FileSpreadsheet' },
+      { key: 'prod-all', label: 'All Products', path: '/app/sales/products', iconName: 'Package' },
+      { key: 'prod-brands', label: 'Brand Management', path: '/app/sales/brands', iconName: 'Award' },
+      { key: 'prod-categories', label: 'Product Categories', path: '/app/sales/product-categories', iconName: 'Boxes' },
+      { key: 'prod-pricing-rules', label: 'Price Lists & Discount Rules', path: '/app/sales/price-lists', iconName: 'Receipt' },
+      { key: 'prod-hsn-tax', label: 'HSN & Tax Mapping', path: '/app/settings/tax', iconName: 'Percent' },
     ],
   },
 
-  // ==========================================
-  // 05. SALES MANAGEMENT (SALES & COMPLETE)
-  // ==========================================
+  // 5. Sales Management
   {
     key: 'grp-sales-mgmt',
     label: 'Sales Management',
@@ -78,153 +83,155 @@ export const ADMIN_FULL_SIDEBAR_GROUPS: MenuGroupConfig[] = [
     section: 'sales',
     allowedPackages: ['COMPLETE', 'SALES'],
     children: [
-      { key: 'sm-overview', label: 'Sales Overview', path: '/app/sales/dashboard', iconName: 'TrendingUp' },
-      { key: 'sm-targets', label: 'Sales Targets', path: '/app/sales/targets', iconName: 'Target' },
-      { key: 'sm-team', label: 'Sales Team', path: '/app/sales/team', iconName: 'Briefcase' },
-      { key: 'sm-commissions', label: 'Sales Commissions', path: '/app/sales/commissions', iconName: 'CreditCard' },
-      { key: 'sm-activities', label: 'Sales Activities', path: '/app/sales/activities', iconName: 'History' },
+      { key: 'sales-overview', label: 'Sales Overview', path: '/app/sales/overview', iconName: 'BarChart3' },
+      { key: 'sales-pos', label: 'POS Billing', path: '/app/sales/pos', iconName: 'ShoppingCart' },
+      { key: 'sales-pipeline', label: 'Sales Pipeline', path: '/app/crm/pipeline', iconName: 'TrendingUp' },
+      { key: 'sales-quotations', label: 'Quotations', path: '/app/sales/quotations', iconName: 'FileText' },
+      { key: 'sales-orders', label: 'Sales Orders', path: '/app/sales/orders', iconName: 'ShoppingBag' },
+      { key: 'sales-delivery', label: 'Delivery Challans', path: '/app/delivery/overview', iconName: 'Truck' },
+      { key: 'sales-returns', label: 'Sales Returns', path: '/app/sales/returns', iconName: 'Undo2' },
+      { key: 'sales-credit-limits', label: 'Customer Credit Limits', path: '/app/customers', iconName: 'CreditCard' },
+      { key: 'sales-targets', label: 'Sales Targets & Analytics', path: '/app/sales/targets', iconName: 'Target' },
     ],
   },
 
-  // ==========================================
-  // 06. CRM MANAGEMENT (SALES & COMPLETE)
-  // ==========================================
+  // 6. Leads Management (Independent Module)
   {
-    key: 'grp-crm-mgmt',
-    label: 'CRM Management',
+    key: 'grp-leads-mgmt',
+    label: 'Leads Management',
+    path: '/app/crm/leads',
     iconName: 'Target',
     section: 'sales',
     allowedPackages: ['COMPLETE', 'SALES'],
     children: [
-      { key: 'crm-pipeline', label: 'CRM Pipeline', path: '/app/sales/crm', iconName: 'TrendingUp' },
-      { key: 'crm-leads', label: 'Leads', path: '/app/sales/leads', iconName: 'Users' },
-      { key: 'crm-enquiries', label: 'Enquiries', path: '/app/sales/enquiries', iconName: 'HelpCircle' },
-      { key: 'crm-quotations', label: 'Quotations', path: '/app/sales/quotations', iconName: 'FileSpreadsheet' },
-      { key: 'crm-orders', label: 'Sales Orders', path: '/app/sales/orders', iconName: 'ShoppingBag' },
-      { key: 'crm-delivery', label: 'Delivery Management', path: '/app/sales/delivery-management', iconName: 'Truck' },
-      { key: 'crm-returns', label: 'Sales Returns', path: '/app/sales/returns', iconName: 'Undo2' },
+      { key: 'lead-overview', label: 'Leads Overview', path: '/app/sales/crm', iconName: 'BarChart3' },
+      { key: 'lead-all', label: 'Leads & Enquiries', path: '/app/crm/leads', iconName: 'Users' },
+      { key: 'lead-follow-ups', label: 'Lead Follow-ups', path: '/app/crm/follow-ups', iconName: 'Clock' },
+      { key: 'lead-sources', label: 'Lead Sources', path: '/app/sales/lead-sources', iconName: 'Target' },
+      { key: 'lead-conversion', label: 'Lead Conversion', path: '/app/sales/lead-conversion', iconName: 'TrendingUp' },
     ],
   },
 
-  // ==========================================
-  // 07. SERVICE MANAGEMENT (SERVICE & COMPLETE)
-  // ==========================================
+  // 7. Customer Management (Independent Module)
   {
-    key: 'grp-service-mgmt',
-    label: 'Service Management',
-    iconName: 'Wrench',
-    section: 'services',
-    allowedPackages: ['COMPLETE', 'SERVICE'],
+    key: 'grp-customer-mgmt',
+    label: 'Customer Management',
+    path: '/app/customers',
+    iconName: 'Users',
+    section: 'common',
+    allowedPackages: ['COMPLETE', 'SALES', 'SERVICE'],
     children: [
-      { key: 'sm-service-overview', label: 'Service Overview', path: '/app/services/dashboard', iconName: 'Wrench' },
-      { key: 'sm-requests', label: 'Service Requests', path: '/app/services/requests', iconName: 'FileText' },
-      { key: 'sm-tickets', label: 'Service Tickets', path: '/app/services/tickets', iconName: 'Ticket' },
-      { key: 'sm-quotations', label: 'Service Quotations', path: '/app/services/quotations', iconName: 'FileSpreadsheet' },
-      { key: 'sm-orders', label: 'Service Orders', path: '/app/services/orders', iconName: 'ShoppingBag' },
-      { key: 'sm-work-orders', label: 'Work Order Management', path: '/app/services/jobs', iconName: 'Briefcase' },
-      { key: 'sm-scheduling', label: 'Service Scheduling', path: '/app/services/scheduling', iconName: 'Calendar' },
-      { key: 'sm-technicians', label: 'Technician Management', path: '/app/services/technicians', iconName: 'HardHat' },
-      { key: 'sm-warranty', label: 'Warranty Management', path: '/app/services/warranty', iconName: 'ShieldAlert' },
-      { key: 'sm-amc', label: 'AMC & Contracts', path: '/app/services/amc', iconName: 'FileCheck' },
-      { key: 'sm-sla', label: 'SLA Management', path: '/app/services/sla-management', iconName: 'ShieldAlert' },
-      { key: 'sm-feedback', label: 'Customer Feedback', path: '/app/services/feedback', iconName: 'ThumbsUp' },
+      { key: 'cust-overview', label: 'Customer Overview', path: '/app/customers', iconName: 'BarChart3' },
+      { key: 'cust-list', label: 'Customer Master', path: '/app/customers', iconName: 'Users' },
+      { key: 'cust-ledger', label: 'Customer Ledger', path: '/app/customers/activities', iconName: 'BookOpen' },
+      { key: 'cust-follow-ups', label: 'Customer Follow-ups', path: '/app/customers/follow-ups', iconName: 'Clock' },
+      { key: 'cust-groups', label: 'Customer Groups', path: '/app/customers/groups', iconName: 'Building2' },
     ],
   },
 
-  // ==========================================
-  // 08. PRODUCT MANAGEMENT (SALES & COMPLETE)
-  // ==========================================
+  // 8. Invoice Management
   {
-    key: 'grp-product-mgmt',
-    label: 'Product Management',
-    iconName: 'Package',
+    key: 'grp-invoices-mgmt',
+    label: 'Invoice Management',
+    iconName: 'Receipt',
     section: 'sales',
     allowedPackages: ['COMPLETE', 'SALES'],
     children: [
-      { key: 'prod-list', label: 'Products', path: '/app/sales/products', iconName: 'Package' },
-      { key: 'prod-price-lists', label: 'Price Lists', path: '/app/sales/price-lists', iconName: 'CreditCard' },
-      { key: 'prod-discounts', label: 'Discounts & Offers', path: '/app/sales/discounts', iconName: 'CreditCard' },
+      { key: 'inv-sales-invoices', label: 'Sales Invoices', path: '/app/sales/invoices', iconName: 'Receipt' },
+      { key: 'inv-proforma', label: 'Proforma Invoices', path: '/app/sales/proforma-invoices', iconName: 'FileSpreadsheet' },
+      { key: 'inv-credit-notes', label: 'Credit Notes', path: '/app/finance/credit-notes', iconName: 'Undo2' },
+      { key: 'inv-debit-notes', label: 'Debit Notes', path: '/app/finance/debit-notes', iconName: 'FileText' },
+      { key: 'inv-templates', label: 'Invoice Templates', path: '/app/finance/invoice-templates', iconName: 'Palette' },
     ],
   },
 
-  // ==========================================
-  // 09. INVENTORY MANAGEMENT (SALES & COMPLETE)
-  // ==========================================
+  // 9. Payments & Banking
   {
-    key: 'grp-inventory-mgmt',
-    label: 'Inventory Management',
-    iconName: 'Boxes',
-    section: 'sales',
-    allowedPackages: ['COMPLETE', 'SALES'],
+    key: 'grp-payments-banking',
+    label: 'Payments & Banking',
+    iconName: 'CreditCard',
+    section: 'common',
+    allowedPackages: ['COMPLETE', 'SALES', 'SERVICE'],
     children: [
-      { key: 'inv-overview', label: 'Inventory Overview', path: '/app/sales/inventory', iconName: 'Boxes' },
-      { key: 'inv-stock', label: 'Stock Management', path: '/app/sales/stock-management', iconName: 'Boxes' },
-      { key: 'inv-transfers', label: 'Stock Transfers', path: '/app/sales/stock-transfers', iconName: 'Truck' },
-      { key: 'inv-warehouses', label: 'Warehouse Management', path: '/app/sales/warehouses', iconName: 'Building' },
+      { key: 'pay-receipts', label: 'Customer Receipts', path: '/app/sales/payments-received', iconName: 'CreditCard' },
+      { key: 'pay-cash-bank', label: 'Cash & Bank Balances', path: '/app/finance/bank-cash', iconName: 'Landmark' },
+      { key: 'pay-bank-recon', label: 'Bank Reconciliation', path: '/app/finance/bank-reconciliation', iconName: 'CheckCircle' },
+      { key: 'pay-reminders', label: 'Payment Reminders', path: '/app/finance/payment-reminders', iconName: 'Bell' },
     ],
   },
 
-  // ==========================================
-  // 10. PURCHASE MANAGEMENT (SALES & COMPLETE)
-  // ==========================================
+  // 10. HR & Employee Management (Salary Advance strictly inside Payroll Management)
   {
-    key: 'grp-purchase-mgmt',
-    label: 'Purchase Management',
-    iconName: 'ShoppingCart',
-    section: 'sales',
-    allowedPackages: ['COMPLETE', 'SALES'],
+    key: 'grp-hr-mgmt',
+    label: 'HR & Employee Management',
+    iconName: 'UserCheck',
+    section: 'common',
+    allowedPackages: ['COMPLETE', 'SALES', 'SERVICE'],
     children: [
-      { key: 'pur-overview', label: 'Purchase Overview', path: '/app/sales/purchases', iconName: 'ShoppingCart' },
-      { key: 'pur-requisitions', label: 'Purchase Requisitions', path: '/app/sales/purchase-requisitions', iconName: 'FileText' },
-      { key: 'pur-suppliers', label: 'Supplier Management', path: '/app/sales/suppliers', iconName: 'Users' },
-      { key: 'pur-orders', label: 'Purchase Orders', path: '/app/sales/purchase-orders', iconName: 'ShoppingBag' },
-      { key: 'pur-grn', label: 'Goods Received Notes (GRN)', path: '/app/sales/grn', iconName: 'FileCheck' },
-      { key: 'pur-returns', label: 'Purchase Returns', path: '/app/sales/purchase-returns', iconName: 'Undo2' },
+      { key: 'hr-employees', label: 'Employees Master', path: '/app/hr/employees', iconName: 'Users' },
+      { key: 'hr-attendance', label: 'Attendance, Shifts & Holidays', path: '/app/hr/attendance', iconName: 'Clock' },
+      { key: 'hr-leave', label: 'Leave Management', path: '/app/hr/leave', iconName: 'Calendar' },
+      { key: 'hr-payroll', label: 'Payroll Management', path: '/app/hr/payroll', iconName: 'CreditCard' },
+      { key: 'hr-recruitment', label: 'Recruitment & Onboarding', path: '/app/hr/recruitment', iconName: 'Briefcase' },
+      { key: 'hr-expenses', label: 'Expense Claims & Advances', path: '/app/hr/expenses', iconName: 'Receipt' },
+      { key: 'hr-performance', label: 'Performance & KPI', path: '/app/hr/performance', iconName: 'Target' },
     ],
   },
 
-  // ==========================================
-  // 11. FINANCE & ACCOUNTS (ALL ERP EDITIONS)
-  // ==========================================
+  // 11. Finance & Accounting
   {
     key: 'grp-finance-accounts',
-    label: 'Finance & Accounts',
+    label: 'Finance & Accounting',
+    iconName: 'Building2',
+    section: 'common',
+    allowedPackages: ['COMPLETE', 'SALES', 'SERVICE'],
+    children: [
+      { key: 'fin-overview', label: 'Finance Overview', path: '/app/finance/dashboard', iconName: 'BarChart3' },
+      { key: 'fin-ar', label: 'Accounts Receivable (AR)', path: '/app/finance/receivables', iconName: 'TrendingUp' },
+      { key: 'fin-ap', label: 'Accounts Payable (AP)', path: '/app/finance/payables', iconName: 'ShoppingBag' },
+      { key: 'fin-debtors', label: 'Debtors Ageing', path: '/app/finance/debtors', iconName: 'TrendingUp' },
+      { key: 'fin-creditors', label: 'Creditors Ageing', path: '/app/finance/creditors', iconName: 'ShoppingBag' },
+      { key: 'fin-coa', label: 'Chart of Accounts', path: '/app/finance/chart-of-accounts', iconName: 'FileSpreadsheet' },
+      { key: 'fin-journal', label: 'Journal & Transaction Entries', path: '/app/finance/journal-entries', iconName: 'BookOpen' },
+      { key: 'fin-gl', label: 'General Ledger', path: '/app/finance/general-ledger', iconName: 'FileSpreadsheet' },
+      { key: 'fin-notes-ledger', label: 'Credit & Debit Notes Ledger', path: '/app/finance/notes', iconName: 'Undo2' },
+    ],
+  },
+
+  // 12. GST & Compliance
+  {
+    key: 'grp-gst-compliance',
+    label: 'GST & Compliance',
+    path: '/app/finance/tax',
     iconName: 'Receipt',
     section: 'common',
     allowedPackages: ['COMPLETE', 'SALES', 'SERVICE'],
     children: [
-      { key: 'fin-dashboard', label: 'Finance Dashboard', path: '/app/billing', iconName: 'BarChart3' },
-      { key: 'fin-all-invoices', label: 'All Invoices', path: '/app/finance/invoices', iconName: 'Receipt' },
-      { key: 'fin-receive-payments', label: 'Receive Payments', path: '/app/payments', iconName: 'CreditCard' },
-      { key: 'fin-reconciliation', label: 'Payment Reconciliation', path: '/app/finance/reconciliation', iconName: 'FileCheck' },
-      { key: 'fin-receivables', label: 'Accounts Receivable', path: '/app/finance/receivables', iconName: 'TrendingUp' },
-      { key: 'fin-payables', label: 'Accounts Payable', path: '/app/finance/payables', iconName: 'CreditCard' },
-      { key: 'fin-expenses', label: 'Expenses', path: '/app/finance/expenses', iconName: 'Receipt' },
-      { key: 'fin-tax', label: 'Tax & GST Management', path: '/app/finance/tax', iconName: 'Receipt' },
-      { key: 'fin-bank', label: 'Bank & Cash Management', path: '/app/finance/bank-cash', iconName: 'CreditCard' },
-      { key: 'fin-reports', label: 'Financial Reports', path: '/app/finance/profit-loss', iconName: 'BarChart3' },
+      { key: 'gst-returns', label: 'GST Returns & Reports', path: '/app/finance/gst/reports', iconName: 'BarChart3' },
+      { key: 'gst-itc-recon', label: 'ITC Reconciliation', path: '/app/finance/gst/itc-reconciliation', iconName: 'CheckCircle' },
+      { key: 'gst-ewaybill', label: 'E-Way Bill', path: '/app/finance/gst/e-way-bill', iconName: 'Truck' },
+      { key: 'gst-tds-tcs', label: 'TDS & TCS', path: '/app/finance/tax?tab=tds_tcs', iconName: 'Scale' },
     ],
   },
 
-  // ==========================================
-  // 12. APPROVAL MANAGEMENT (COMMON)
-  // ==========================================
+  // 13. Asset Management
   {
-    key: 'grp-approvals',
-    label: 'Approval Management',
-    iconName: 'FileCheck',
+    key: 'grp-asset-mgmt',
+    label: 'Asset Management',
+    iconName: 'Layers',
     section: 'common',
     allowedPackages: ['COMPLETE', 'SALES', 'SERVICE'],
     children: [
-      { key: 'appr-pending', label: 'Pending Approvals', path: '/app/approvals/pending', iconName: 'FileCheck' },
-      { key: 'appr-workflows', label: 'Approval Workflows', path: '/app/approvals/workflows', iconName: 'SlidersHorizontal' },
-      { key: 'appr-history', label: 'Approval History', path: '/app/approvals/history', iconName: 'History' },
+      { key: 'asset-overview', label: 'Asset Overview', path: '/app/assets/register', iconName: 'Boxes' },
+      { key: 'asset-categories', label: 'Asset Categories', path: '/app/assets/categories', iconName: 'Layers' },
+      { key: 'asset-allocation', label: 'Asset Allocation', path: '/app/assets/allocation', iconName: 'UserCheck' },
+      { key: 'asset-transfers', label: 'Asset Transfers', path: '/app/assets/transfers', iconName: 'Truck' },
+      { key: 'asset-maintenance', label: 'Asset Maintenance', path: '/app/assets/maintenance', iconName: 'SlidersHorizontal' },
+      { key: 'asset-disposal', label: 'Depreciation & Disposal', path: '/app/assets/disposal', iconName: 'Undo2' },
     ],
   },
 
-  // ==========================================
-  // 13. REPORTS & ANALYTICS (COMMON)
-  // ==========================================
+  // 14. Reports & Analytics
   {
     key: 'grp-reports',
     label: 'Reports & Analytics',
@@ -232,57 +239,34 @@ export const ADMIN_FULL_SIDEBAR_GROUPS: MenuGroupConfig[] = [
     section: 'common',
     allowedPackages: ['COMPLETE', 'SALES', 'SERVICE'],
     children: [
-      { key: 'rep-overview', label: 'Reports Overview', path: '/app/reports', iconName: 'BarChart3' },
       { key: 'rep-sales', label: 'Sales Reports', path: '/app/reports/sales', iconName: 'TrendingUp' },
-      { key: 'rep-service', label: 'Service Reports', path: '/app/reports/service', iconName: 'Wrench' },
+      { key: 'rep-purchase', label: 'Purchase Reports', path: '/app/reports/purchase', iconName: 'ShoppingCart' },
+      { key: 'rep-inventory', label: 'Inventory Reports', path: '/app/reports/inventory', iconName: 'Boxes' },
       { key: 'rep-customer', label: 'Customer Reports', path: '/app/reports/customers', iconName: 'Users' },
-      { key: 'rep-financial', label: 'Financial Reports', path: '/app/reports/financial', iconName: 'Receipt' },
-      { key: 'rep-activity', label: 'Activity Reports', path: '/app/reports/activities', iconName: 'History' },
-      { key: 'rep-custom', label: 'Custom Reports', path: '/app/reports/custom', iconName: 'SlidersHorizontal' },
+      { key: 'rep-financial', label: 'Financial Reports', path: '/app/reports/financial', iconName: 'CreditCard' },
+      { key: 'rep-outstanding', label: 'Outstanding Reports', path: '/app/reports/outstanding', iconName: 'FileText' },
+      { key: 'rep-hr', label: 'HR Reports', path: '/app/reports/hr', iconName: 'UserCheck' },
+      { key: 'rep-custom', label: 'Custom Report Builder', path: '/app/reports/custom-builder', iconName: 'FileSpreadsheet' },
     ],
   },
 
-  // ==========================================
-  // 14. ENTERPRISE PORTALS (COMMON)
-  // ==========================================
+  // 15. Operations & Desk
   {
-    key: 'grp-enterprise-portals',
-    label: 'Enterprise Portals',
-    iconName: 'Briefcase',
+    key: 'grp-operations-desk',
+    label: 'Operations & Desk',
+    iconName: 'ShieldCheck',
     section: 'common',
     allowedPackages: ['COMPLETE', 'SALES', 'SERVICE'],
     children: [
-      { key: 'portal-customer', label: 'Customer Self-Service Portal', path: '/app/portal/customer', iconName: 'Users' },
-      { key: 'portal-supplier', label: 'Supplier Collaboration Portal', path: '/app/portal/supplier', iconName: 'Truck' },
-      { key: 'portal-technician', label: 'Technician Mobile Workspace', path: '/app/portal/technician', iconName: 'HardHat' },
+      { key: 'dash-calendar', label: 'Company Calendar', path: '/app/calendar', iconName: 'Calendar' },
+      { key: 'op-approvals', label: 'Approval Workflows', path: '/app/approvals', iconName: 'ShieldCheck' },
+      { key: 'op-documents', label: 'Document Vault', path: '/app/documents', iconName: 'FolderLock' },
+      { key: 'op-communication', label: 'Communication & Tasks', path: '/app/communication', iconName: 'MessageSquare' },
+      { key: 'op-reminders', label: 'Notifications & Reminders', path: '/app/operations/notifications', iconName: 'Bell' },
     ],
   },
 
-  // ==========================================
-  // 15. EMPLOYEE & HR MANAGEMENT (CONSOLIDATED 9 MAIN PAGES)
-  // ==========================================
-  {
-    key: 'grp-hr-mgmt',
-    label: 'Employee & HR Management',
-    iconName: 'Users',
-    section: 'common',
-    allowedPackages: ['COMPLETE', 'SALES', 'SERVICE'],
-    children: [
-      { key: 'hr-dash', label: 'HR Dashboard', path: '/app/hr/dashboard', iconName: 'BarChart3' },
-      { key: 'hr-employees', label: 'Employee Management', path: '/app/hr/employees', iconName: 'Users' },
-      { key: 'hr-attendance', label: 'Attendance Management', path: '/app/hr/attendance', iconName: 'Clock' },
-      { key: 'hr-leave', label: 'Leave Management', path: '/app/hr/leave', iconName: 'Calendar' },
-      { key: 'hr-payroll', label: 'Payroll Management', path: '/app/hr/payroll', iconName: 'CreditCard' },
-      { key: 'hr-tasks', label: 'Task Management', path: '/app/hr/tasks', iconName: 'CheckSquare' },
-      { key: 'hr-performance', label: 'Performance Management', path: '/app/hr/performance', iconName: 'Award' },
-      { key: 'hr-expenses', label: 'Expense & Reimbursement', path: '/app/hr/expenses', iconName: 'Receipt' },
-      { key: 'hr-exit', label: 'Employee Exit Management', path: '/app/hr/exit', iconName: 'History' },
-    ],
-  },
-
-  // ==========================================
-  // 16. SETTINGS (COMMON)
-  // ==========================================
+  // 16. Settings
   {
     key: 'grp-settings',
     label: 'Settings',
@@ -294,14 +278,10 @@ export const ADMIN_FULL_SIDEBAR_GROUPS: MenuGroupConfig[] = [
       { key: 'set-branches', label: 'Branch Management', path: '/app/settings/branches', iconName: 'MapPin' },
       { key: 'set-users', label: 'User Management', path: '/app/settings/users', iconName: 'UserCheck' },
       { key: 'set-roles', label: 'Roles & Permissions', path: '/app/settings/roles', iconName: 'ShieldAlert' },
-      { key: 'set-modules', label: 'Module Access', path: '/app/settings/modules', iconName: 'Boxes' },
-      { key: 'set-subs', label: 'Subscription & Plans', path: '/app/settings/subscription', iconName: 'CreditCard' },
-      { key: 'set-tax', label: 'Tax Configuration', path: '/app/settings/tax', iconName: 'Receipt' },
+      { key: 'set-tax', label: 'Tax Settings (GST)', path: '/app/settings/tax', iconName: 'Receipt' },
+      { key: 'set-payment', label: 'Payment Settings', path: '/app/settings/payments', iconName: 'CreditCard' },
       { key: 'set-notifications', label: 'Notification Settings', path: '/app/settings/notifications', iconName: 'MessageSquare' },
-      { key: 'set-integrations', label: 'Integrations', path: '/app/settings/integrations', iconName: 'Cpu' },
-      { key: 'set-import-export', label: 'Import / Export', path: '/app/settings/import-export', iconName: 'FileSpreadsheet' },
       { key: 'set-audit', label: 'Audit Logs', path: '/app/settings/audit-logs', iconName: 'History' },
-      { key: 'set-system', label: 'System Settings', path: '/app/settings/system', iconName: 'SlidersHorizontal' },
     ],
   },
 ];

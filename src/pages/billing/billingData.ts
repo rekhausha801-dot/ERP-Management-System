@@ -11,6 +11,35 @@ export type InvoiceType =
 
 export type PaymentStatus = 'Paid' | 'Partially Paid' | 'Unpaid' | 'Overdue';
 
+export type PaymentMethod =
+  | 'Cash'
+  | 'UPI'
+  | 'Debit / Credit Card'
+  | 'Bank Transfer'
+  | 'Cheque'
+  | 'Split Payment'
+  | 'Credit / Pay Later';
+
+export interface PaymentTransactionRecord {
+  id: string;
+  invoiceId: string;
+  invoiceNumber: string;
+  paymentDate: string;
+  amount: number;
+  paymentMethod: PaymentMethod;
+  referenceNo?: string;
+  bankName?: string;
+  notes?: string;
+  receivedBy: string;
+  status: 'Completed' | 'Pending Clearance' | 'Bounced' | 'Reversed';
+  splitDetails?: {
+    cashAmount?: number;
+    upiAmount?: number;
+    cardAmount?: number;
+    bankAmount?: number;
+  };
+}
+
 export type InvoiceStatus =
   | 'Draft'
   | 'Pending Approval'
@@ -50,6 +79,7 @@ export interface CustomerInvoice {
   billingAddress: string;
   shippingAddress: string;
   salesOrderRef?: string;
+  deliveryChallanRef?: string;
   serviceOrderRef?: string;
   poReference?: string;
   branch: string;
@@ -74,6 +104,7 @@ export interface CustomerInvoice {
   paymentStatus: PaymentStatus;
   status: InvoiceStatus;
   paymentTerms: string;
+  paymentHistory?: PaymentTransactionRecord[];
   notes?: string;
   termsConditions?: string;
 }

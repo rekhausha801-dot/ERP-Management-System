@@ -147,6 +147,7 @@ export const HrRecruitmentPage: React.FC = () => {
     {
       title: 'Candidate Name',
       key: 'name',
+      width: 220,
       render: (_, r) => (
         <div>
           <div style={{ fontWeight: 800, color: '#0F172A', fontSize: 13 }}>{r.name}</div>
@@ -159,6 +160,7 @@ export const HrRecruitmentPage: React.FC = () => {
     {
       title: 'Target Position & Dept',
       key: 'position',
+      width: 200,
       render: (_, r) => (
         <div>
           <div style={{ fontWeight: 700, color: BRAND_PURPLE, fontSize: 12 }}>{r.position}</div>
@@ -170,19 +172,20 @@ export const HrRecruitmentPage: React.FC = () => {
       title: 'Experience',
       dataIndex: 'experience',
       key: 'experience',
-      width: 110,
+      width: 120,
     },
     {
       title: 'Expected CTC',
       dataIndex: 'expectedCtc',
       key: 'expectedCtc',
+      width: 130,
       render: (t: string) => <span style={{ fontWeight: 700, color: '#0F172A' }}>{t}</span>,
     },
     {
       title: 'Interview Rating',
       dataIndex: 'rating',
       key: 'rating',
-      width: 140,
+      width: 160,
       render: (score: number) => (
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
           <Progress percent={score} size="small" style={{ width: 80 }} />
@@ -194,6 +197,7 @@ export const HrRecruitmentPage: React.FC = () => {
       title: 'Hiring Stage',
       dataIndex: 'stage',
       key: 'stage',
+      width: 150,
       render: (st: string) => {
         const color =
           st === 'Onboarded' ? 'green' : st === 'Offer Released' ? 'gold' : st === 'Technical Round' ? 'processing' : 'default';
@@ -204,6 +208,8 @@ export const HrRecruitmentPage: React.FC = () => {
       title: 'Actions',
       key: 'actions',
       align: 'right',
+      width: 150,
+      fixed: 'right',
       render: (_, r) => (
         <Space size="small">
           <Button
@@ -306,6 +312,7 @@ export const HrRecruitmentPage: React.FC = () => {
           rowKey="id"
           pagination={{ pageSize: 6, size: 'small' }}
           size="middle"
+          scroll={{ x: 1050 }}
         />
       </div>
 

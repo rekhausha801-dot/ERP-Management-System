@@ -13,6 +13,7 @@ interface AuthContextType {
   logout: () => void;
   selectCompany: (companyId: string) => void;
   updateCompanyPackage: (companyId: string, newPackage: ErpPackageId) => void;
+  updateCompanyBusinessType: (companyId: string, newBusinessType: string) => void;
   addCompany: (newCompany: Omit<Company, 'id'>) => Company;
   isAuthenticated: boolean;
   isSuperAdmin: boolean;
@@ -28,7 +29,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const [user, setUser] = useState<User | null>(() => {
     const saved = localStorage.getItem('universal_erp_user_v2');
-    return saved ? JSON.parse(saved) : MOCK_USERS[1]; // Default to ABC Traders admin
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        if (parsed && typeof parsed.name === 'string') {
+          parsed.name = parsed.name.replace(/ramesh/gi, '').trim();
+          if (!parsed.name) parsed.name = 'Janani';
+        }
+        return parsed;
+      } catch (e) {
+        // ignore
+      }
+    }
+    return MOCK_USERS[1]; // Default to ABC Traders admin
   });
 
   const [selectedCompany, setSelectedCompany] = useState<Company | null>(() => {
@@ -38,16 +51,28 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   });
 
   useEffect(() => {
-    localStorage.setItem('universal_erp_companies_v2', JSON.stringify(companies));
+    try {
+      localStorage.setItem('universal_erp_companies_v2', JSON.stringify(companies));
+    } catch (e) {
+      console.warn('Could not persist companies to localStorage (storage quota):', e);
+    }
   }, [companies]);
 
   useEffect(() => {
-    if (user) localStorage.setItem('universal_erp_user_v2', JSON.stringify(user));
-    else localStorage.removeItem('universal_erp_user_v2');
+    try {
+      if (user) localStorage.setItem('universal_erp_user_v2', JSON.stringify(user));
+      else localStorage.removeItem('universal_erp_user_v2');
+    } catch (e) {
+      console.warn('Could not persist user to localStorage:', e);
+    }
   }, [user]);
 
   useEffect(() => {
-    if (selectedCompany) localStorage.setItem('universal_erp_company_id_v2', selectedCompany.id);
+    try {
+      if (selectedCompany) localStorage.setItem('universal_erp_company_id_v2', selectedCompany.id);
+    } catch (e) {
+      console.warn('Could not persist company ID to localStorage:', e);
+    }
   }, [selectedCompany]);
 
   const selectCompany = (companyId: string) => {
@@ -108,6 +133,27 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     );
   };
 
+  const updateCompanyBusinessType = (companyId: string, newBusinessType: string) => {
+    setCompanies((prev) =>
+      prev.map((c) => {
+        if (c.id === companyId) {
+          const updated = { ...c, businessType: newBusinessType };
+          if (selectedCompany?.id === companyId) {
+            setSelectedCompany(updated);
+          }
+          return updated;
+        }
+        return c;
+      })
+    );
+    try {
+      localStorage.setItem('universal_erp_selected_business_type', newBusinessType);
+      window.dispatchEvent(new Event('erp_business_type_updated'));
+    } catch {
+      // ignore
+    }
+  };
+
   const addCompany = (newCompanyData: Omit<Company, 'id'>): Company => {
     const newCompany: Company = {
       ...newCompanyData,
@@ -127,6 +173,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         logout,
         selectCompany,
         updateCompanyPackage,
+        updateCompanyBusinessType,
         addCompany,
         isAuthenticated: !!user,
         isSuperAdmin: user?.role === 'superadmin',
@@ -149,6 +196,7 @@ export const useAuth = () => {
       logout: () => {},
       selectCompany: () => {},
       updateCompanyPackage: () => {},
+      updateCompanyBusinessType: () => {},
       addCompany: () => SAMPLE_COMPANIES[0],
       isAuthenticated: true,
       isSuperAdmin: false,

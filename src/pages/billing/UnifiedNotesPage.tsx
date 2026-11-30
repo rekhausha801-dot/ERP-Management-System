@@ -38,7 +38,14 @@ const BRAND_PURPLE = '#5421A8';
 export const UnifiedNotesPage: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'credit' | 'debit'>('credit');
   const [creditNotes, setCreditNotes] = useState<CreditNoteRecord[]>(INITIAL_CREDIT_NOTES);
-  const [debitNotes, setDebitNotes] = useState<DebitNoteRecord[]>(INITIAL_DEBIT_NOTES);
+  const [debitNotes, setDebitNotes] = useState<DebitNoteRecord[]>(() => {
+    try {
+      const raw = localStorage.getItem('erp_billing_debit_notes');
+      return raw ? JSON.parse(raw) : INITIAL_DEBIT_NOTES;
+    } catch {
+      return INITIAL_DEBIT_NOTES;
+    }
+  });
 
   // Search & Filters
   const [searchTerm, setSearchTerm] = useState('');
@@ -318,115 +325,231 @@ export const UnifiedNotesPage: React.FC = () => {
   ];
 
   return (
-    <div className="p-6 bg-[#F8FAFC] min-h-screen">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between mb-6 pb-4 border-b border-slate-200">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-800 tracking-tight">Credit & Debit Notes</h1>
-          <p className="text-sm text-slate-500 mt-1">
-            Centralized management for customer sales returns (Credit Notes) & vendor purchase adjustments (Debit Notes)
-          </p>
+    <div style={{ padding: '24px 28px', background: '#F8FAFC', minHeight: '100vh', display: 'flex', flexDirection: 'column', gap: 20 }}>
+      {/* Luxury Header Banner */}
+      <div
+        style={{
+          background: '#FFFFFF',
+          borderRadius: 14,
+          padding: '20px 24px',
+          border: '1px solid #E2E8F0',
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          flexWrap: 'wrap',
+          gap: 16,
+          boxShadow: '0 1px 3px rgba(0, 0, 0, 0.03)',
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+          <div
+            style={{
+              width: 44,
+              height: 44,
+              borderRadius: 10,
+              backgroundColor: '#4318FF',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              color: '#FFFFFF',
+              boxShadow: '0 4px 10px rgba(67, 24, 255, 0.2)',
+            }}
+          >
+            <Undo2 size={22} />
+          </div>
+          <div>
+            <div style={{ fontSize: 18, fontWeight: 800, color: '#111827', letterSpacing: '-0.01em' }}>
+              Credit & Debit Notes
+            </div>
+            <div style={{ fontSize: 12.5, color: '#6B7280', marginTop: 2 }}>
+              Centralized management for customer sales returns (Credit Notes) & vendor purchase adjustments (Debit Notes).
+            </div>
+          </div>
         </div>
-        <div className="mt-4 md:mt-0 flex gap-2">
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           {activeTab === 'credit' ? (
             <Button
               type="primary"
               icon={<Plus size={16} />}
-              style={{ backgroundColor: BRAND_PURPLE, borderColor: BRAND_PURPLE }}
+              style={{
+                backgroundColor: '#4318FF',
+                borderColor: '#4318FF',
+                borderRadius: 8,
+                height: 38,
+                fontWeight: 700,
+                boxShadow: '0 4px 12px rgba(67, 24, 255, 0.25)',
+              }}
               onClick={() => setIsCreditModalOpen(true)}
             >
-              Issue Credit Note
+              + Issue Credit Note
             </Button>
           ) : (
             <Button
               type="primary"
               icon={<Plus size={16} />}
-              className="bg-indigo-600 hover:bg-indigo-700 border-indigo-600"
+              style={{
+                backgroundColor: '#059669',
+                borderColor: '#059669',
+                borderRadius: 8,
+                height: 38,
+                fontWeight: 700,
+                boxShadow: '0 4px 12px rgba(5, 150, 105, 0.25)',
+              }}
               onClick={() => setIsDebitModalOpen(true)}
             >
-              Issue Debit Note
+              + Issue Debit Note
             </Button>
           )}
         </div>
       </div>
 
-      {/* 4 Summary Cards */}
-      <Row gutter={[16, 16]} className="mb-6">
+      {/* 4 Luxury Responsive KPI Cards */}
+      <Row gutter={[16, 16]}>
         <Col xs={24} sm={12} lg={6}>
-          <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
-            <div>
-              <p className="text-xs uppercase font-bold text-slate-400">Total Credit Notes</p>
-              <h3 className="text-2xl font-black text-slate-800 mt-1">
+          <div
+            style={{
+              background: '#FFFFFF',
+              borderRadius: 14,
+              border: '1px solid #E2E8F0',
+              padding: '18px 20px',
+              boxShadow: '0 2px 8px rgba(0,0,0,0.02)',
+              height: '100%',
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'space-between',
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <span style={{ fontSize: 12.5, fontWeight: 700, color: '#64748B' }}>Total Credit Notes</span>
+              <div style={{ padding: 6, borderRadius: 8, background: '#FAF5FF', color: '#6D28D9' }}>
+                <Undo2 size={18} />
+              </div>
+            </div>
+            <div style={{ marginTop: 12 }}>
+              <div style={{ fontSize: 24, fontWeight: 800, color: '#0F172A' }}>
                 ₹{summaryMetrics.totalCreditAmt.toLocaleString('en-IN')}
-              </h3>
-              <p className="text-xs text-rose-600 font-semibold mt-1 flex items-center gap-1">
-                <Undo2 size={12} /> {creditNotes.length} Customer adjustments
-              </p>
-            </div>
-            <div className="w-12 h-12 rounded-xl bg-purple-50 text-purple-700 flex items-center justify-center font-bold">
-              <Undo2 size={24} />
+              </div>
+              <div style={{ fontSize: 11.5, color: '#E11D48', fontWeight: 600, marginTop: 4, display: 'flex', alignItems: 'center', gap: 4 }}>
+                <Undo2 size={12} /> {creditNotes.length} Customer adjustment(s)
+              </div>
             </div>
           </div>
         </Col>
 
         <Col xs={24} sm={12} lg={6}>
-          <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
-            <div>
-              <p className="text-xs uppercase font-bold text-slate-400">Total Debit Notes</p>
-              <h3 className="text-2xl font-black text-slate-800 mt-1">
+          <div
+            style={{
+              background: 'linear-gradient(135deg, #F0FDF4 0%, #DCFCE7 100%)',
+              borderRadius: 14,
+              border: '1px solid #BBF7D0',
+              padding: '18px 20px',
+              boxShadow: '0 2px 8px rgba(0,0,0,0.02)',
+              height: '100%',
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'space-between',
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <span style={{ fontSize: 12.5, fontWeight: 700, color: '#166534' }}>Total Debit Notes</span>
+              <div style={{ padding: 6, borderRadius: 8, background: '#DCFCE7', color: '#15803D' }}>
+                <FileCheck size={18} />
+              </div>
+            </div>
+            <div style={{ marginTop: 12 }}>
+              <div style={{ fontSize: 24, fontWeight: 800, color: '#15803D' }}>
                 ₹{summaryMetrics.totalDebitAmt.toLocaleString('en-IN')}
-              </h3>
-              <p className="text-xs text-emerald-600 font-semibold mt-1 flex items-center gap-1">
-                <FileCheck size={12} /> {debitNotes.length} Vendor adjustments
-              </p>
-            </div>
-            <div className="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold">
-              <IndianRupee size={24} />
+              </div>
+              <div style={{ fontSize: 11.5, color: '#15803D', fontWeight: 600, marginTop: 4 }}>
+                {debitNotes.length} Vendor adjustment(s)
+              </div>
             </div>
           </div>
         </Col>
 
         <Col xs={24} sm={12} lg={6}>
-          <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
-            <div>
-              <p className="text-xs uppercase font-bold text-slate-400">Pending Approval</p>
-              <h3 className="text-2xl font-black text-amber-600 mt-1">
+          <div
+            style={{
+              background: 'linear-gradient(135deg, #FFFBEB 0%, #FEF3C7 100%)',
+              borderRadius: 14,
+              border: '1px solid #FDE68A',
+              padding: '18px 20px',
+              boxShadow: '0 2px 8px rgba(0,0,0,0.02)',
+              height: '100%',
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'space-between',
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <span style={{ fontSize: 12.5, fontWeight: 700, color: '#92400E' }}>Pending Approval</span>
+              <div style={{ padding: 6, borderRadius: 8, background: '#FEF3C7', color: '#D97706' }}>
+                <Clock size={18} />
+              </div>
+            </div>
+            <div style={{ marginTop: 12 }}>
+              <div style={{ fontSize: 24, fontWeight: 800, color: '#D97706' }}>
                 {summaryMetrics.pendingCount}
-              </h3>
-              <p className="text-xs text-slate-500 mt-1">Awaiting manager sign-off</p>
-            </div>
-            <div className="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center font-bold">
-              <Clock size={24} />
+              </div>
+              <div style={{ fontSize: 11.5, color: '#B45309', marginTop: 4 }}>
+                Awaiting manager sign-off
+              </div>
             </div>
           </div>
         </Col>
 
         <Col xs={24} sm={12} lg={6}>
-          <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
-            <div>
-              <p className="text-xs uppercase font-bold text-slate-400">Approved & Settled</p>
-              <h3 className="text-2xl font-black text-emerald-600 mt-1">
-                {summaryMetrics.approvedCount}
-              </h3>
-              <p className="text-xs text-slate-500 mt-1">GST & Ledger reconciled</p>
+          <div
+            style={{
+              background: 'linear-gradient(135deg, #EFF6FF 0%, #DBEAFE 100%)',
+              borderRadius: 14,
+              border: '1px solid #BFDBFE',
+              padding: '18px 20px',
+              boxShadow: '0 2px 8px rgba(0,0,0,0.02)',
+              height: '100%',
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'space-between',
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <span style={{ fontSize: 12.5, fontWeight: 700, color: '#1E40AF' }}>Approved & Settled</span>
+              <div style={{ padding: 6, borderRadius: 8, background: '#DBEAFE', color: '#2563EB' }}>
+                <CheckCircle size={18} />
+              </div>
             </div>
-            <div className="w-12 h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center font-bold">
-              <CheckCircle size={24} />
+            <div style={{ marginTop: 12 }}>
+              <div style={{ fontSize: 24, fontWeight: 800, color: '#2563EB' }}>
+                {summaryMetrics.approvedCount}
+              </div>
+              <div style={{ fontSize: 11.5, color: '#1E40AF', marginTop: 4 }}>
+                GST & Ledger reconciled
+              </div>
             </div>
           </div>
         </Col>
       </Row>
 
       {/* Main Tabbed Interface */}
-      <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
+      <div
+        style={{
+          background: '#FFFFFF',
+          borderRadius: 14,
+          border: '1px solid #E2E8F0',
+          boxShadow: '0 1px 3px rgba(0,0,0,0.02)',
+          padding: '20px',
+        }}
+      >
         <Tabs
           activeKey={activeTab}
           onChange={(key) => setActiveTab(key as any)}
+          tabBarStyle={{ marginBottom: 20 }}
           items={[
             {
               key: 'credit',
               label: (
-                <span className="flex items-center gap-2 font-semibold">
+                <span style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 700, fontSize: 13.5 }}>
                   <Undo2 size={16} /> Credit Notes (Sales Returns & Discounts)
                 </span>
               ),
@@ -434,7 +557,7 @@ export const UnifiedNotesPage: React.FC = () => {
             {
               key: 'debit',
               label: (
-                <span className="flex items-center gap-2 font-semibold">
+                <span style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 700, fontSize: 13.5 }}>
                   <FileText size={16} /> Debit Notes (Purchase Returns & Vendor Rebates)
                 </span>
               ),

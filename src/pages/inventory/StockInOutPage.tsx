@@ -123,13 +123,13 @@ export const StockInOutPage: React.FC = () => {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       {/* 1. Header Bar */}
       <SalesModuleHeader
-        title="Stock In & Stock Out Movements"
-        subtitle="Record receipt of goods (GRN/Purchases/Returns) and authorized stock dispatches (Sales Orders/Service Material/Internal Use)."
+        title="Stock Ledger (Stock In & Out)"
+        subtitle="Complete log of all incoming shipments (Stock In) and outgoing product dispatches (Stock Out)."
         icon={<Layers size={20} />}
-        searchPlaceholder="Search GRN, Issue No, order ref, supplier..."
+        searchPlaceholder="Search by receipt #, dispatch #, order ref, or supplier..."
         searchValue={search}
         onSearchChange={setSearch}
-        primaryActionLabel={activeTab === 'in' ? 'Record Stock In' : 'Issue Stock Out'}
+        primaryActionLabel={activeTab === 'in' ? 'Record Stock In' : 'Dispatch Stock Out'}
         onPrimaryAction={() => (activeTab === 'in' ? setIsStockInModalOpen(true) : setIsStockOutModalOpen(true))}
         extraActions={
           <Button

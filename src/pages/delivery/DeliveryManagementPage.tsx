@@ -896,13 +896,14 @@ export const DeliveryManagementPage: React.FC = () => {
     {
       title: 'Customer & Destination',
       key: 'custDest',
+      width: 250,
       render: (_: any, r: DeliveryItem) => (
-        <div>
-          <div style={{ fontWeight: 600, color: '#1E293B', fontSize: 13 }}>{r.customerCompany}</div>
-          <div style={{ fontSize: 11, color: '#64748B', display: 'flex', alignItems: 'center', gap: 6, marginTop: 2 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <div style={{ fontWeight: 600, color: '#1E293B', fontSize: 13, lineHeight: 1.3 }}>{r.customerCompany}</div>
+          <div style={{ fontSize: 11, color: '#64748B', display: 'flex', alignItems: 'center', gap: 6, whiteSpace: 'nowrap' }}>
             <span>{r.customerContactPerson}</span>
             <span style={{ color: '#CBD5E1' }}>&bull;</span>
-            <span>{r.customerPhone}</span>
+            <span style={{ color: '#475569', whiteSpace: 'nowrap', fontWeight: 500 }}>{r.customerPhone}</span>
           </div>
         </div>
       ),
@@ -1221,22 +1222,6 @@ export const DeliveryManagementPage: React.FC = () => {
                 </div>
               </div>
             </div>
-            <div
-              style={{
-                width: 40,
-                height: 40,
-                borderRadius: '50%',
-                backgroundColor: 'rgba(255, 255, 255, 0.12)',
-                border: '1px solid rgba(255, 255, 255, 0.2)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                color: '#E9D5FF',
-                flexShrink: 0,
-              }}
-            >
-              <Truck size={20} />
-            </div>
           </div>
         </Col>
 
@@ -1285,21 +1270,6 @@ export const DeliveryManagementPage: React.FC = () => {
                   {kpiMetrics.pendingDispatch} Pending Bay Dispatch
                 </div>
               </div>
-            </div>
-            <div
-              style={{
-                width: 40,
-                height: 40,
-                borderRadius: 12,
-                backgroundColor: 'rgba(255, 255, 255, 0.15)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                color: '#BAE6FD',
-                flexShrink: 0,
-              }}
-            >
-              <Clock size={20} />
             </div>
           </div>
         </Col>
@@ -1350,22 +1320,6 @@ export const DeliveryManagementPage: React.FC = () => {
                 </div>
               </div>
             </div>
-            <div
-              style={{
-                width: 40,
-                height: 40,
-                borderRadius: '50%',
-                backgroundColor: 'rgba(255, 255, 255, 0.15)',
-                border: '1px solid rgba(255, 255, 255, 0.2)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                color: '#A7F3D0',
-                flexShrink: 0,
-              }}
-            >
-              <CheckCircle size={20} />
-            </div>
           </div>
         </Col>
 
@@ -1414,21 +1368,6 @@ export const DeliveryManagementPage: React.FC = () => {
                   Action / Reattempt Needed
                 </div>
               </div>
-            </div>
-            <div
-              style={{
-                width: 40,
-                height: 40,
-                borderRadius: 12,
-                backgroundColor: 'rgba(255, 255, 255, 0.15)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                color: '#FECDD3',
-                flexShrink: 0,
-              }}
-            >
-              <AlertTriangle size={20} />
             </div>
           </div>
         </Col>

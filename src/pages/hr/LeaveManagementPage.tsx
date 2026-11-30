@@ -36,7 +36,7 @@ export const LeaveManagementPage: React.FC = () => {
     const newReq: LeaveRequestItem = {
       key: String(Date.now()),
       id: `LR-${100 + requests.length + 1}`,
-      empName: values.empName || 'Janani Ramesh',
+      empName: values.empName || 'Janani',
       leaveType: values.leaveType,
       startDate: '2026-11-22',
       endDate: '2026-11-23',
@@ -143,7 +143,7 @@ export const LeaveManagementPage: React.FC = () => {
         ) : activeTab === 'balances' ? (
           <Table
             dataSource={[
-              { key: '1', emp: 'Janani Ramesh', casual: '8 / 12', sick: '6 / 8', earned: '15 / 18', totalAvail: '29 Days' },
+              { key: '1', emp: 'Janani', casual: '8 / 12', sick: '6 / 8', earned: '15 / 18', totalAvail: '29 Days' },
               { key: '2', emp: 'Vikram Seth', casual: '4 / 12', sick: '5 / 8', earned: '10 / 18', totalAvail: '19 Days' },
               { key: '3', emp: 'Murugan K.', casual: '6 / 12', sick: '3 / 8', earned: '12 / 18', totalAvail: '21 Days' },
               { key: '4', emp: 'Ananya Sharma', casual: '9 / 12', sick: '7 / 8', earned: '16 / 18', totalAvail: '32 Days' },
@@ -201,7 +201,7 @@ export const LeaveManagementPage: React.FC = () => {
       {/* Apply Leave Modal */}
       <Modal title="Apply For Leave" open={isApplyModal} onCancel={() => setIsApplyModal(false)} footer={null}>
         <Form form={form} layout="vertical" onFinish={handleApplyLeave}>
-          <Form.Item label="Employee Name" name="empName" initialValue="Janani Ramesh" rules={[{ required: true }]}>
+          <Form.Item label="Employee Name" name="empName" initialValue="Janani" rules={[{ required: true }]}>
             <Input />
           </Form.Item>
           <Form.Item label="Leave Type" name="leaveType" initialValue="Casual Leave" rules={[{ required: true }]}>

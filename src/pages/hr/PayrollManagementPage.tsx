@@ -1,11 +1,50 @@
-import React, { useState } from 'react';
-import { Card, Table, Button, Tag, Space, Typography, Modal, Form, Input, Select, Tabs, Row, Col, Statistic, DatePicker, message, Tooltip, Divider } from 'antd';
-import { CreditCard, CheckCircle, Clock, AlertTriangle, Download, Plus, FileText, DollarSign, Calculator, Printer } from 'lucide-react';
+import React, { useState, useMemo, useEffect } from 'react';
+import {
+  Card,
+  Table,
+  Button,
+  Tag,
+  Space,
+  Typography,
+  Modal,
+  Form,
+  Input,
+  Select,
+  Tabs,
+  Row,
+  Col,
+  Statistic,
+  message,
+  Tooltip,
+  Divider,
+  InputNumber,
+  Alert,
+} from 'antd';
+import {
+  CreditCard,
+  CheckCircle,
+  Clock,
+  AlertTriangle,
+  Download,
+  Plus,
+  FileText,
+  DollarSign,
+  Calculator,
+  Printer,
+  Edit,
+  UserCheck,
+  Building,
+  Calendar,
+  Save,
+  Send,
+  Sparkles,
+  Info,
+} from 'lucide-react';
 import { PageHeader } from '../../components';
 
-const { Text } = Typography;
+const { Text, Title } = Typography;
 
-interface PayrollItem {
+export interface PayrollItem {
   key: string;
   empId: string;
   name: string;
@@ -13,58 +52,546 @@ interface PayrollItem {
   basicSalary: number;
   hra: number;
   allowances: number;
+  overtime: number;
+  bonus: number;
+  advanceDeduction: number;
   pfDeduction: number;
+  esiDeduction: number;
   taxDeduction: number;
+  otherDeductions: number;
+  grossSalary: number;
+  totalDeductions: number;
   netPayable: number;
-  status: 'Processed' | 'Pending Approval' | 'Disbursed';
+  status: 'Draft' | 'Pending Approval' | 'Processed' | 'Disbursed';
   month: string;
+  entryType: 'Automatic' | 'Manual Entry';
+  remarks?: string;
+  submittedAt?: string;
 }
 
 const INITIAL_PAYROLL: PayrollItem[] = [
-  { key: '1', empId: 'EMP-001', name: 'Janani Ramesh', department: 'Executive Management', basicSalary: 70000, hra: 30000, allowances: 20000, pfDeduction: 8400, taxDeduction: 12000, netPayable: 99600, status: 'Disbursed', month: 'October 2026' },
-  { key: '2', empId: 'EMP-002', name: 'Suresh Kumar', department: 'Service Contracts', basicSalary: 50000, hra: 20000, allowances: 15000, pfDeduction: 6000, taxDeduction: 7500, netPayable: 71500, status: 'Disbursed', month: 'October 2026' },
-  { key: '3', empId: 'EMP-003', name: 'Murugan K.', department: 'Field Services', basicSalary: 45000, hra: 18000, allowances: 12000, pfDeduction: 5400, taxDeduction: 5000, netPayable: 64600, status: 'Disbursed', month: 'October 2026' },
-  { key: '4', empId: 'EMP-004', name: 'Ananya Sharma', department: 'Human Resources', basicSalary: 35000, hra: 15000, allowances: 10000, pfDeduction: 4200, taxDeduction: 3500, netPayable: 52300, status: 'Pending Approval', month: 'November 2026' },
-  { key: '5', empId: 'EMP-005', name: 'Dinesh V.', department: 'Technical Dispatch', basicSalary: 32000, hra: 13000, allowances: 10000, pfDeduction: 3840, taxDeduction: 2800, netPayable: 48360, status: 'Pending Approval', month: 'November 2026' },
+  {
+    key: '1',
+    empId: 'EMP-001',
+    name: 'Janani',
+    department: 'Executive Management',
+    basicSalary: 70000,
+    hra: 30000,
+    allowances: 20000,
+    overtime: 0,
+    bonus: 0,
+    advanceDeduction: 0,
+    pfDeduction: 8400,
+    esiDeduction: 0,
+    taxDeduction: 12000,
+    otherDeductions: 0,
+    grossSalary: 120000,
+    totalDeductions: 20400,
+    netPayable: 99600,
+    status: 'Disbursed',
+    month: 'October 2026',
+    entryType: 'Automatic',
+  },
+  {
+    key: '2',
+    empId: 'EMP-002',
+    name: 'Suresh Kumar',
+    department: 'Service Contracts',
+    basicSalary: 50000,
+    hra: 20000,
+    allowances: 15000,
+    overtime: 2500,
+    bonus: 0,
+    advanceDeduction: 0,
+    pfDeduction: 6000,
+    esiDeduction: 0,
+    taxDeduction: 7500,
+    otherDeductions: 0,
+    grossSalary: 87500,
+    totalDeductions: 13500,
+    netPayable: 74000,
+    status: 'Disbursed',
+    month: 'October 2026',
+    entryType: 'Automatic',
+  },
+  {
+    key: '3',
+    empId: 'EMP-003',
+    name: 'Murugan K.',
+    department: 'Field Services',
+    basicSalary: 45000,
+    hra: 18000,
+    allowances: 12000,
+    overtime: 3000,
+    bonus: 0,
+    advanceDeduction: 5000,
+    pfDeduction: 5400,
+    esiDeduction: 650,
+    taxDeduction: 5000,
+    otherDeductions: 0,
+    grossSalary: 78000,
+    totalDeductions: 16050,
+    netPayable: 61950,
+    status: 'Disbursed',
+    month: 'October 2026',
+    entryType: 'Automatic',
+  },
+  {
+    key: '4',
+    empId: 'EMP-004',
+    name: 'Ananya Sharma',
+    department: 'Human Resources',
+    basicSalary: 35000,
+    hra: 15000,
+    allowances: 10000,
+    overtime: 0,
+    bonus: 5000,
+    advanceDeduction: 0,
+    pfDeduction: 4200,
+    esiDeduction: 0,
+    taxDeduction: 3500,
+    otherDeductions: 0,
+    grossSalary: 65000,
+    totalDeductions: 7700,
+    netPayable: 57300,
+    status: 'Pending Approval',
+    month: 'November 2026',
+    entryType: 'Automatic',
+  },
+  {
+    key: '5',
+    empId: 'EMP-005',
+    name: 'Dinesh V.',
+    department: 'Technical Dispatch',
+    basicSalary: 32000,
+    hra: 13000,
+    allowances: 10000,
+    overtime: 1500,
+    bonus: 0,
+    advanceDeduction: 0,
+    pfDeduction: 3840,
+    esiDeduction: 550,
+    taxDeduction: 2800,
+    otherDeductions: 0,
+    grossSalary: 56500,
+    totalDeductions: 7190,
+    netPayable: 49310,
+    status: 'Pending Approval',
+    month: 'November 2026',
+    entryType: 'Automatic',
+  },
 ];
 
+const AVAILABLE_EMPLOYEES = [
+  { id: 'EMP-001', name: 'Janani', dept: 'Executive Management', defaultBasic: 70000, defaultHra: 30000, defaultAllowances: 20000 },
+  { id: 'EMP-002', name: 'Suresh Kumar', dept: 'Service Contracts', defaultBasic: 50000, defaultHra: 20000, defaultAllowances: 15000 },
+  { id: 'EMP-003', name: 'Murugan K.', dept: 'Field Services', defaultBasic: 45000, defaultHra: 18000, defaultAllowances: 12000 },
+  { id: 'EMP-004', name: 'Ananya Sharma', dept: 'Human Resources', defaultBasic: 35000, defaultHra: 15000, defaultAllowances: 10000 },
+  { id: 'EMP-005', name: 'Dinesh V.', dept: 'Technical Dispatch', defaultBasic: 32000, defaultHra: 13000, defaultAllowances: 10000 },
+  { id: 'EMP-006', name: 'Karthik Raja', dept: 'Accounts & Finance', defaultBasic: 42000, defaultHra: 16000, defaultAllowances: 12000 },
+  { id: 'EMP-007', name: 'Ramesh Sundaram', dept: 'Operations', defaultBasic: 38000, defaultHra: 15000, defaultAllowances: 10000 },
+];
+
+const STORAGE_PAYROLL_KEY = 'erp_payroll_records_master_v1';
+
 export const PayrollManagementPage: React.FC = () => {
-  const [payrollList, setPayrollList] = useState<PayrollItem[]>(INITIAL_PAYROLL);
+  const [payrollList, setPayrollList] = useState<PayrollItem[]>(() => {
+    try {
+      const raw = localStorage.getItem(STORAGE_PAYROLL_KEY);
+      return raw ? JSON.parse(raw) : INITIAL_PAYROLL;
+    } catch {
+      return INITIAL_PAYROLL;
+    }
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_PAYROLL_KEY, JSON.stringify(payrollList));
+    } catch (e) {
+      console.warn('Storage sync failed for payroll', e);
+    }
+  }, [payrollList]);
+
   const [activeTab, setActiveTab] = useState('overview');
   const [selectedPayslip, setSelectedPayslip] = useState<PayrollItem | null>(null);
   const [isProcessModal, setIsProcessModal] = useState(false);
-  const [form] = Form.useForm();
+
+  // Manual Salary Entry Modal & Form State
+  const [isManualModalOpen, setIsManualModalOpen] = useState(false);
+  const [editingRecord, setEditingRecord] = useState<PayrollItem | null>(null);
+  const [manualForm] = Form.useForm();
+  const [calcValues, setCalcValues] = useState({
+    grossSalary: 0,
+    totalDeductions: 0,
+    netPay: 0,
+  });
+
+  const [processForm] = Form.useForm();
+
+  // Watch form fields to dynamically compute Gross, Deductions, and Net Pay
+  const handleFormValuesChange = (_: any, allValues: any) => {
+    const basic = Number(allValues.basicSalary) || 0;
+    const hra = Number(allValues.hra) || 0;
+    const allowances = Number(allValues.allowances) || 0;
+    const overtime = Number(allValues.overtime) || 0;
+    const bonus = Number(allValues.bonus) || 0;
+
+    const advance = Number(allValues.advanceDeduction) || 0;
+    const pf = Number(allValues.pfDeduction) || 0;
+    const esi = Number(allValues.esiDeduction) || 0;
+    const tax = Number(allValues.taxDeduction) || 0;
+    const other = Number(allValues.otherDeductions) || 0;
+
+    const gross = basic + hra + allowances + overtime + bonus;
+    const deductions = advance + pf + esi + tax + other;
+    const net = Math.max(0, gross - deductions);
+
+    setCalcValues({
+      grossSalary: gross,
+      totalDeductions: deductions,
+      netPay: net,
+    });
+  };
+
+  // Pre-fill salary structure when employee is selected in Manual Entry
+  const handleEmployeeSelect = (empId: string) => {
+    const selected = AVAILABLE_EMPLOYEES.find((e) => e.id === empId);
+    if (selected) {
+      const basic = selected.defaultBasic;
+      const hra = selected.defaultHra;
+      const allowances = selected.defaultAllowances;
+      const pf = Math.round(basic * 0.12);
+      const esi = basic < 21000 ? Math.round(basic * 0.0075) : 0;
+      const tax = basic > 50000 ? Math.round(basic * 0.1) : 0;
+
+      manualForm.setFieldsValue({
+        department: selected.dept,
+        basicSalary: basic,
+        hra: hra,
+        allowances: allowances,
+        pfDeduction: pf,
+        esiDeduction: esi,
+        taxDeduction: tax,
+        overtime: 0,
+        bonus: 0,
+        advanceDeduction: 0,
+        otherDeductions: 0,
+      });
+
+      handleFormValuesChange(null, manualForm.getFieldsValue());
+    }
+  };
+
+  // Open Manual Salary Entry Modal (Create or Edit)
+  const handleOpenManualEntry = (record?: PayrollItem) => {
+    if (record) {
+      setEditingRecord(record);
+      manualForm.setFieldsValue({
+        empId: record.empId,
+        month: record.month,
+        department: record.department,
+        basicSalary: record.basicSalary,
+        hra: record.hra,
+        allowances: record.allowances,
+        overtime: record.overtime || 0,
+        bonus: record.bonus || 0,
+        advanceDeduction: record.advanceDeduction || 0,
+        pfDeduction: record.pfDeduction,
+        esiDeduction: record.esiDeduction || 0,
+        taxDeduction: record.taxDeduction,
+        otherDeductions: record.otherDeductions || 0,
+        remarks: record.remarks || '',
+      });
+      setCalcValues({
+        grossSalary: record.grossSalary,
+        totalDeductions: record.totalDeductions,
+        netPay: record.netPayable,
+      });
+    } else {
+      setEditingRecord(null);
+      manualForm.resetFields();
+      manualForm.setFieldsValue({
+        month: 'November 2026',
+        basicSalary: 0,
+        hra: 0,
+        allowances: 0,
+        overtime: 0,
+        bonus: 0,
+        advanceDeduction: 0,
+        pfDeduction: 0,
+        esiDeduction: 0,
+        taxDeduction: 0,
+        otherDeductions: 0,
+      });
+      setCalcValues({ grossSalary: 0, totalDeductions: 0, netPay: 0 });
+    }
+    setIsManualModalOpen(true);
+  };
+
+  // Submit Manual Entry (Save as Draft or Submit for Approval)
+  const handleSaveManualSalary = (status: 'Draft' | 'Pending Approval') => {
+    manualForm.validateFields().then((values) => {
+      const selectedEmp = AVAILABLE_EMPLOYEES.find((e) => e.id === values.empId);
+      const empName = selectedEmp ? selectedEmp.name : values.empId;
+
+      // Duplicate check: Prevent duplicate payroll entries for the same employee and month
+      const isDuplicate = payrollList.some((item) => {
+        if (editingRecord && item.key === editingRecord.key) return false;
+        return item.empId === values.empId && item.month.toLowerCase() === values.month.toLowerCase();
+      });
+
+      if (isDuplicate) {
+        message.error(`Salary record already exists for ${empName} for the month of ${values.month}! Duplicate entry prevented.`);
+        return;
+      }
+
+      const basic = Number(values.basicSalary) || 0;
+      const hra = Number(values.hra) || 0;
+      const allowances = Number(values.allowances) || 0;
+      const overtime = Number(values.overtime) || 0;
+      const bonus = Number(values.bonus) || 0;
+
+      const advance = Number(values.advanceDeduction) || 0;
+      const pf = Number(values.pfDeduction) || 0;
+      const esi = Number(values.esiDeduction) || 0;
+      const tax = Number(values.taxDeduction) || 0;
+      const other = Number(values.otherDeductions) || 0;
+
+      const gross = basic + hra + allowances + overtime + bonus;
+      const deductions = advance + pf + esi + tax + other;
+      const net = Math.max(0, gross - deductions);
+
+      if (editingRecord) {
+        // Update existing record
+        setPayrollList((prev) =>
+          prev.map((item) =>
+            item.key === editingRecord.key
+              ? {
+                  ...item,
+                  empId: values.empId,
+                  name: empName,
+                  department: values.department || selectedEmp?.dept || 'General',
+                  month: values.month,
+                  basicSalary: basic,
+                  hra: hra,
+                  allowances: allowances,
+                  overtime: overtime,
+                  bonus: bonus,
+                  advanceDeduction: advance,
+                  pfDeduction: pf,
+                  esiDeduction: esi,
+                  taxDeduction: tax,
+                  otherDeductions: other,
+                  grossSalary: gross,
+                  totalDeductions: deductions,
+                  netPayable: net,
+                  status: status,
+                  remarks: values.remarks,
+                  entryType: 'Manual Entry',
+                }
+              : item
+          )
+        );
+        message.success(`Manual salary entry for ${empName} updated successfully as ${status}!`);
+      } else {
+        // Create new manual payroll entry
+        const newRecord: PayrollItem = {
+          key: String(Date.now()),
+          empId: values.empId,
+          name: empName,
+          department: values.department || selectedEmp?.dept || 'General',
+          month: values.month,
+          basicSalary: basic,
+          hra: hra,
+          allowances: allowances,
+          overtime: overtime,
+          bonus: bonus,
+          advanceDeduction: advance,
+          pfDeduction: pf,
+          esiDeduction: esi,
+          taxDeduction: tax,
+          otherDeductions: other,
+          grossSalary: gross,
+          totalDeductions: deductions,
+          netPayable: net,
+          status: status,
+          remarks: values.remarks,
+          entryType: 'Manual Entry',
+          submittedAt: new Date().toLocaleTimeString(),
+        };
+        setPayrollList((prev) => [newRecord, ...prev]);
+        message.success(
+          status === 'Draft'
+            ? `Manual salary for ${empName} saved as Draft.`
+            : `Manual salary for ${empName} submitted for HR/Finance Approval!`
+        );
+      }
+
+      setIsManualModalOpen(false);
+      setEditingRecord(null);
+    });
+  };
 
   const handleProcessPayroll = (values: any) => {
-    message.success(`Payroll successfully queued for ${values.month}!`);
+    message.success(`Automated payroll cycle computation successfully queued for ${values.month}!`);
     setIsProcessModal(false);
   };
 
-  const handleApproveBatch = () => {
-    setPayrollList(payrollList.map(p => ({ ...p, status: 'Disbursed' })));
-    message.success('All pending salary batches approved and disbursed!');
+  const handleSyncAttendance = () => {
+    message.loading('Syncing attendance logs & biometric punch data with payroll...', 1.5).then(() => {
+      message.success('Attendance records synced! Overtime hours and loss-of-pay updated across all employees.');
+    });
   };
 
+  const handleApproveBatch = () => {
+    setPayrollList(payrollList.map((p) => ({ ...p, status: 'Disbursed' })));
+    message.success('All pending salary batches approved and marked as Disbursed!');
+  };
+
+  // Metrics summary
+  const totalPayrollAmt = useMemo(() => {
+    return payrollList.reduce((acc, curr) => acc + curr.netPayable, 0);
+  }, [payrollList]);
+
+  const disbursedCount = useMemo(() => {
+    return payrollList.filter((p) => p.status === 'Disbursed').length;
+  }, [payrollList]);
+
+  const pendingCount = useMemo(() => {
+    return payrollList.filter((p) => p.status === 'Pending Approval' || p.status === 'Draft').length;
+  }, [payrollList]);
+
+  const totalStatutory = useMemo(() => {
+    return payrollList.reduce((acc, curr) => acc + (curr.pfDeduction + curr.taxDeduction + (curr.esiDeduction || 0)), 0);
+  }, [payrollList]);
+
   const columns = [
-    { title: 'Emp ID', dataIndex: 'empId', key: 'empId', render: (t: string) => <Text strong style={{ color: '#6E56CF' }}>{t}</Text> },
-    { title: 'Employee', dataIndex: 'name', key: 'name', render: (n: string) => <strong>{n}</strong> },
-    { title: 'Department', dataIndex: 'department', key: 'department' },
-    { title: 'Gross Earnings', render: (_: any, r: PayrollItem) => `₹${(r.basicSalary + r.hra + r.allowances).toLocaleString()}` },
-    { title: 'Total Deductions', render: (_: any, r: PayrollItem) => <span style={{ color: '#EF4444' }}>-₹{(r.pfDeduction + r.taxDeduction).toLocaleString()}</span> },
-    { title: 'Net In-Hand Salary', dataIndex: 'netPayable', key: 'netPayable', render: (v: number) => <span style={{ fontWeight: 700, color: '#10B981' }}>₹{v.toLocaleString()}</span> },
+    {
+      title: 'Emp ID',
+      dataIndex: 'empId',
+      key: 'empId',
+      width: 110,
+      render: (t: string) => (
+        <span
+          style={{
+            fontWeight: 800,
+            color: '#4F46E5',
+            fontFamily: 'monospace',
+            backgroundColor: '#EEF2FF',
+            padding: '2px 8px',
+            borderRadius: 6,
+            border: '1px solid #C7D2FE',
+            fontSize: 12,
+          }}
+        >
+          {t}
+        </span>
+      ),
+    },
+    {
+      title: 'Employee',
+      dataIndex: 'name',
+      key: 'name',
+      render: (n: string, r: PayrollItem) => (
+        <div>
+          <div style={{ fontWeight: 700, color: '#0F172A', fontSize: 13.5 }}>{n}</div>
+          <div style={{ fontSize: 11.5, color: '#64748B' }}>{r.department}</div>
+        </div>
+      ),
+    },
+    {
+      title: 'Month',
+      dataIndex: 'month',
+      key: 'month',
+      render: (m: string) => <Tag color="blue" style={{ fontWeight: 650 }}>{m}</Tag>,
+    },
+    {
+      title: 'Entry Mode',
+      dataIndex: 'entryType',
+      key: 'entryType',
+      render: (type: string) => {
+        const isManual = type === 'Manual Entry';
+        return (
+          <Tag
+            color={isManual ? 'purple' : 'cyan'}
+            style={{
+              fontWeight: 750,
+              borderRadius: 12,
+              padding: '2px 9px',
+              border: isManual ? '1px solid #C4B5FD' : '1px solid #A5F3FC',
+            }}
+          >
+            {isManual ? '✍️ Manual Entry' : '⚡ Automatic'}
+          </Tag>
+        );
+      },
+    },
+    {
+      title: 'Gross Salary',
+      render: (_: any, r: PayrollItem) => (
+        <span style={{ fontWeight: 700, color: '#1E293B' }}>
+          ₹{(r.grossSalary || (r.basicSalary + r.hra + r.allowances)).toLocaleString()}
+        </span>
+      ),
+    },
+    {
+      title: 'Total Deductions',
+      render: (_: any, r: PayrollItem) => (
+        <span style={{ color: '#EF4444', fontWeight: 700 }}>
+          -₹{(r.totalDeductions || (r.pfDeduction + r.taxDeduction)).toLocaleString()}
+        </span>
+      ),
+    },
+    {
+      title: 'Net In-Hand Salary',
+      dataIndex: 'netPayable',
+      key: 'netPayable',
+      render: (v: number) => (
+        <span style={{ fontWeight: 800, color: '#059669', fontSize: 14 }}>
+          ₹{v.toLocaleString()}
+        </span>
+      ),
+    },
     {
       title: 'Status',
       dataIndex: 'status',
       key: 'status',
-      render: (st: string) => <Tag color={st === 'Disbursed' ? 'green' : st === 'Pending Approval' ? 'gold' : 'blue'}>{st}</Tag>,
+      render: (st: string) => {
+        const color =
+          st === 'Disbursed'
+            ? 'green'
+            : st === 'Processed'
+            ? 'blue'
+            : st === 'Pending Approval'
+            ? 'gold'
+            : 'default';
+        return <Tag color={color} style={{ fontWeight: 750 }}>{st}</Tag>;
+      },
     },
     {
-      title: 'Payslip',
+      title: 'Actions',
       key: 'action',
       render: (_: any, r: PayrollItem) => (
-        <Button size="small" icon={<FileText size={13} />} onClick={() => setSelectedPayslip(r)}>
-          Payslip
-        </Button>
+        <Space size={6}>
+          <Button
+            size="small"
+            icon={<FileText size={13} />}
+            onClick={() => setSelectedPayslip(r)}
+            style={{ borderRadius: 6, fontWeight: 650 }}
+          >
+            Payslip
+          </Button>
+          {r.entryType === 'Manual Entry' && (
+            <Tooltip title="Edit Manual Salary Details">
+              <Button
+                size="small"
+                type="text"
+                icon={<Edit size={13} color="#4F46E5" />}
+                onClick={() => handleOpenManualEntry(r)}
+              />
+            </Tooltip>
+          )}
+        </Space>
       ),
     },
   ];
@@ -72,17 +599,57 @@ export const PayrollManagementPage: React.FC = () => {
   return (
     <div style={{ padding: '4px 0' }}>
       <PageHeader
-        title="Salary & Payroll Management"
-        subtitle="Automated salary generation, allowances, PF/ESI statutory tax deductions, and bank payouts."
+        title="Salary & Payroll Management Suite"
+        subtitle="Comprehensive automated & manual salary computation, allowances, statutory PF/ESI, tax deductions, and bank disbursement."
         extra={
-          <Space>
-            <Button icon={<Download size={15} />} onClick={() => message.success('Payroll summary exported')}>
+          <Space wrap>
+            <Button
+              icon={<Clock size={15} color="#059669" />}
+              onClick={handleSyncAttendance}
+              style={{ fontWeight: 650, borderRadius: 8, borderColor: '#A7F3D0', color: '#047857' }}
+            >
+              Sync Attendance
+            </Button>
+            <Button
+              icon={<Download size={15} />}
+              onClick={() => message.success('Bank transfer disbursement sheet exported successfully')}
+              style={{ borderRadius: 8 }}
+            >
               Bank Transfer File
             </Button>
-            <Button onClick={handleApproveBatch}>
+            <Button onClick={handleApproveBatch} style={{ borderRadius: 8, fontWeight: 600 }}>
               Approve Batches
             </Button>
-            <Button type="primary" icon={<Calculator size={15} />} style={{ backgroundColor: '#6E56CF', borderColor: '#6E56CF' }} onClick={() => setIsProcessModal(true)}>
+
+            {/* PROMINENT MANUAL SALARY ENTRY BUTTON */}
+            <Button
+              type="primary"
+              icon={<Edit size={15} />}
+              onClick={() => handleOpenManualEntry()}
+              style={{
+                backgroundColor: '#0F172A',
+                borderColor: '#0F172A',
+                borderRadius: 8,
+                fontWeight: 750,
+                boxShadow: '0 4px 14px rgba(15, 23, 42, 0.25)',
+              }}
+            >
+              Manual Salary Entry
+            </Button>
+
+            {/* RUN MONTHLY PAYROLL BUTTON */}
+            <Button
+              type="primary"
+              icon={<Calculator size={15} />}
+              style={{
+                backgroundColor: '#6E56CF',
+                borderColor: '#6E56CF',
+                borderRadius: 8,
+                fontWeight: 750,
+                boxShadow: '0 4px 14px rgba(110, 86, 207, 0.25)',
+              }}
+              onClick={() => setIsProcessModal(true)}
+            >
               Run Monthly Payroll
             </Button>
           </Space>
@@ -92,33 +659,61 @@ export const PayrollManagementPage: React.FC = () => {
       {/* KPI Cards */}
       <Row gutter={[16, 16]} style={{ marginBottom: 20 }}>
         <Col xs={12} sm={6}>
-          <Card bordered={false} style={{ borderRadius: 12 }}>
-            <Statistic title="Total Monthly Payroll" value="₹3,36,360" prefix={<CreditCard size={16} color="#6E56CF" />} valueStyle={{ color: '#19153B', fontWeight: 700 }} />
+          <Card bordered={false} style={{ borderRadius: 14, boxShadow: '0 2px 10px rgba(0,0,0,0.03)', border: '1px solid #EEF2F6' }}>
+            <Statistic
+              title={<span style={{ fontSize: 13, color: '#64748B', fontWeight: 600 }}>Total Net Payroll</span>}
+              value={`₹${totalPayrollAmt.toLocaleString()}`}
+              prefix={<CreditCard size={18} color="#6E56CF" style={{ marginRight: 6 }} />}
+              valueStyle={{ color: '#0F172A', fontWeight: 800 }}
+            />
           </Card>
         </Col>
         <Col xs={12} sm={6}>
-          <Card bordered={false} style={{ borderRadius: 12 }}>
-            <Statistic title="Disbursed Accounts" value="3 Accounts" prefix={<CheckCircle size={16} color="#10B981" />} valueStyle={{ color: '#10B981', fontWeight: 700 }} />
+          <Card bordered={false} style={{ borderRadius: 14, boxShadow: '0 2px 10px rgba(0,0,0,0.03)', border: '1px solid #EEF2F6' }}>
+            <Statistic
+              title={<span style={{ fontSize: 13, color: '#64748B', fontWeight: 600 }}>Disbursed Accounts</span>}
+              value={`${disbursedCount} Accounts`}
+              prefix={<CheckCircle size={18} color="#10B981" style={{ marginRight: 6 }} />}
+              valueStyle={{ color: '#10B981', fontWeight: 800 }}
+            />
           </Card>
         </Col>
         <Col xs={12} sm={6}>
-          <Card bordered={false} style={{ borderRadius: 12 }}>
-            <Statistic title="Awaiting Approval" value="2 Accounts" prefix={<Clock size={16} color="#F59E0B" />} valueStyle={{ color: '#F59E0B', fontWeight: 700 }} />
+          <Card bordered={false} style={{ borderRadius: 14, boxShadow: '0 2px 10px rgba(0,0,0,0.03)', border: '1px solid #EEF2F6' }}>
+            <Statistic
+              title={<span style={{ fontSize: 13, color: '#64748B', fontWeight: 600 }}>Awaiting Approval</span>}
+              value={`${pendingCount} Accounts`}
+              prefix={<Clock size={18} color="#F59E0B" style={{ marginRight: 6 }} />}
+              valueStyle={{ color: '#F59E0B', fontWeight: 800 }}
+            />
           </Card>
         </Col>
         <Col xs={12} sm={6}>
-          <Card bordered={false} style={{ borderRadius: 12 }}>
-            <Statistic title="Statutory PF/Tax" value="₹47,340" valueStyle={{ color: '#EF4444', fontWeight: 700 }} />
+          <Card bordered={false} style={{ borderRadius: 14, boxShadow: '0 2px 10px rgba(0,0,0,0.03)', border: '1px solid #EEF2F6' }}>
+            <Statistic
+              title={<span style={{ fontSize: 13, color: '#64748B', fontWeight: 600 }}>Statutory PF / Tax / ESI</span>}
+              value={`₹${totalStatutory.toLocaleString()}`}
+              valueStyle={{ color: '#EF4444', fontWeight: 800 }}
+            />
           </Card>
         </Col>
       </Row>
 
-      <Card bordered={false} style={{ borderRadius: 14 }}>
+      {/* Main Payroll Tabs Card */}
+      <Card
+        bordered={false}
+        style={{
+          borderRadius: 16,
+          boxShadow: '0 4px 20px rgba(0,0,0,0.04)',
+          border: '1px solid #E2E8F0',
+        }}
+      >
         <Tabs
           activeKey={activeTab}
           onChange={setActiveTab}
+          tabBarGutter={24}
           items={[
-            { key: 'overview', label: 'Monthly Payroll Roster' },
+            { key: 'overview', label: `Monthly Payroll Roster (${payrollList.length})` },
             { key: 'components', label: 'Salary Components & Allowances' },
             { key: 'loans', label: 'Advances & Loans' },
             { key: 'statutory', label: 'Tax & Statutory PF/ESI' },
@@ -126,7 +721,27 @@ export const PayrollManagementPage: React.FC = () => {
         />
 
         {activeTab === 'overview' ? (
-          <Table dataSource={payrollList} columns={columns} pagination={{ pageSize: 8 }} />
+          <div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
+              <Space>
+                <Tag color="cyan" style={{ fontWeight: 700, borderRadius: 12 }}>
+                  ⚡ Auto Payroll: {payrollList.filter((p) => p.entryType === 'Automatic').length}
+                </Tag>
+                <Tag color="purple" style={{ fontWeight: 700, borderRadius: 12 }}>
+                  ✍️ Manual Entry: {payrollList.filter((p) => p.entryType === 'Manual Entry').length}
+                </Tag>
+              </Space>
+              <Text type="secondary" style={{ fontSize: 12.5 }}>
+                Showing <strong>{payrollList.length}</strong> payroll records
+              </Text>
+            </div>
+            <Table
+              dataSource={payrollList}
+              columns={columns}
+              pagination={{ pageSize: 8, showSizeChanger: true }}
+              scroll={{ x: 1100 }}
+            />
+          </div>
         ) : activeTab === 'components' ? (
           <div style={{ padding: '16px 0' }}>
             <Table
@@ -134,8 +749,11 @@ export const PayrollManagementPage: React.FC = () => {
                 { key: '1', component: 'Basic Salary', type: 'Earning', calcRule: '50% of CTC', taxable: 'Yes' },
                 { key: '2', component: 'House Rent Allowance (HRA)', type: 'Earning', calcRule: '40% of Basic', taxable: 'Exemption eligible' },
                 { key: '3', component: 'Special & Travel Allowance', type: 'Earning', calcRule: 'Fixed Monthly Allowance', taxable: 'Yes' },
-                { key: '4', component: 'Provident Fund (Employee PF)', type: 'Deduction', calcRule: '12% of Basic Salary', taxable: 'Deductible' },
-                { key: '5', component: 'Professional Tax (PT)', type: 'Deduction', calcRule: 'Slab-based state statutory', taxable: 'State Deductible' },
+                { key: '4', component: 'Overtime Allowance (OT)', type: 'Earning', calcRule: 'Calculated from Attendance Logs', taxable: 'Yes' },
+                { key: '5', component: 'Performance Bonus', type: 'Earning', calcRule: 'Variable / Discretionary', taxable: 'Yes' },
+                { key: '6', component: 'Provident Fund (Employee PF)', type: 'Deduction', calcRule: '12% of Basic Salary', taxable: 'Deductible' },
+                { key: '7', component: 'Employee State Insurance (ESI)', type: 'Deduction', calcRule: '0.75% of Gross for Gross < ₹21,000', taxable: 'Statutory' },
+                { key: '8', component: 'Professional Tax (PT)', type: 'Deduction', calcRule: 'Slab-based state statutory', taxable: 'State Deductible' },
               ]}
               columns={[
                 { title: 'Salary Component', dataIndex: 'component', key: 'component', render: (t: string) => <strong>{t}</strong> },
@@ -185,45 +803,435 @@ export const PayrollManagementPage: React.FC = () => {
         )}
       </Card>
 
-      {/* Process Payroll Modal */}
-      <Modal title="Execute Monthly Payroll Cycle" open={isProcessModal} onCancel={() => setIsProcessModal(false)} footer={null}>
-        <Form form={form} layout="vertical" onFinish={handleProcessPayroll}>
-          <Form.Item label="Payroll Cycle Month" name="month" initialValue="November 2026" rules={[{ required: true }]}>
-            <Select options={[
-              { value: 'November 2026', label: 'November 2026' },
-              { value: 'December 2026', label: 'December 2026' },
-            ]} />
-          </Form.Item>
-          <Form.Item label="Branch Coverage" name="branch" initialValue="All Branches">
-            <Select options={[
-              { value: 'All Branches', label: 'All Branches (Consolidated)' },
-              { value: 'Chennai HQ', label: 'Chennai HQ only' },
-            ]} />
-          </Form.Item>
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 16 }}>
-            <Button onClick={() => setIsProcessModal(false)}>Cancel</Button>
-            <Button type="primary" htmlType="submit" style={{ backgroundColor: '#6E56CF', borderColor: '#6E56CF' }}>Initiate Computation</Button>
+      {/* ==================================================================== */}
+      {/* MODAL 1: PREMIUM MANUAL SALARY ENTRY MODAL                           */}
+      {/* ==================================================================== */}
+      <Modal
+        title={
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <div
+              style={{
+                width: 36,
+                height: 36,
+                borderRadius: 10,
+                backgroundColor: '#EEF2FF',
+                color: '#4F46E5',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <Edit size={18} />
+            </div>
+            <div>
+              <div style={{ fontWeight: 800, fontSize: 17, color: '#0F172A' }}>
+                {editingRecord ? 'Edit Manual Salary Record' : 'Manual Salary Entry'}
+              </div>
+              <div style={{ fontSize: 12, color: '#64748B', fontWeight: 500 }}>
+                Enter customized salary components, earnings, overtime, and statutory deductions
+              </div>
+            </div>
+          </div>
+        }
+        open={isManualModalOpen}
+        onCancel={() => {
+          setIsManualModalOpen(false);
+          setEditingRecord(null);
+        }}
+        width={760}
+        footer={[
+          <Button
+            key="cancel"
+            onClick={() => {
+              setIsManualModalOpen(false);
+              setEditingRecord(null);
+            }}
+          >
+            Cancel
+          </Button>,
+          <Button
+            key="draft"
+            icon={<Save size={14} />}
+            onClick={() => handleSaveManualSalary('Draft')}
+            style={{ fontWeight: 650, borderRadius: 8 }}
+          >
+            Save as Draft
+          </Button>,
+          <Button
+            key="submit"
+            type="primary"
+            icon={<Send size={14} />}
+            onClick={() => handleSaveManualSalary('Pending Approval')}
+            style={{
+              backgroundColor: '#4F46E5',
+              borderColor: '#4F46E5',
+              fontWeight: 750,
+              borderRadius: 8,
+              boxShadow: '0 4px 12px rgba(79, 70, 229, 0.3)',
+            }}
+          >
+            Submit for Approval
+          </Button>,
+        ]}
+      >
+        <Form
+          form={manualForm}
+          layout="vertical"
+          onValuesChange={handleFormValuesChange}
+          style={{ marginTop: 16 }}
+        >
+          {/* Top Row: Employee & Salary Month */}
+          <Row gutter={16}>
+            <Col span={12}>
+              <Form.Item
+                label={<span style={{ fontWeight: 700, color: '#0F172A' }}>Select Employee</span>}
+                name="empId"
+                rules={[{ required: true, message: 'Please select an employee' }]}
+              >
+                <Select
+                  placeholder="Select employee..."
+                  onChange={handleEmployeeSelect}
+                  disabled={!!editingRecord}
+                  showSearch
+                  optionFilterProp="label"
+                  options={AVAILABLE_EMPLOYEES.map((emp) => ({
+                    value: emp.id,
+                    label: `${emp.name} (${emp.id}) - ${emp.dept}`,
+                  }))}
+                />
+              </Form.Item>
+            </Col>
+            <Col span={12}>
+              <Form.Item
+                label={<span style={{ fontWeight: 700, color: '#0F172A' }}>Salary Month</span>}
+                name="month"
+                rules={[{ required: true, message: 'Please select month' }]}
+              >
+                <Select
+                  options={[
+                    { value: 'November 2026', label: 'November 2026' },
+                    { value: 'December 2026', label: 'December 2026' },
+                    { value: 'October 2026', label: 'October 2026' },
+                    { value: 'January 2027', label: 'January 2027' },
+                  ]}
+                />
+              </Form.Item>
+            </Col>
+          </Row>
+
+          <Row gutter={16}>
+            <Col span={12}>
+              <Form.Item label="Department" name="department">
+                <Input placeholder="Department" readOnly style={{ backgroundColor: '#F8FAFC' }} />
+              </Form.Item>
+            </Col>
+            <Col span={12}>
+              <Form.Item label="Reason / Remarks for Manual Entry" name="remarks">
+                <Input placeholder="E.g., Mid-month increment, relocation adjustment" />
+              </Form.Item>
+            </Col>
+          </Row>
+
+          {/* Section 1: Earnings */}
+          <div
+            style={{
+              backgroundColor: '#F0FDF4',
+              border: '1px solid #BBF7D0',
+              borderRadius: 12,
+              padding: '14px 18px',
+              marginBottom: 16,
+            }}
+          >
+            <div style={{ fontWeight: 800, color: '#166534', fontSize: 13.5, marginBottom: 12, display: 'flex', alignItems: 'center', gap: 6 }}>
+              <span>💰 Earnings Components</span>
+            </div>
+            <Row gutter={14}>
+              <Col span={8}>
+                <Form.Item
+                  label={<span style={{ fontWeight: 650, fontSize: 12 }}>Basic Salary (₹)</span>}
+                  name="basicSalary"
+                  rules={[{ required: true, message: 'Required' }]}
+                >
+                  <InputNumber
+                    style={{ width: '100%', borderRadius: 8 }}
+                    min={0}
+                    placeholder="50000"
+                    formatter={(value) => `₹ ${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
+                    parser={(value) => value!.replace(/₹\s?|(,*)/g, '') as any}
+                  />
+                </Form.Item>
+              </Col>
+              <Col span={8}>
+                <Form.Item
+                  label={<span style={{ fontWeight: 650, fontSize: 12 }}>HRA (₹)</span>}
+                  name="hra"
+                >
+                  <InputNumber
+                    style={{ width: '100%', borderRadius: 8 }}
+                    min={0}
+                    placeholder="20000"
+                    formatter={(value) => `₹ ${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
+                    parser={(value) => value!.replace(/₹\s?|(,*)/g, '') as any}
+                  />
+                </Form.Item>
+              </Col>
+              <Col span={8}>
+                <Form.Item
+                  label={<span style={{ fontWeight: 650, fontSize: 12 }}>Special Allowances (₹)</span>}
+                  name="allowances"
+                >
+                  <InputNumber
+                    style={{ width: '100%', borderRadius: 8 }}
+                    min={0}
+                    placeholder="10000"
+                    formatter={(value) => `₹ ${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
+                    parser={(value) => value!.replace(/₹\s?|(,*)/g, '') as any}
+                  />
+                </Form.Item>
+              </Col>
+            </Row>
+
+            <Row gutter={14}>
+              <Col span={12}>
+                <Form.Item
+                  label={<span style={{ fontWeight: 650, fontSize: 12 }}>Overtime (OT) Pay (₹)</span>}
+                  name="overtime"
+                >
+                  <InputNumber
+                    style={{ width: '100%', borderRadius: 8 }}
+                    min={0}
+                    placeholder="0"
+                    formatter={(value) => `₹ ${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
+                    parser={(value) => value!.replace(/₹\s?|(,*)/g, '') as any}
+                  />
+                </Form.Item>
+              </Col>
+              <Col span={12}>
+                <Form.Item
+                  label={<span style={{ fontWeight: 650, fontSize: 12 }}>Bonus / Incentives (₹)</span>}
+                  name="bonus"
+                >
+                  <InputNumber
+                    style={{ width: '100%', borderRadius: 8 }}
+                    min={0}
+                    placeholder="0"
+                    formatter={(value) => `₹ ${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
+                    parser={(value) => value!.replace(/₹\s?|(,*)/g, '') as any}
+                  />
+                </Form.Item>
+              </Col>
+            </Row>
+          </div>
+
+          {/* Section 2: Deductions */}
+          <div
+            style={{
+              backgroundColor: '#FEF2F2',
+              border: '1px solid #FECACA',
+              borderRadius: 12,
+              padding: '14px 18px',
+              marginBottom: 16,
+            }}
+          >
+            <div style={{ fontWeight: 800, color: '#991B1B', fontSize: 13.5, marginBottom: 12, display: 'flex', alignItems: 'center', gap: 6 }}>
+              <span>🛡️ Statutory & Advance Deductions</span>
+            </div>
+            <Row gutter={14}>
+              <Col span={8}>
+                <Form.Item
+                  label={<span style={{ fontWeight: 650, fontSize: 12 }}>Provident Fund (PF) (₹)</span>}
+                  name="pfDeduction"
+                >
+                  <InputNumber
+                    style={{ width: '100%', borderRadius: 8 }}
+                    min={0}
+                    placeholder="0"
+                    formatter={(value) => `₹ ${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
+                    parser={(value) => value!.replace(/₹\s?|(,*)/g, '') as any}
+                  />
+                </Form.Item>
+              </Col>
+              <Col span={8}>
+                <Form.Item
+                  label={<span style={{ fontWeight: 650, fontSize: 12 }}>ESI Deduction (₹)</span>}
+                  name="esiDeduction"
+                >
+                  <InputNumber
+                    style={{ width: '100%', borderRadius: 8 }}
+                    min={0}
+                    placeholder="0"
+                    formatter={(value) => `₹ ${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
+                    parser={(value) => value!.replace(/₹\s?|(,*)/g, '') as any}
+                  />
+                </Form.Item>
+              </Col>
+              <Col span={8}>
+                <Form.Item
+                  label={<span style={{ fontWeight: 650, fontSize: 12 }}>TDS Income Tax (₹)</span>}
+                  name="taxDeduction"
+                >
+                  <InputNumber
+                    style={{ width: '100%', borderRadius: 8 }}
+                    min={0}
+                    placeholder="0"
+                    formatter={(value) => `₹ ${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
+                    parser={(value) => value!.replace(/₹\s?|(,*)/g, '') as any}
+                  />
+                </Form.Item>
+              </Col>
+            </Row>
+
+            <Row gutter={14}>
+              <Col span={12}>
+                <Form.Item
+                  label={<span style={{ fontWeight: 650, fontSize: 12 }}>Salary Advance / Loan EMI (₹)</span>}
+                  name="advanceDeduction"
+                >
+                  <InputNumber
+                    style={{ width: '100%', borderRadius: 8 }}
+                    min={0}
+                    placeholder="0"
+                    formatter={(value) => `₹ ${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
+                    parser={(value) => value!.replace(/₹\s?|(,*)/g, '') as any}
+                  />
+                </Form.Item>
+              </Col>
+              <Col span={12}>
+                <Form.Item
+                  label={<span style={{ fontWeight: 650, fontSize: 12 }}>Other Deductions / Loss of Pay (₹)</span>}
+                  name="otherDeductions"
+                >
+                  <InputNumber
+                    style={{ width: '100%', borderRadius: 8 }}
+                    min={0}
+                    placeholder="0"
+                    formatter={(value) => `₹ ${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
+                    parser={(value) => value!.replace(/₹\s?|(,*)/g, '') as any}
+                  />
+                </Form.Item>
+              </Col>
+            </Row>
+          </div>
+
+          {/* Section 3: Live Auto Calculation Summary Banner */}
+          <div
+            style={{
+              background: 'linear-gradient(135deg, #1E1B4B 0%, #312E81 100%)',
+              borderRadius: 14,
+              padding: '18px 22px',
+              color: '#FFFFFF',
+              boxShadow: '0 8px 24px -4px rgba(49, 46, 129, 0.3)',
+            }}
+          >
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1.2fr', gap: 16, alignItems: 'center' }}>
+              <div>
+                <div style={{ fontSize: 11.5, color: '#A5B4FC', fontWeight: 600, textTransform: 'uppercase' }}>
+                  Gross Earnings
+                </div>
+                <div style={{ fontSize: 20, fontWeight: 800, color: '#34D399', marginTop: 2 }}>
+                  ₹{calcValues.grossSalary.toLocaleString()}
+                </div>
+              </div>
+
+              <div>
+                <div style={{ fontSize: 11.5, color: '#A5B4FC', fontWeight: 600, textTransform: 'uppercase' }}>
+                  Total Deductions
+                </div>
+                <div style={{ fontSize: 20, fontWeight: 800, color: '#F87171', marginTop: 2 }}>
+                  -₹{calcValues.totalDeductions.toLocaleString()}
+                </div>
+              </div>
+
+              <div
+                style={{
+                  backgroundColor: 'rgba(255, 255, 255, 0.1)',
+                  padding: '10px 16px',
+                  borderRadius: 10,
+                  border: '1px solid rgba(255, 255, 255, 0.15)',
+                  textAlign: 'right',
+                }}
+              >
+                <div style={{ fontSize: 11.5, color: '#E0E7FF', fontWeight: 600, textTransform: 'uppercase' }}>
+                  Net Take-Home Pay
+                </div>
+                <div style={{ fontSize: 24, fontWeight: 900, color: '#FFFFFF', marginTop: 2 }}>
+                  ₹{calcValues.netPay.toLocaleString()}
+                </div>
+              </div>
+            </div>
           </div>
         </Form>
       </Modal>
 
-      {/* Payslip View Modal */}
+      {/* ==================================================================== */}
+      {/* MODAL 2: EXECUTE MONTHLY PAYROLL CYCLE MODAL                          */}
+      {/* ==================================================================== */}
+      <Modal
+        title="Execute Monthly Payroll Cycle"
+        open={isProcessModal}
+        onCancel={() => setIsProcessModal(false)}
+        footer={null}
+      >
+        <Form form={processForm} layout="vertical" onFinish={handleProcessPayroll}>
+          <Form.Item label="Payroll Cycle Month" name="month" initialValue="November 2026" rules={[{ required: true }]}>
+            <Select
+              options={[
+                { value: 'November 2026', label: 'November 2026' },
+                { value: 'December 2026', label: 'December 2026' },
+              ]}
+            />
+          </Form.Item>
+          <Form.Item label="Branch Coverage" name="branch" initialValue="All Branches">
+            <Select
+              options={[
+                { value: 'All Branches', label: 'All Branches (Consolidated)' },
+                { value: 'Chennai HQ', label: 'Chennai HQ only' },
+              ]}
+            />
+          </Form.Item>
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 16 }}>
+            <Button onClick={() => setIsProcessModal(false)}>Cancel</Button>
+            <Button type="primary" htmlType="submit" style={{ backgroundColor: '#6E56CF', borderColor: '#6E56CF' }}>
+              Initiate Computation
+            </Button>
+          </div>
+        </Form>
+      </Modal>
+
+      {/* ==================================================================== */}
+      {/* MODAL 3: PAYSLIP VIEW & DOWNLOAD MODAL                               */}
+      {/* ==================================================================== */}
       <Modal
         title="Employee Official Payslip"
         open={!!selectedPayslip}
         onCancel={() => setSelectedPayslip(null)}
         footer={[
-          <Button key="close" onClick={() => setSelectedPayslip(null)}>Close</Button>,
-          <Button key="print" type="primary" icon={<Printer size={14} />} style={{ backgroundColor: '#6E56CF', borderColor: '#6E56CF' }} onClick={() => message.success('Payslip PDF downloaded')}>Print / Download PDF</Button>,
+          <Button key="close" onClick={() => setSelectedPayslip(null)}>
+            Close
+          </Button>,
+          <Button
+            key="print"
+            type="primary"
+            icon={<Printer size={14} />}
+            style={{ backgroundColor: '#6E56CF', borderColor: '#6E56CF' }}
+            onClick={() => message.success('Payslip PDF downloaded successfully!')}
+          >
+            Print / Download PDF
+          </Button>,
         ]}
-        width={580}
+        width={620}
       >
         {selectedPayslip && (
           <div style={{ padding: '10px 0' }}>
             <div style={{ textAlign: 'center', marginBottom: 16 }}>
               <h3 style={{ margin: 0, color: '#19153B' }}>ABC TRADERS LTD</h3>
               <Text type="secondary">42 Commercial Axis, Mount Road, Chennai - 600002</Text>
-              <div style={{ fontWeight: 600, marginTop: 6, color: '#6E56CF' }}>PAYSLIP FOR {selectedPayslip.month.toUpperCase()}</div>
+              <div style={{ fontWeight: 700, marginTop: 6, color: '#6E56CF' }}>
+                PAYSLIP FOR {selectedPayslip.month.toUpperCase()}
+              </div>
+              <Tag color={selectedPayslip.entryType === 'Manual Entry' ? 'purple' : 'blue'} style={{ marginTop: 4, fontWeight: 700 }}>
+                {selectedPayslip.entryType}
+              </Tag>
             </div>
             <Divider style={{ margin: '12px 0' }} />
             <Row gutter={[16, 8]}>
@@ -235,22 +1243,81 @@ export const PayrollManagementPage: React.FC = () => {
             <Divider style={{ margin: '12px 0' }} />
             <Row gutter={16}>
               <Col span={12}>
-                <div style={{ fontWeight: 700, marginBottom: 8, color: '#10B981' }}>EARNINGS</div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}><span>Basic:</span> <strong>₹{selectedPayslip.basicSalary.toLocaleString()}</strong></div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}><span>HRA:</span> <strong>₹{selectedPayslip.hra.toLocaleString()}</strong></div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}><span>Allowances:</span> <strong>₹{selectedPayslip.allowances.toLocaleString()}</strong></div>
+                <div style={{ fontWeight: 750, marginBottom: 8, color: '#10B981' }}>EARNINGS</div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
+                  <span>Basic Salary:</span> <strong>₹{selectedPayslip.basicSalary.toLocaleString()}</strong>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
+                  <span>HRA:</span> <strong>₹{selectedPayslip.hra.toLocaleString()}</strong>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
+                  <span>Allowances:</span> <strong>₹{selectedPayslip.allowances.toLocaleString()}</strong>
+                </div>
+                {selectedPayslip.overtime > 0 && (
+                  <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
+                    <span>Overtime Pay:</span> <strong>₹{selectedPayslip.overtime.toLocaleString()}</strong>
+                  </div>
+                )}
+                {selectedPayslip.bonus > 0 && (
+                  <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
+                    <span>Bonus / Incentive:</span> <strong>₹{selectedPayslip.bonus.toLocaleString()}</strong>
+                  </div>
+                )}
+                <Divider style={{ margin: '6px 0' }} />
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 700, color: '#1E293B' }}>
+                  <span>Gross Earnings:</span> <strong>₹{(selectedPayslip.grossSalary || (selectedPayslip.basicSalary + selectedPayslip.hra + selectedPayslip.allowances)).toLocaleString()}</strong>
+                </div>
               </Col>
               <Col span={12}>
-                <div style={{ fontWeight: 700, marginBottom: 8, color: '#EF4444' }}>DEDUCTIONS</div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}><span>Provident Fund:</span> <strong>₹{selectedPayslip.pfDeduction.toLocaleString()}</strong></div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}><span>Income Tax (TDS):</span> <strong>₹{selectedPayslip.taxDeduction.toLocaleString()}</strong></div>
+                <div style={{ fontWeight: 750, marginBottom: 8, color: '#EF4444' }}>DEDUCTIONS</div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
+                  <span>Provident Fund (PF):</span> <strong>₹{selectedPayslip.pfDeduction.toLocaleString()}</strong>
+                </div>
+                {selectedPayslip.esiDeduction > 0 && (
+                  <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
+                    <span>ESI:</span> <strong>₹{selectedPayslip.esiDeduction.toLocaleString()}</strong>
+                  </div>
+                )}
+                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
+                  <span>Income Tax (TDS):</span> <strong>₹{selectedPayslip.taxDeduction.toLocaleString()}</strong>
+                </div>
+                {selectedPayslip.advanceDeduction > 0 && (
+                  <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
+                    <span>Advance / Loan EMI:</span> <strong>₹{selectedPayslip.advanceDeduction.toLocaleString()}</strong>
+                  </div>
+                )}
+                {selectedPayslip.otherDeductions > 0 && (
+                  <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
+                    <span>Other Deductions:</span> <strong>₹{selectedPayslip.otherDeductions.toLocaleString()}</strong>
+                  </div>
+                )}
+                <Divider style={{ margin: '6px 0' }} />
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 700, color: '#EF4444' }}>
+                  <span>Total Deductions:</span> <strong>-₹{(selectedPayslip.totalDeductions || (selectedPayslip.pfDeduction + selectedPayslip.taxDeduction)).toLocaleString()}</strong>
+                </div>
               </Col>
             </Row>
             <Divider style={{ margin: '12px 0' }} />
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 16, fontWeight: 700, padding: '8px 12px', backgroundColor: '#F8F7FC', borderRadius: 8 }}>
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                fontSize: 16,
+                fontWeight: 800,
+                padding: '10px 14px',
+                backgroundColor: '#F0FDF4',
+                borderRadius: 8,
+                border: '1px solid #BBF7D0',
+              }}
+            >
               <span>NET PAYABLE SALARY:</span>
-              <span style={{ color: '#10B981' }}>₹{selectedPayslip.netPayable.toLocaleString()}</span>
+              <span style={{ color: '#059669', fontSize: 18 }}>₹{selectedPayslip.netPayable.toLocaleString()}</span>
             </div>
+            {selectedPayslip.remarks && (
+              <div style={{ marginTop: 10, fontSize: 12, color: '#64748B' }}>
+                <strong>Remarks:</strong> {selectedPayslip.remarks}
+              </div>
+            )}
           </div>
         )}
       </Modal>

@@ -558,21 +558,22 @@ export const CompanyCalendarPage: React.FC = () => {
         style={{
           background: '#FFFFFF',
           borderRadius: 20,
-          padding: '20px 28px',
+          padding: '16px 24px',
           border: '1px solid rgba(226, 232, 240, 0.9)',
           boxShadow: '0 6px 20px rgba(0, 0, 0, 0.03)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          flexWrap: 'wrap',
-          gap: 20,
+          flexWrap: 'nowrap',
+          overflowX: 'auto',
+          gap: 24,
           marginBottom: 22,
         }}
       >
         {/* Left Side: 3D Calendar Clock Illustration + Text */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 20 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 16, flexShrink: 0 }}>
           {/* Real 3D Calendar and Clock Cropped Graphic */}
-          <div style={{ width: 110, height: 75, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <div style={{ width: 85, height: 60, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
             <img
               src="/calendar_illustration.png"
               alt="Calendar Illustration"
@@ -587,94 +588,98 @@ export const CompanyCalendarPage: React.FC = () => {
             />
           </div>
 
-          <div style={{ borderLeft: '2px solid #E2E8F0', paddingLeft: 18 }}>
+          <div style={{ borderLeft: '2px solid #E2E8F0', paddingLeft: 14 }}>
             <h2
               style={{
                 margin: 0,
-                fontSize: 20,
+                fontSize: 18,
                 fontWeight: 900,
                 color: '#0F172A',
                 letterSpacing: '-0.02em',
                 lineHeight: 1.2,
+                whiteSpace: 'nowrap',
               }}
             >
               Stay Organized!
             </h2>
-            <div style={{ fontSize: 13, color: '#64748B', fontWeight: 500, marginTop: 4 }}>
+            <div style={{ fontSize: 12, color: '#64748B', fontWeight: 500, marginTop: 3, whiteSpace: 'nowrap' }}>
               Manage your company schedule efficiently
             </div>
           </div>
         </div>
 
         {/* Right Side: 3 Key Metrics Cards */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 36, flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 28, flexShrink: 0 }}>
           {/* Metric 1: Total Events */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
             <div
               style={{
-                width: 44,
-                height: 44,
+                width: 42,
+                height: 42,
                 borderRadius: 12,
                 background: '#EDE9FE',
                 color: '#6D28D9',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
+                flexShrink: 0,
               }}
             >
               <CalendarIcon size={20} strokeWidth={2.4} />
             </div>
             <div>
-              <div style={{ fontSize: 12, fontWeight: 600, color: '#64748B' }}>Total Events</div>
-              <div style={{ fontSize: 24, fontWeight: 900, color: '#0F172A', lineHeight: 1.15 }}>
+              <div style={{ fontSize: 11, fontWeight: 600, color: '#64748B', whiteSpace: 'nowrap' }}>Total Events</div>
+              <div style={{ fontSize: 20, fontWeight: 900, color: '#0F172A', lineHeight: 1.15 }}>
                 {events.length}
               </div>
             </div>
           </div>
 
           {/* Metric 2: Upcoming */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
             <div
               style={{
-                width: 44,
-                height: 44,
+                width: 42,
+                height: 42,
                 borderRadius: 50,
                 background: '#DCFCE7',
                 color: '#16A34A',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
+                flexShrink: 0,
               }}
             >
-              <CheckCircle size={22} strokeWidth={2.4} />
+              <CheckCircle size={20} strokeWidth={2.4} />
             </div>
             <div>
-              <div style={{ fontSize: 12, fontWeight: 600, color: '#64748B' }}>Upcoming</div>
-              <div style={{ fontSize: 24, fontWeight: 900, color: '#0F172A', lineHeight: 1.15 }}>
+              <div style={{ fontSize: 11, fontWeight: 600, color: '#64748B', whiteSpace: 'nowrap' }}>Upcoming</div>
+              <div style={{ fontSize: 20, fontWeight: 900, color: '#0F172A', lineHeight: 1.15 }}>
                 {events.filter((e) => e.status === 'Upcoming' || e.status === 'Active').length}
               </div>
             </div>
           </div>
 
           {/* Metric 3: This Month */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
             <div
               style={{
-                width: 44,
-                height: 44,
+                width: 42,
+                height: 42,
                 borderRadius: 50,
                 background: '#FEF3C7',
                 color: '#D97706',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
+                flexShrink: 0,
               }}
             >
-              <Clock size={22} strokeWidth={2.4} />
+              <Clock size={20} strokeWidth={2.4} />
             </div>
             <div>
-              <div style={{ fontSize: 12, fontWeight: 600, color: '#64748B' }}>This Month</div>
-              <div style={{ fontSize: 24, fontWeight: 900, color: '#0F172A', lineHeight: 1.15 }}>
+              <div style={{ fontSize: 11, fontWeight: 600, color: '#64748B', whiteSpace: 'nowrap' }}>This Month</div>
+              <div style={{ fontSize: 20, fontWeight: 900, color: '#0F172A', lineHeight: 1.15 }}>
                 {events.length}
               </div>
             </div>
@@ -837,10 +842,11 @@ export const CompanyCalendarPage: React.FC = () => {
               title: <span style={{ fontWeight: 800, color: '#334155', fontSize: 13 }}>Date</span>,
               dataIndex: 'date',
               key: 'date',
+              width: 140,
               render: (date) => (
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: '#334155', fontSize: 13, fontWeight: 500 }}>
-                  <CalendarIcon size={15} color="#94A3B8" />
-                  <span>{date}</span>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: '#334155', fontSize: 13, fontWeight: 500, whiteSpace: 'nowrap' }}>
+                  <CalendarIcon size={15} color="#94A3B8" style={{ flexShrink: 0 }} />
+                  <span style={{ whiteSpace: 'nowrap' }}>{date}</span>
                 </div>
               ),
             },
@@ -848,10 +854,11 @@ export const CompanyCalendarPage: React.FC = () => {
               title: <span style={{ fontWeight: 800, color: '#334155', fontSize: 13 }}>Updated By</span>,
               dataIndex: 'updatedBy',
               key: 'updatedBy',
+              width: 150,
               render: (user) => (
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: '#334155', fontSize: 13, fontWeight: 500 }}>
-                  <User size={15} color="#94A3B8" />
-                  <span>{user}</span>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: '#334155', fontSize: 13, fontWeight: 500, whiteSpace: 'nowrap' }}>
+                  <User size={15} color="#94A3B8" style={{ flexShrink: 0 }} />
+                  <span style={{ whiteSpace: 'nowrap' }}>{user}</span>
                 </div>
               ),
             },

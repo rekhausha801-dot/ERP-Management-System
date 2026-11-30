@@ -27,11 +27,12 @@ import {
 } from 'lucide-react';
 import { SalesModuleHeader } from '../sales/SalesPages';
 import { SalesKpiCardsRow } from '../../components/dashboard/SalesKpiCardsRow';
+import { useInventory } from '../../context/InventoryContext';
 import { INITIAL_TRANSFERS, INITIAL_WAREHOUSES, INITIAL_PRODUCTS } from './inventoryMockData';
 import type { StockTransferTransaction } from './inventoryData';
 
 export const StockTransfersPage: React.FC = () => {
-  const [transfers, setTransfers] = useState<StockTransferTransaction[]>(INITIAL_TRANSFERS);
+  const { transfers, createStockTransfer, dispatchTransfer, receiveTransfer, warehouses, products } = useInventory();
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
 
@@ -48,34 +49,31 @@ export const StockTransfersPage: React.FC = () => {
       return;
     }
 
-    const newTransfer: StockTransferTransaction = {
-      id: `tr-${Date.now()}`,
-      transferNo: `TRF-2026-${Math.floor(100 + Math.random() * 900)}`,
+    createStockTransfer({
       sourceWarehouse: values.sourceWarehouse,
       destWarehouse: values.destWarehouse,
-      transferDate: new Date().toISOString().split('T')[0],
-      expectedDeliveryDate: values.expectedDate || '2026-11-25',
+      transferDate: values.transferDate ? values.transferDate.format('YYYY-MM-DD') : new Date().toISOString().split('T')[0],
+      expectedDeliveryDate: values.expectedDate ? values.expectedDate.format('YYYY-MM-DD') : '2026-11-25',
       transportVehicle: values.transportVehicle || 'Company Freight Van',
       driverContact: values.driverContact || '+91 98840 11223',
       initiatedBy: values.initiatedBy || 'Store Associate',
       approvedBy: 'Warehouse Manager',
-      status: 'In Transit',
+      status: 'Approved',
       itemCount: 1,
       totalQty: Number(values.totalQty) || 10,
       notes: values.notes || 'Inter-warehouse stock rebalancing transfer.',
-    };
+    });
 
-    setTransfers([newTransfer, ...transfers]);
     setIsNewTransferModalOpen(false);
     form.resetFields();
-    message.success(`Transfer Order ${newTransfer.transferNo} generated successfully! Stock status set to In-Transit.`);
+  };
+
+  const handleDispatch = (id: string) => {
+    dispatchTransfer(id);
   };
 
   const handleMarkDelivered = (id: string) => {
-    setTransfers(
-      transfers.map((t) => (t.id === id ? { ...t, status: 'Completed' } : t))
-    );
-    message.success('Stock transfer received and credited to destination warehouse balance!');
+    receiveTransfer(id);
   };
 
   const filteredTransfers = transfers.filter((t) => {
@@ -291,6 +289,16 @@ export const StockTransfersPage: React.FC = () => {
 
                     <td style={{ padding: '14px 20px', borderBottom: '1px solid #F3F0FA', textAlign: 'right' }}>
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 6 }}>
+                        {t.status === 'Approved' && (
+                          <Button
+                            size="small"
+                            type="primary"
+                            onClick={() => handleDispatch(t.id)}
+                            style={{ background: '#2563EB', borderColor: '#2563EB', fontWeight: 700, fontSize: 11 }}
+                          >
+                            Dispatch (In-Transit)
+                          </Button>
+                        )}
                         {t.status === 'In Transit' && (
                           <Button
                             size="small"

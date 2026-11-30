@@ -41,6 +41,12 @@ import {
   Archive,
   BarChart3,
   HelpCircle,
+  BookOpen,
+  Calculator,
+  Wallet,
+  Coins,
+  DollarSign,
+  CheckSquare,
   LucideIcon,
 } from 'lucide-react';
 
@@ -67,8 +73,23 @@ export interface NavSectionConfig {
 
 /**
  * =========================================================================
- * INDIAN SALES ERP ENTERPRISE - 18 EXACT SIDEBAR SPECIFICATION
- * Kebab-case URLs, Clean Title Case, GST Compliant Indian Architecture
+ * UNIVERSAL ERP – FINALIZED 16-MODULE SIDEBAR NAVIGATION STRUCTURE
+ * 1. Dashboard (Dashboard, Company Calendar)
+ * 2. Suppliers & Purchase Management
+ * 3. Inventory & Stock
+ * 4. Products & Pricing
+ * 5. Sales Management
+ * 6. Leads Management (Separate Main Module)
+ * 7. Customer Management (Separate Main Module)
+ * 8. Invoice Management
+ * 9. Payments & Banking (Customer Receipts, Cash & Bank, Bank Recon, Payment Reminders)
+ * 10. HR & Employee Management (Salary Advance strictly inside Payroll Management)
+ * 11. Finance & Accounting
+ * 12. GST & Compliance
+ * 13. Asset Management
+ * 14. Reports & Analytics
+ * 15. Operations & Desk
+ * 16. Settings
  * =========================================================================
  */
 export const SIDEBAR_NAVIGATION_CONFIG: NavSectionConfig[] = [
@@ -82,17 +103,67 @@ export const SIDEBAR_NAVIGATION_CONFIG: NavSectionConfig[] = [
     permissionKey: 'dashboard.view',
   },
 
-  // 2. Company Calendar
+  // 2. Suppliers & Purchase Management
   {
-    key: 'company-calendar',
-    label: 'Company Calendar',
-    icon: Calendar,
-    iconName: 'Calendar',
-    route: '/app/calendar',
-    permissionKey: 'calendar.view',
+    key: 'suppliers-purchase-management',
+    label: 'Suppliers & Purchase Management',
+    icon: ShoppingCart,
+    iconName: 'ShoppingCart',
+    permissionKey: 'purchases.view',
+    children: [
+      { key: 'pur-suppliers-master', label: 'Suppliers Master', route: '/app/sales/suppliers', icon: Users, permissionKey: 'purchases.suppliers' },
+      { key: 'pur-overview', label: 'Purchase Overview', route: '/app/sales/purchases', icon: BarChart3, permissionKey: 'purchases.overview' },
+      { key: 'pur-requisitions', label: 'Purchase Requisitions', route: '/app/sales/purchase-requisitions', icon: FileText, permissionKey: 'purchases.requisitions' },
+      { key: 'pur-orders', label: 'Purchase Orders', route: '/app/sales/purchase-orders', icon: ShoppingCart, permissionKey: 'purchases.orders' },
+      { key: 'pur-grn', label: 'Goods Received Notes (GRN)', route: '/app/sales/grn', icon: FileCheck, permissionKey: 'purchases.grn' },
+      { key: 'pur-ledger', label: 'Supplier Ledger', route: '/app/sales/purchase-bills', icon: BookOpen, permissionKey: 'purchases.bills' },
+      { key: 'pur-payments', label: 'Supplier Payments', route: '/app/purchases/payments', icon: CreditCard, permissionKey: 'purchases.payments' },
+      { key: 'pur-returns', label: 'Purchase Returns', route: '/app/sales/purchase-returns', icon: Undo2, permissionKey: 'purchases.returns' },
+      { key: 'pur-analytics', label: 'Purchase Analytics', route: '/app/sales/purchase-analytics', icon: TrendingUp, permissionKey: 'purchases.analytics' },
+    ],
   },
 
-  // 3. Sales Management
+  // 3. Inventory & Stock
+  {
+    key: 'inventory-management',
+    label: 'Inventory & Stock',
+    icon: Boxes,
+    iconName: 'Boxes',
+    permissionKey: 'inventory.view',
+    children: [
+      { key: 'inv-overview', label: 'Inventory Overview', route: '/app/sales/inventory', icon: BarChart3, permissionKey: 'inventory.overview' },
+      { key: 'inv-stock-mgmt', label: 'Stock Master', route: '/app/sales/stock-management', icon: Boxes, permissionKey: 'inventory.stock' },
+      { key: 'inv-stock-in', label: 'Stock In', route: '/app/sales/stock-in', icon: Layers, permissionKey: 'inventory.stock_in' },
+      { key: 'inv-stock-out', label: 'Stock Out', route: '/app/sales/stock-out', icon: Layers, permissionKey: 'inventory.stock_out' },
+      { key: 'inv-stock-ledger', label: 'Stock Ledger', route: '/app/sales/stock-ledger', icon: BookOpen, permissionKey: 'inventory.ledger' },
+      { key: 'inv-adjustments', label: 'Stock Adjustments', route: '/app/sales/stock-adjustments', icon: SlidersHorizontal, permissionKey: 'inventory.adjustments' },
+      { key: 'inv-transfers', label: 'Stock Transfers', route: '/app/sales/stock-transfers', icon: Truck, permissionKey: 'inventory.transfers' },
+      { key: 'inv-batch-serial', label: 'Batch & Serial Tracking', route: '/app/sales/batch-serial', icon: Layers, permissionKey: 'inventory.batch' },
+      { key: 'inv-warehouses', label: 'Warehouse & Bin Management', route: '/app/sales/warehouses', icon: Building2, permissionKey: 'inventory.warehouses' },
+      { key: 'inv-expiry', label: 'Expiry Tracking', route: '/app/sales/expiry-tracking', icon: Clock, permissionKey: 'inventory.expiry' },
+      { key: 'inv-reorder', label: 'Reorder Levels & Low Stock', route: '/app/sales/low-stock-alerts', icon: ShieldAlert, permissionKey: 'inventory.reorder' },
+      { key: 'inv-barcodes', label: 'Barcode & Labels', route: '/app/sales/barcodes', icon: QrCode, permissionKey: 'inventory.barcodes' },
+      { key: 'inv-valuation-audits', label: 'Stock Valuation & Audits', route: '/app/sales/inventory-reports', icon: FileSpreadsheet, permissionKey: 'inventory.valuation' },
+    ],
+  },
+
+  // 4. Products & Pricing
+  {
+    key: 'products-pricing',
+    label: 'Products & Pricing',
+    icon: Package,
+    iconName: 'Package',
+    permissionKey: 'products.view',
+    children: [
+      { key: 'products-all', label: 'All Products', route: '/app/sales/products', icon: Package, permissionKey: 'products.all' },
+      { key: 'products-brands', label: 'Brand Management', route: '/app/sales/brands', icon: Award, permissionKey: 'products.brands' },
+      { key: 'products-categories', label: 'Product Categories', route: '/app/sales/product-categories', icon: Boxes, permissionKey: 'products.categories' },
+      { key: 'products-pricing-rules', label: 'Price Lists & Discount Rules', route: '/app/sales/price-lists', icon: Receipt, permissionKey: 'products.pricing' },
+      { key: 'products-hsn-tax', label: 'HSN & Tax Mapping', route: '/app/settings/tax', icon: Percent, permissionKey: 'products.hsn' },
+    ],
+  },
+
+  // 5. Sales Management
   {
     key: 'sales-management',
     label: 'Sales Management',
@@ -101,132 +172,97 @@ export const SIDEBAR_NAVIGATION_CONFIG: NavSectionConfig[] = [
     permissionKey: 'sales.view',
     children: [
       { key: 'sales-overview', label: 'Sales Overview', route: '/app/sales/overview', icon: BarChart3, permissionKey: 'sales.overview' },
+      { key: 'sales-pos', label: 'POS Billing', route: '/app/sales/pos', icon: ShoppingCart, permissionKey: 'sales.pos' },
+      { key: 'sales-pipeline', label: 'Sales Pipeline', route: '/app/crm/pipeline', icon: TrendingUp, permissionKey: 'crm.pipeline' },
       { key: 'sales-quotations', label: 'Quotations', route: '/app/sales/quotations', icon: FileText, permissionKey: 'sales.quotations' },
       { key: 'sales-orders', label: 'Sales Orders', route: '/app/sales/orders', icon: ShoppingBag, permissionKey: 'sales.orders' },
-      { key: 'sales-delivery-challans', label: 'Delivery Challans', route: '/app/delivery/overview', icon: Truck, permissionKey: 'sales.delivery' },
-      { key: 'sales-invoices', label: 'Sales Invoices', route: '/app/sales/invoices', icon: Receipt, permissionKey: 'sales.invoices' },
+      { key: 'sales-delivery', label: 'Delivery Challans', route: '/app/delivery/overview', icon: Truck, permissionKey: 'sales.delivery' },
       { key: 'sales-returns', label: 'Sales Returns', route: '/app/sales/returns', icon: Undo2, permissionKey: 'sales.returns' },
-      { key: 'sales-receipts', label: 'Receipts', route: '/app/sales/payments-received', icon: CreditCard, permissionKey: 'sales.receipts' },
-      { key: 'sales-price-lists', label: 'Price Lists & Discounts', route: '/app/sales/price-lists', icon: Receipt, permissionKey: 'sales.pricing' },
-      { key: 'sales-targets-analytics', label: 'Sales Targets & Analytics', route: '/app/sales/targets', icon: Target, permissionKey: 'sales.targets' },
+      { key: 'sales-credit-limits', label: 'Customer Credit Limits', route: '/app/customers', icon: CreditCard, permissionKey: 'customers.credit' },
+      { key: 'sales-targets', label: 'Sales Targets & Analytics', route: '/app/sales/targets', icon: Target, permissionKey: 'sales.targets' },
     ],
   },
 
-  // 4. CRM & Leads
+  // 6. Leads Management (Independent Module)
   {
-    key: 'crm-leads',
-    label: 'CRM & Leads',
-    icon: UserCheck,
-    iconName: 'UserCheck',
-    permissionKey: 'crm.view',
+    key: 'leads-management',
+    label: 'Leads Management',
+    route: '/app/crm/leads',
+    icon: Target,
+    iconName: 'Target',
+    permissionKey: 'crm.leads',
     children: [
-      { key: 'crm-leads-item', label: 'Leads', route: '/app/crm/leads', icon: Users, permissionKey: 'crm.leads' },
-      { key: 'crm-pipeline-item', label: 'Sales Pipeline', route: '/app/crm/pipeline', icon: TrendingUp, permissionKey: 'crm.pipeline' },
-      { key: 'crm-followups-item', label: 'Customer Follow-ups', route: '/app/crm/follow-ups', icon: Clock, permissionKey: 'crm.followups' },
+      { key: 'lead-overview', label: 'Leads Overview', route: '/app/sales/crm', icon: BarChart3, permissionKey: 'crm.leads' },
+      { key: 'lead-all', label: 'Leads & Enquiries', route: '/app/crm/leads', icon: Users, permissionKey: 'crm.leads' },
+      { key: 'lead-follow-ups', label: 'Lead Follow-ups', route: '/app/crm/follow-ups', icon: Clock, permissionKey: 'crm.leads' },
+      { key: 'lead-sources', label: 'Lead Sources', route: '/app/sales/lead-sources', icon: Target, permissionKey: 'crm.leads' },
+      { key: 'lead-conversion', label: 'Lead Conversion', route: '/app/sales/lead-conversion', icon: TrendingUp, permissionKey: 'crm.leads' },
     ],
   },
 
-  // 5. Invoice & Billing
-  {
-    key: 'invoice-billing',
-    label: 'Invoice & Billing',
-    icon: Receipt,
-    iconName: 'Receipt',
-    permissionKey: 'billing.view',
-    children: [
-      { key: 'billing-proforma', label: 'Proforma Invoices', route: '/app/sales/proforma-invoices', icon: FileText, permissionKey: 'billing.proforma' },
-      { key: 'billing-credit-notes', label: 'Credit Notes', route: '/app/finance/credit-notes', icon: Undo2, permissionKey: 'billing.credit_notes' },
-      { key: 'billing-debit-notes', label: 'Debit Notes', route: '/app/finance/debit-notes', icon: FileText, permissionKey: 'billing.debit_notes' },
-      { key: 'billing-pos', label: 'POS Billing', route: '/app/sales/pos', icon: ShoppingCart, permissionKey: 'billing.pos' },
-      { key: 'billing-templates', label: 'Invoice Templates', route: '/app/finance/invoice-templates', icon: Palette, permissionKey: 'billing.templates' },
-    ],
-  },
-
-  // 6. Customer Management
+  // 7. Customer Management (Independent Module)
   {
     key: 'customer-management',
     label: 'Customer Management',
+    route: '/app/customers',
     icon: Users,
     iconName: 'Users',
     permissionKey: 'customers.view',
     children: [
-      { key: 'customers-all', label: 'All Customers', route: '/app/customers', icon: Users, permissionKey: 'customers.all' },
-      { key: 'customers-groups', label: 'Customer Groups', route: '/app/customers/groups', icon: Boxes, permissionKey: 'customers.groups' },
-      { key: 'customers-contacts', label: 'Customer Contacts', route: '/app/customers/contacts', icon: UserCheck, permissionKey: 'customers.contacts' },
-      { key: 'customers-portal', label: 'Customer Portal Access', route: '/app/portal/customer', icon: ShieldCheck, permissionKey: 'customers.portal' },
+      { key: 'cust-overview', label: 'Customer Overview', route: '/app/customers', icon: BarChart3, permissionKey: 'customers.view' },
+      { key: 'cust-list', label: 'Customer Master', route: '/app/customers', icon: Users, permissionKey: 'customers.view' },
+      { key: 'cust-ledger', label: 'Customer Ledger', route: '/app/customers/activities', icon: BookOpen, permissionKey: 'customers.history' },
+      { key: 'cust-follow-ups', label: 'Customer Follow-ups', route: '/app/customers/follow-ups', icon: Clock, permissionKey: 'customers.view' },
+      { key: 'cust-groups', label: 'Customer Groups', route: '/app/customers/groups', icon: Building2, permissionKey: 'customers.view' },
     ],
   },
 
-  // 7. Product & Brand Management
+  // 8. Invoice Management
   {
-    key: 'product-brand-management',
-    label: 'Product & Brand Management',
-    icon: Package,
-    iconName: 'Package',
-    permissionKey: 'products.view',
+    key: 'invoices-management',
+    label: 'Invoice Management',
+    icon: Receipt,
+    iconName: 'Receipt',
+    permissionKey: 'sales.invoices',
     children: [
-      { key: 'products-all', label: 'All Products', route: '/app/sales/products', icon: Package, permissionKey: 'products.all' },
-      { key: 'products-brands', label: 'Brand Management', route: '/app/sales/brands', icon: Award, permissionKey: 'products.brands' },
-      { key: 'products-categories', label: 'Product Categories', route: '/app/sales/product-categories', icon: Boxes, permissionKey: 'products.categories' },
-      { key: 'products-pricing', label: 'Product Pricing', route: '/app/sales/price-lists', icon: Receipt, permissionKey: 'products.pricing' },
-      { key: 'products-hsn-tax', label: 'HSN & Tax Mapping', route: '/app/settings/tax', icon: Percent, permissionKey: 'products.hsn' },
+      { key: 'inv-all-sales', label: 'Sales Invoices', route: '/app/sales/invoices', icon: Receipt, permissionKey: 'sales.invoices' },
+      { key: 'inv-proforma', label: 'Proforma Invoices', route: '/app/sales/proforma-invoices', icon: FileSpreadsheet, permissionKey: 'sales.proforma' },
+      { key: 'inv-credit-notes', label: 'Credit Notes', route: '/app/finance/credit-notes', icon: Undo2, permissionKey: 'sales.credit_notes' },
+      { key: 'inv-debit-notes', label: 'Debit Notes', route: '/app/finance/debit-notes', icon: FileText, permissionKey: 'sales.debit_notes' },
+      { key: 'inv-templates', label: 'Invoice Templates', route: '/app/finance/invoice-templates', icon: Palette, permissionKey: 'sales.templates' },
     ],
   },
 
-  // 8. Inventory Management
+  // 9. Payments & Banking
   {
-    key: 'inventory-management',
-    label: 'Inventory Management',
-    icon: Boxes,
-    iconName: 'Boxes',
-    permissionKey: 'inventory.view',
-    children: [
-      { key: 'inv-overview', label: 'Inventory Overview', route: '/app/sales/inventory', icon: BarChart3, permissionKey: 'inventory.overview' },
-      { key: 'inv-stock-mgmt', label: 'Stock Management', route: '/app/sales/stock-management', icon: Boxes, permissionKey: 'inventory.stock' },
-      { key: 'inv-stock-ledger', label: 'Stock Ledger', route: '/app/sales/stock-in-out', icon: Layers, permissionKey: 'inventory.ledger' },
-      { key: 'inv-transfers', label: 'Stock Transfers', route: '/app/sales/stock-transfers', icon: Truck, permissionKey: 'inventory.transfers' },
-      { key: 'inv-adjustments', label: 'Stock Adjustments', route: '/app/sales/stock-adjustments', icon: SlidersHorizontal, permissionKey: 'inventory.adjustments' },
-      { key: 'inv-batch-serial', label: 'Batch & Serial Tracking', route: '/app/sales/batch-serial', icon: Layers, permissionKey: 'inventory.batch' },
-      { key: 'inv-expiry', label: 'Expiry Tracking', route: '/app/sales/low-stock-alerts', icon: Clock, permissionKey: 'inventory.expiry' },
-      { key: 'inv-reorder', label: 'Reorder Levels & Low Stock Alerts', route: '/app/sales/low-stock-alerts', icon: ShieldAlert, permissionKey: 'inventory.reorder' },
-      { key: 'inv-warehouses', label: 'Warehouse & Bin Management', route: '/app/sales/warehouses', icon: Building2, permissionKey: 'inventory.warehouses' },
-      { key: 'inv-barcodes', label: 'Barcode & Labels', route: '/app/sales/pos', icon: QrCode, permissionKey: 'inventory.barcodes' },
-      { key: 'inv-valuation-audits', label: 'Stock Valuation & Audits', route: '/app/sales/inventory-reports', icon: FileSpreadsheet, permissionKey: 'inventory.valuation' },
-    ],
-  },
-
-  // 9. Purchase Management
-  {
-    key: 'purchase-management',
-    label: 'Purchase Management',
-    icon: ShoppingCart,
-    iconName: 'ShoppingCart',
-    permissionKey: 'purchases.view',
-    children: [
-      { key: 'pur-overview', label: 'Purchase Overview', route: '/app/sales/purchases', icon: BarChart3, permissionKey: 'purchases.overview' },
-      { key: 'pur-requisitions', label: 'Purchase Requisitions', route: '/app/sales/purchase-requisitions', icon: FileText, permissionKey: 'purchases.requisitions' },
-      { key: 'pur-quotations', label: 'Supplier Quotations', route: '/app/sales/rfqs', icon: Award, permissionKey: 'purchases.rfq' },
-      { key: 'pur-orders', label: 'Purchase Orders', route: '/app/sales/purchase-orders', icon: ShoppingCart, permissionKey: 'purchases.orders' },
-      { key: 'pur-grn', label: 'Goods Received Notes', route: '/app/sales/grn', icon: FileCheck, permissionKey: 'purchases.grn' },
-      { key: 'pur-bills', label: 'Purchase Bills', route: '/app/sales/purchase-bills', icon: Receipt, permissionKey: 'purchases.bills' },
-      { key: 'pur-payments', label: 'Payments Made', route: '/app/sales/payments-made', icon: CreditCard, permissionKey: 'purchases.payments' },
-      { key: 'pur-returns', label: 'Purchase Returns', route: '/app/sales/purchase-returns', icon: Undo2, permissionKey: 'purchases.returns' },
-      { key: 'pur-suppliers', label: 'Suppliers & Vendor Portal', route: '/app/sales/suppliers', icon: Users, permissionKey: 'purchases.suppliers' },
-      { key: 'pur-analytics', label: 'Purchase Analytics', route: '/app/sales/purchase-analytics', icon: TrendingUp, permissionKey: 'purchases.analytics' },
-    ],
-  },
-
-  // 10. Receivables & Payables
-  {
-    key: 'receivables-payables',
-    label: 'Receivables & Payables',
+    key: 'payments-banking',
+    label: 'Payments & Banking',
     icon: CreditCard,
     iconName: 'CreditCard',
-    permissionKey: 'accounts.view',
+    permissionKey: 'sales.receipts',
     children: [
-      { key: 'rp-debtors', label: 'Debtors Ageing', route: '/app/finance/debtors', icon: TrendingUp, permissionKey: 'accounts.debtors' },
-      { key: 'rp-creditors', label: 'Creditors Ageing', route: '/app/finance/creditors', icon: ShoppingBag, permissionKey: 'accounts.creditors' },
-      { key: 'rp-followups', label: 'Payment Follow-ups', route: '/app/finance/payment-reminders', icon: Bell, permissionKey: 'accounts.followups' },
+      { key: 'pay-receipts', label: 'Customer Receipts', route: '/app/sales/payments-received', icon: CreditCard, permissionKey: 'sales.receipts' },
+      { key: 'pay-cash-bank', label: 'Cash & Bank Balances', route: '/app/finance/bank-cash', icon: Landmark, permissionKey: 'finance.cash_bank' },
+      { key: 'pay-bank-recon', label: 'Bank Reconciliation', route: '/app/finance/bank-reconciliation', icon: CheckCircle, permissionKey: 'finance.bank_recon' },
+      { key: 'pay-reminders', label: 'Payment Reminders', route: '/app/finance/payment-reminders', icon: Bell, permissionKey: 'finance.reminders' },
+    ],
+  },
+
+  // 10. HR & Employee Management (Salary Advance strictly inside Payroll Management)
+  {
+    key: 'hr-employee-management',
+    label: 'HR & Employee Management',
+    icon: UserCheck,
+    iconName: 'UserCheck',
+    permissionKey: 'hr.view',
+    children: [
+      { key: 'hr-employees', label: 'Employees Master', route: '/app/hr/employees', icon: Users, permissionKey: 'hr.employees' },
+      { key: 'hr-attendance', label: 'Attendance, Shifts & Holidays', route: '/app/hr/attendance', icon: CheckCircle, permissionKey: 'hr.attendance' },
+      { key: 'hr-leave', label: 'Leave Management', route: '/app/hr/leave', icon: Calendar, permissionKey: 'hr.leave' },
+      { key: 'hr-payroll', label: 'Payroll Management', route: '/app/hr/payroll', icon: CreditCard, permissionKey: 'hr.payroll' },
+      { key: 'hr-recruitment', label: 'Recruitment & Onboarding', route: '/app/hr/recruitment', icon: Briefcase, permissionKey: 'hr.recruitment' },
+      { key: 'hr-expenses', label: 'Expense Claims & Advances', route: '/app/hr/expenses', icon: Receipt, permissionKey: 'hr.expenses' },
+      { key: 'hr-performance', label: 'Performance & KPI', route: '/app/hr/performance', icon: Target, permissionKey: 'hr.performance' },
     ],
   },
 
@@ -239,20 +275,14 @@ export const SIDEBAR_NAVIGATION_CONFIG: NavSectionConfig[] = [
     permissionKey: 'finance.view',
     children: [
       { key: 'fin-overview', label: 'Finance Overview', route: '/app/finance/dashboard', icon: BarChart3, permissionKey: 'finance.overview' },
+      { key: 'fin-ar', label: 'Accounts Receivable (AR)', route: '/app/finance/receivables', icon: TrendingUp, permissionKey: 'finance.ar' },
+      { key: 'fin-ap', label: 'Accounts Payable (AP)', route: '/app/finance/payables', icon: ShoppingBag, permissionKey: 'finance.ap' },
+      { key: 'fin-debtors', label: 'Debtors Ageing', route: '/app/finance/debtors', icon: TrendingUp, permissionKey: 'finance.debtors' },
+      { key: 'fin-creditors', label: 'Creditors Ageing', route: '/app/finance/creditors', icon: ShoppingBag, permissionKey: 'finance.creditors' },
       { key: 'fin-coa', label: 'Chart of Accounts', route: '/app/finance/chart-of-accounts', icon: FileSpreadsheet, permissionKey: 'finance.coa' },
-      { key: 'fin-cash-bank', label: 'Cash & Bank', route: '/app/finance/bank-cash', icon: CreditCard, permissionKey: 'finance.cash_bank' },
-      { key: 'fin-bank-recon', label: 'Bank Reconciliation', route: '/app/finance/bank-reconciliation', icon: CheckCircle, permissionKey: 'finance.bank_recon' },
-      { key: 'fin-ar', label: 'Accounts Receivable', route: '/app/finance/receivables', icon: TrendingUp, permissionKey: 'finance.ar' },
-      { key: 'fin-ap', label: 'Accounts Payable', route: '/app/finance/payables', icon: ShoppingBag, permissionKey: 'finance.ap' },
-      { key: 'fin-notes-ledger', label: 'Credit & Debit Notes Ledger', route: '/app/finance/notes', icon: Undo2, permissionKey: 'finance.notes' },
-      { key: 'fin-expenses', label: 'Expenses', route: '/app/finance/expenses', icon: Receipt, permissionKey: 'finance.expenses' },
-      { key: 'fin-income', label: 'Income', route: '/app/finance/income', icon: TrendingUp, permissionKey: 'finance.income' },
-      { key: 'fin-journal', label: 'Journal Entries', route: '/app/finance/journal-entries', icon: FileText, permissionKey: 'finance.journal' },
+      { key: 'fin-journal', label: 'Journal & Transaction Entries', route: '/app/finance/journal-entries', icon: BookOpen, permissionKey: 'finance.journal' },
       { key: 'fin-gl', label: 'General Ledger', route: '/app/finance/general-ledger', icon: FileSpreadsheet, permissionKey: 'finance.gl' },
-      { key: 'fin-cost-centers', label: 'Cost Centers', route: '/app/finance/chart-of-accounts', icon: Landmark, permissionKey: 'finance.cost_centers' },
-      { key: 'fin-budgets', label: 'Budgets', route: '/app/finance/dashboard', icon: Scale, permissionKey: 'finance.budgets' },
-      { key: 'fin-multi-currency', label: 'Multi-Currency', route: '/app/settings', icon: Landmark, permissionKey: 'finance.multi_currency' },
-      { key: 'fin-period-closing', label: 'Period Closing', route: '/app/finance/general-ledger', icon: Archive, permissionKey: 'finance.period_closing' },
+      { key: 'fin-notes-ledger', label: 'Credit & Debit Notes Ledger', route: '/app/finance/notes', icon: Undo2, permissionKey: 'finance.notes' },
     ],
   },
 
@@ -260,41 +290,19 @@ export const SIDEBAR_NAVIGATION_CONFIG: NavSectionConfig[] = [
   {
     key: 'gst-compliance',
     label: 'GST & Compliance',
+    route: '/app/finance/tax',
     icon: Receipt,
     iconName: 'Receipt',
     permissionKey: 'gst.view',
     children: [
-      { key: 'gst-overview', label: 'GST Overview', route: '/app/finance/tax', icon: Receipt, permissionKey: 'gst.overview' },
-      { key: 'gst-einvoice', label: 'E-Invoice', route: '/app/finance/gst/e-invoice', icon: FileText, permissionKey: 'gst.einvoice' },
+      { key: 'gst-returns', label: 'GST Returns & Reports', route: '/app/finance/gst/reports', icon: BarChart3, permissionKey: 'gst.reports' },
+      { key: 'gst-itc-recon', label: 'ITC Reconciliation', route: '/app/finance/gst/itc-reconciliation', icon: CheckCircle, permissionKey: 'gst.itc' },
       { key: 'gst-ewaybill', label: 'E-Way Bill', route: '/app/finance/gst/e-way-bill', icon: Truck, permissionKey: 'gst.ewaybill' },
-      { key: 'gst-reports', label: 'GST Reports (GSTR-1, GSTR-3B, GSTR-2B)', route: '/app/finance/gst/reports', icon: BarChart3, permissionKey: 'gst.reports' },
-      { key: 'gst-itc-recon', label: 'ITC Reconciliation', route: '/app/finance/gst/reports', icon: CheckCircle, permissionKey: 'gst.itc' },
-      { key: 'gst-hsn-summary', label: 'HSN Summary', route: '/app/finance/tax', icon: Percent, permissionKey: 'gst.hsn' },
-      { key: 'gst-gstr9', label: 'GSTR-9 Annual Return', route: '/app/finance/gst/reports', icon: FileSpreadsheet, permissionKey: 'gst.gstr9' },
-      { key: 'gst-tds-tcs', label: 'TDS & TCS', route: '/app/finance/tax', icon: Scale, permissionKey: 'gst.tds_tcs' },
+      { key: 'gst-tds-tcs', label: 'TDS & TCS', route: '/app/finance/tax?tab=tds_tcs', icon: Scale, permissionKey: 'gst.tds_tcs' },
     ],
   },
 
-  // 13. HR & Employee Management
-  {
-    key: 'hr-employee-management',
-    label: 'HR & Employee Management',
-    icon: UserCheck,
-    iconName: 'UserCheck',
-    permissionKey: 'hr.view',
-    children: [
-      { key: 'hr-employees', label: 'Employees', route: '/app/hr/employees', icon: Users, permissionKey: 'hr.employees' },
-      { key: 'hr-recruitment', label: 'Recruitment & Onboarding', route: '/app/hr/recruitment', icon: Briefcase, permissionKey: 'hr.recruitment' },
-      { key: 'hr-attendance', label: 'Attendance, Shifts & Holidays', route: '/app/hr/attendance', icon: CheckCircle, permissionKey: 'hr.attendance' },
-      { key: 'hr-leave', label: 'Leave Management', route: '/app/hr/leave', icon: Calendar, permissionKey: 'hr.leave' },
-      { key: 'hr-expenses', label: 'Expense Claims & Advances', route: '/app/hr/expenses', icon: Receipt, permissionKey: 'hr.expenses' },
-      { key: 'hr-performance', label: 'Performance & KPI', route: '/app/hr/performance', icon: Target, permissionKey: 'hr.performance' },
-      { key: 'hr-payroll', label: 'Payroll (PF, ESI, PT)', route: '/app/hr/payroll', icon: CreditCard, permissionKey: 'hr.payroll' },
-      { key: 'hr-payslips', label: 'Payslips', route: '/app/hr/payslips', icon: FileText, permissionKey: 'hr.payslips' },
-    ],
-  },
-
-  // 14. Asset Management
+  // 13. Asset Management
   {
     key: 'asset-management',
     label: 'Asset Management',
@@ -311,21 +319,7 @@ export const SIDEBAR_NAVIGATION_CONFIG: NavSectionConfig[] = [
     ],
   },
 
-  // 15. Support & Helpdesk
-  {
-    key: 'support-helpdesk',
-    label: 'Support & Helpdesk',
-    icon: Headphones,
-    iconName: 'Headphones',
-    permissionKey: 'support.view',
-    children: [
-      { key: 'support-tickets', label: 'Tickets', route: '/app/services/tickets', icon: LifeBuoy, permissionKey: 'support.tickets' },
-      { key: 'support-requests', label: 'Service Requests', route: '/app/services/requests', icon: MessageSquare, permissionKey: 'support.requests' },
-      { key: 'support-warranty-amc', label: 'Warranty & AMC', route: '/app/services/amc', icon: ShieldCheck, permissionKey: 'support.amc' },
-    ],
-  },
-
-  // 16. Reports & Analytics
+  // 14. Reports & Analytics
   {
     key: 'reports-analytics',
     label: 'Reports & Analytics',
@@ -344,7 +338,7 @@ export const SIDEBAR_NAVIGATION_CONFIG: NavSectionConfig[] = [
     ],
   },
 
-  // 17. Operations & Desk
+  // 15. Operations & Desk
   {
     key: 'operations-desk',
     label: 'Operations & Desk',
@@ -352,6 +346,7 @@ export const SIDEBAR_NAVIGATION_CONFIG: NavSectionConfig[] = [
     iconName: 'ShieldCheck',
     permissionKey: 'operations.view',
     children: [
+      { key: 'dash-calendar', label: 'Company Calendar', route: '/app/calendar', icon: Calendar, permissionKey: 'calendar.view' },
       { key: 'op-approvals', label: 'Approval Workflows', route: '/app/approvals', icon: ShieldCheck, permissionKey: 'operations.approvals' },
       { key: 'op-documents', label: 'Document Vault', route: '/app/documents', icon: FolderLock, permissionKey: 'operations.documents' },
       { key: 'op-communication', label: 'Communication & Tasks', route: '/app/communication', icon: MessageSquare, permissionKey: 'operations.tasks' },
@@ -359,7 +354,7 @@ export const SIDEBAR_NAVIGATION_CONFIG: NavSectionConfig[] = [
     ],
   },
 
-  // 18. Settings
+  // 16. Settings
   {
     key: 'settings',
     label: 'Settings',
@@ -380,17 +375,96 @@ export const SIDEBAR_NAVIGATION_CONFIG: NavSectionConfig[] = [
 ];
 
 /**
- * Filter navigation items based on user role and granular permissions
+ * Filter navigation items based on user role, granular permissions, dynamic applicability settings,
+ * and business type (Retail, Wholesale, IT Sales, Manufacturing).
  */
 export function getFilteredNavigation(userRole?: string, userPermissions?: string[]): NavSectionConfig[] {
-  // Super Admins or Admins have access to all modules
+  // Read business type from storage or selected company
+  let activeBusinessType = 'Complete';
+  try {
+    const stored = localStorage.getItem('universal_erp_selected_business_type');
+    if (stored) {
+      activeBusinessType = stored;
+    } else {
+      const compId = localStorage.getItem('universal_erp_company_id_v2');
+      const compsStr = localStorage.getItem('universal_erp_companies_v2');
+      if (compsStr) {
+        const comps = JSON.parse(compsStr);
+        const comp = comps.find((c: any) => c.id === compId) || comps[0];
+        const bType = (comp?.businessType || '').toLowerCase();
+        if (bType.includes('retail')) activeBusinessType = 'Retail';
+        else if (bType.includes('wholesale')) activeBusinessType = 'Wholesale';
+        else if (bType.includes('manufacturing')) activeBusinessType = 'Manufacturing';
+        else if (bType.includes('it')) activeBusinessType = 'IT Sales';
+      }
+    }
+  } catch {
+    // fallback
+  }
+
+  // Read GST dynamic module toggles from storage
+  let isEInvoiceOn = false;
+  let isEWayBillOn = true;
+  try {
+    const einv = localStorage.getItem('erp_gst_einvoice_applicable');
+    if (einv !== null) isEInvoiceOn = JSON.parse(einv);
+
+    const eway = localStorage.getItem('erp_gst_eway_applicable');
+    if (eway !== null) {
+      isEWayBillOn = JSON.parse(eway);
+    } else {
+      isEWayBillOn = !activeBusinessType.toLowerCase().includes('retail');
+    }
+  } catch {
+    // fallback
+  }
+
+  const applyBusinessAndGstFilters = (sections: NavSectionConfig[]): NavSectionConfig[] => {
+    const bTypeLower = activeBusinessType.toLowerCase();
+
+    return sections
+      .filter((sec) => {
+        // Manufacturing section is permanently removed per user request
+        if (sec.key === 'manufacturing-management') {
+          return false;
+        }
+
+        return true;
+      })
+      .map((sec) => {
+        if (!sec.children) return sec;
+
+        // Dynamic child filtering per business type:
+        let filteredChildren = sec.children;
+
+        if (sec.key === 'sales-management') {
+          if (bTypeLower.includes('wholesale')) {
+            // Wholesale prioritizes quotations, bulk orders, invoices, receipts; hide POS
+            filteredChildren = filteredChildren.filter((ch) => ch.key !== 'sales-pos');
+          }
+        }
+
+        if (sec.key === 'gst-compliance') {
+          filteredChildren = filteredChildren.filter((ch) => {
+            if (ch.key === 'gst-einvoice' && !isEInvoiceOn) return false;
+            if (ch.key === 'gst-ewaybill' && !isEWayBillOn) return false;
+            return true;
+          });
+        }
+
+        return { ...sec, children: filteredChildren };
+      })
+      .filter((sec) => !sec.children || sec.children.length > 0);
+  };
+
+  // Super Admins or Admins have access to permitted modules
   if (!userRole || userRole === 'SUPER_ADMIN' || userRole === 'Admin') {
-    return SIDEBAR_NAVIGATION_CONFIG;
+    return applyBusinessAndGstFilters(SIDEBAR_NAVIGATION_CONFIG);
   }
 
   // Filter based on assigned permission keys if available
   if (userPermissions && userPermissions.length > 0) {
-    return SIDEBAR_NAVIGATION_CONFIG.filter((section) => {
+    const roleFiltered = SIDEBAR_NAVIGATION_CONFIG.filter((section) => {
       if (section.permissionKey && !userPermissions.includes(section.permissionKey)) {
         return false;
       }
@@ -402,7 +476,9 @@ export function getFilteredNavigation(userRole?: string, userPermissions?: strin
       });
       return { ...section, children: validChildren };
     }).filter((section) => !section.children || section.children.length > 0);
+
+    return applyBusinessAndGstFilters(roleFiltered);
   }
 
-  return SIDEBAR_NAVIGATION_CONFIG;
+  return applyBusinessAndGstFilters(SIDEBAR_NAVIGATION_CONFIG);
 }

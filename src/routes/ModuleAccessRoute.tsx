@@ -12,7 +12,7 @@ export const ModuleAccessRoute: React.FC<ModuleAccessRouteProps> = ({ children }
   const { selectedCompany } = useAuth();
   const location = useLocation();
 
-  const currentPkg: ErpPackageId = (selectedCompany?.packageType as ErpPackageId) || 'COMPLETE';
+  const currentPkg: ErpPackageId = (selectedCompany?.packageType as ErpPackageId) || 'IT_PRODUCTS';
   const normalizedPath = location.pathname.replace(/\/$/, '');
 
   // Recursive helper to check if a group owns the path

@@ -11,7 +11,10 @@ import {
   Row,
   Col,
   message,
+  Dropdown,
+  Space,
 } from 'antd';
+import type { MenuProps } from 'antd';
 import {
   Undo2,
   Plus,
@@ -21,6 +24,14 @@ import {
   AlertTriangle,
   Receipt,
   FileText,
+  MoreVertical,
+  Eye,
+  Edit3,
+  Download,
+  RotateCcw,
+  Check,
+  X,
+  CreditCard,
 } from 'lucide-react';
 import { SalesModuleHeader } from '../sales/SalesPages';
 import { SalesKpiCardsRow } from '../../components/dashboard/SalesKpiCardsRow';
@@ -38,7 +49,7 @@ export interface PurchaseReturnRecord {
   returnReason: string;
   returnDate: string;
   refundAmount: number;
-  creditNoteStatus: 'Credit Issued' | 'Pending Credit' | 'Refund Completed';
+  creditNoteStatus: 'Credit Issued' | 'Pending Credit' | 'Refund Completed' | 'Draft' | 'Cancelled';
 }
 
 const INITIAL_RETURNS: PurchaseReturnRecord[] = [
@@ -79,6 +90,8 @@ export const PurchaseReturnsPage: React.FC = () => {
   const [activeTab, setActiveTab] = useState('ALL');
   const [search, setSearch] = useState('');
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingReturn, setEditingReturn] = useState<PurchaseReturnRecord | null>(null);
+  const [selectedReturn, setSelectedReturn] = useState<PurchaseReturnRecord | null>(null);
   const [form] = Form.useForm();
 
   const filtered = returns.filter((r) => {
@@ -94,6 +107,32 @@ export const PurchaseReturnsPage: React.FC = () => {
   const handleCreateReturn = (values: any) => {
     const qty = Number(values.returnQty || 1);
     const amount = Number(values.refundAmount || 15000);
+
+    if (editingReturn) {
+      setReturns((prev) =>
+        prev.map((r) =>
+          r.id === editingReturn.id
+            ? {
+                ...r,
+                poNumber: values.poNumber,
+                grnNumber: values.grnNumber,
+                supplier: values.supplier,
+                department: values.department || r.department,
+                brand: values.brand || r.brand,
+                product: values.product,
+                returnQty: qty,
+                refundAmount: amount,
+                returnReason: values.returnReason,
+              }
+            : r
+        )
+      );
+      message.success(`Purchase Return ${editingReturn.returnNumber} updated successfully!`);
+      setIsModalOpen(false);
+      setEditingReturn(null);
+      form.resetFields();
+      return;
+    }
 
     const newReturn: PurchaseReturnRecord = {
       id: `pr-${Date.now()}`,
@@ -177,8 +216,90 @@ export const PurchaseReturnsPage: React.FC = () => {
       dataIndex: 'creditNoteStatus',
       key: 'creditNoteStatus',
       render: (st: PurchaseReturnRecord['creditNoteStatus']) => {
-        const color = st === 'Credit Issued' ? 'success' : st === 'Refund Completed' ? 'purple' : 'warning';
-        return <Tag color={color} style={{ fontWeight: 700, borderRadius: 8 }}>{st}</Tag>;
+        let color = 'default';
+        if (st === 'Credit Issued' || st === 'Refund Completed') color = 'success';
+        else if (st === 'Pending Credit') color = 'warning';
+        else if (st === 'Draft') color = 'processing';
+        else if (st === 'Cancelled') color = 'error';
+
+        return <Tag color={color} style={{ fontWeight: 700, borderRadius: 6 }}>{st}</Tag>;
+      },
+    },
+    {
+      title: 'Actions',
+      key: 'actions',
+      align: 'center' as const,
+      width: 90,
+      render: (_: any, r: PurchaseReturnRecord) => {
+        const isDraft = r.creditNoteStatus === 'Draft';
+        const menuItems: MenuProps['items'] = [
+          {
+            key: 'view',
+            label: 'View Return Details',
+            icon: <Eye size={15} style={{ color: '#6E56CF' }} />,
+            onClick: () => setSelectedReturn(r),
+          },
+          {
+            key: 'edit',
+            label: 'Edit Return Record',
+            icon: <Edit3 size={15} style={{ color: '#2563EB' }} />,
+            onClick: () => {
+              setEditingReturn(r);
+              form.setFieldsValue({
+                poNumber: r.poNumber,
+                grnNumber: r.grnNumber,
+                supplier: r.supplier,
+                department: r.department,
+                brand: r.brand,
+                product: r.product,
+                returnQty: r.returnQty,
+                refundAmount: r.refundAmount,
+                returnReason: r.returnReason,
+              });
+              setIsModalOpen(true);
+            },
+          },
+          {
+            key: 'download',
+            label: 'Download Debit Note PDF',
+            icon: <Download size={15} style={{ color: '#059669' }} />,
+            onClick: () => message.success(`Downloading Debit Note & Return Dossier for ${r.returnNumber}...`),
+          },
+          {
+            key: 'draft',
+            label: isDraft ? 'Set to Pending' : 'Save as Draft',
+            icon: <RotateCcw size={15} style={{ color: '#D97706' }} />,
+            onClick: () => {
+              const newStatus = isDraft ? 'Pending Credit' : 'Draft';
+              setReturns((prev) =>
+                prev.map((item) => (item.id === r.id ? { ...item, creditNoteStatus: newStatus } : item))
+              );
+              message.info(`Return ${r.returnNumber} marked as ${newStatus}.`);
+            },
+          },
+        ];
+
+        return (
+          <Dropdown menu={{ items: menuItems }} trigger={['click']} placement="bottomRight">
+            <Button
+              type="text"
+              size="middle"
+              icon={<MoreVertical size={18} />}
+              style={{
+                color: '#475569',
+                width: 34,
+                height: 34,
+                borderRadius: 8,
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                backgroundColor: '#F8FAFC',
+                border: '1px solid #E2E8F0',
+                cursor: 'pointer',
+              }}
+            />
+          </Dropdown>
+        );
       },
     },
   ];
@@ -264,7 +385,17 @@ export const PurchaseReturnsPage: React.FC = () => {
         <Table dataSource={filtered} columns={columns} rowKey="id" pagination={false} size="middle" />
       </div>
 
-      <Modal title="Create Purchase Return" open={isModalOpen} onCancel={() => setIsModalOpen(false)} footer={null} width={620}>
+      <Modal
+        title={editingReturn ? `Edit Purchase Return (${editingReturn.returnNumber})` : 'Create Purchase Return'}
+        open={isModalOpen}
+        onCancel={() => {
+          setIsModalOpen(false);
+          setEditingReturn(null);
+          form.resetFields();
+        }}
+        footer={null}
+        width={620}
+      >
         <Form form={form} layout="vertical" onFinish={handleCreateReturn} style={{ marginTop: 16 }}>
           <Row gutter={16}>
             <Col span={12}>
@@ -304,12 +435,81 @@ export const PurchaseReturnsPage: React.FC = () => {
             </Col>
           </Row>
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
-            <Button onClick={() => setIsModalOpen(false)}>Cancel</Button>
+            <Button onClick={() => {
+              setIsModalOpen(false);
+              setEditingReturn(null);
+              form.resetFields();
+            }}>
+              Cancel
+            </Button>
             <Button type="primary" htmlType="submit" style={{ background: '#5421A8', borderColor: '#5421A8' }}>
-              File Return & Issue Debit Request
+              {editingReturn ? 'Save Changes' : 'File Return & Issue Debit Request'}
             </Button>
           </div>
         </Form>
+      </Modal>
+
+      {/* Return Details Modal */}
+      <Modal
+        title={
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <Undo2 size={18} style={{ color: '#5421A8' }} />
+            <span>Purchase Return & Debit Note Details</span>
+          </div>
+        }
+        open={!!selectedReturn}
+        onCancel={() => setSelectedReturn(null)}
+        footer={[
+          <Button key="close" onClick={() => setSelectedReturn(null)}>
+            Close
+          </Button>,
+          <Button
+            key="dl"
+            type="primary"
+            icon={<Download size={14} />}
+            onClick={() => message.success(`Downloading Debit Note for ${selectedReturn?.returnNumber}...`)}
+            style={{ background: '#5421A8', borderColor: '#5421A8' }}
+          >
+            Download Debit Note
+          </Button>,
+        ]}
+      >
+        {selectedReturn && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10, fontSize: 12.5, paddingTop: 10 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #F1F5F9', paddingBottom: 6 }}>
+              <span style={{ color: '#64748B' }}>Return Number:</span>
+              <strong style={{ color: '#5421A8' }}>{selectedReturn.returnNumber}</strong>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #F1F5F9', paddingBottom: 6 }}>
+              <span style={{ color: '#64748B' }}>Linked PO & GRN:</span>
+              <span><strong>{selectedReturn.poNumber}</strong> &bull; {selectedReturn.grnNumber}</span>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #F1F5F9', paddingBottom: 6 }}>
+              <span style={{ color: '#64748B' }}>Supplier Name:</span>
+              <strong>{selectedReturn.supplier}</strong>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #F1F5F9', paddingBottom: 6 }}>
+              <span style={{ color: '#64748B' }}>Product & Brand:</span>
+              <span>{selectedReturn.product} ({selectedReturn.brand})</span>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #F1F5F9', paddingBottom: 6 }}>
+              <span style={{ color: '#64748B' }}>Quantity Returned:</span>
+              <Tag color="error" style={{ fontWeight: 700 }}>{selectedReturn.returnQty} Units</Tag>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #F1F5F9', paddingBottom: 6 }}>
+              <span style={{ color: '#64748B' }}>Claim / Debit Note Amount:</span>
+              <strong style={{ color: '#16A34A', fontSize: 14 }}>₹{selectedReturn.refundAmount.toLocaleString('en-IN')}</strong>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #F1F5F9', paddingBottom: 6 }}>
+              <span style={{ color: '#64748B' }}>Status:</span>
+              <Tag color="purple" style={{ fontWeight: 700 }}>{selectedReturn.creditNoteStatus}</Tag>
+            </div>
+            <div style={{ marginTop: 6, background: '#F8FAFC', padding: 10, borderRadius: 8, border: '1px solid #E2E8F0' }}>
+              <div style={{ fontSize: 11, color: '#64748B', fontWeight: 600 }}>Reason for Return:</div>
+              <div style={{ color: '#334155', marginTop: 2 }}>{selectedReturn.returnReason}</div>
+            </div>
+          </div>
+        )}
       </Modal>
     </div>
   );

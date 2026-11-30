@@ -1397,14 +1397,14 @@ export const CrmPipelinePage: React.FC = () => {
                       display: 'flex',
                       flexDirection: 'column',
                       gap: 10,
-                      minHeight: 420,
+                      flex: 1,
                     }}
                   >
                     {stageOpps.length === 0 ? (
                       <div
                         style={{
                           textAlign: 'center',
-                          padding: '30px 10px',
+                          padding: '24px 10px',
                           color: '#94A3B8',
                           fontSize: 11.5,
                           border: '1px dashed #E2E8F0',
@@ -1425,7 +1425,6 @@ export const CrmPipelinePage: React.FC = () => {
                             background: '#FFFFFF',
                             borderRadius: 12,
                             padding: '14px 16px',
-                            minHeight: 220,
                             display: 'flex',
                             flexDirection: 'column',
                             justifyContent: 'space-between',

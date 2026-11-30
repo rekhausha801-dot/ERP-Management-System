@@ -937,21 +937,6 @@ export const SalesReturnsPage: React.FC = () => {
                   </div>
                 </div>
               </div>
-              <div
-                style={{
-                  width: 38,
-                  height: 38,
-                  borderRadius: 12,
-                  backgroundColor: 'rgba(255, 255, 255, 0.12)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  color: '#E9D5FF',
-                  flexShrink: 0,
-                }}
-              >
-                <Undo2 size={18} />
-              </div>
             </div>
           </Col>
 
@@ -1006,21 +991,6 @@ export const SalesReturnsPage: React.FC = () => {
                     QA Lab Review
                   </div>
                 </div>
-              </div>
-              <div
-                style={{
-                  width: 38,
-                  height: 38,
-                  borderRadius: 12,
-                  backgroundColor: 'rgba(255, 255, 255, 0.15)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  color: '#FEF3C7',
-                  flexShrink: 0,
-                }}
-              >
-                <Clock size={18} />
               </div>
             </div>
           </Col>
@@ -1077,21 +1047,6 @@ export const SalesReturnsPage: React.FC = () => {
                   </div>
                 </div>
               </div>
-              <div
-                style={{
-                  width: 38,
-                  height: 38,
-                  borderRadius: 12,
-                  backgroundColor: 'rgba(255, 255, 255, 0.15)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  color: '#BAE6FD',
-                  flexShrink: 0,
-                }}
-              >
-                <CheckCircle2 size={18} />
-              </div>
             </div>
           </Col>
 
@@ -1146,21 +1101,6 @@ export const SalesReturnsPage: React.FC = () => {
                     Fully Settled & Closed
                   </div>
                 </div>
-              </div>
-              <div
-                style={{
-                  width: 38,
-                  height: 38,
-                  borderRadius: 12,
-                  backgroundColor: 'rgba(255, 255, 255, 0.15)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  color: '#A7F3D0',
-                  flexShrink: 0,
-                }}
-              >
-                <CheckCircle size={18} />
               </div>
             </div>
           </Col>
@@ -1217,21 +1157,6 @@ export const SalesReturnsPage: React.FC = () => {
                   </div>
                 </div>
               </div>
-              <div
-                style={{
-                  width: 38,
-                  height: 38,
-                  borderRadius: 12,
-                  backgroundColor: 'rgba(255, 255, 255, 0.15)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  color: '#DDD6FE',
-                  flexShrink: 0,
-                }}
-              >
-                <IndianRupee size={18} />
-              </div>
             </div>
           </Col>
 
@@ -1286,21 +1211,6 @@ export const SalesReturnsPage: React.FC = () => {
                     Credit Notes & Refunds
                   </div>
                 </div>
-              </div>
-              <div
-                style={{
-                  width: 38,
-                  height: 38,
-                  borderRadius: 12,
-                  backgroundColor: 'rgba(255, 255, 255, 0.15)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  color: '#99F6E4',
-                  flexShrink: 0,
-                }}
-              >
-                <FileText size={18} />
               </div>
             </div>
           </Col>
@@ -1357,21 +1267,6 @@ export const SalesReturnsPage: React.FC = () => {
                   </div>
                 </div>
               </div>
-              <div
-                style={{
-                  width: 38,
-                  height: 38,
-                  borderRadius: 12,
-                  backgroundColor: 'rgba(255, 255, 255, 0.15)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  color: '#C7D2FE',
-                  flexShrink: 0,
-                }}
-              >
-                <RefreshCcw size={18} />
-              </div>
             </div>
           </Col>
         </Row>
@@ -1390,19 +1285,21 @@ export const SalesReturnsPage: React.FC = () => {
         {/* Sleek Toolbar */}
         <div
           style={{
-            padding: '14px 20px',
+            padding: '12px 18px',
             borderBottom: '1px solid #F1F5F9',
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center',
-            flexWrap: 'wrap',
+            flexWrap: 'nowrap',
             gap: 12,
             backgroundColor: '#FAFAFA',
+            width: '100%',
+            boxSizing: 'border-box',
           }}
         >
           {/* Left: Title & Count Badge */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <span style={{ fontSize: 14, fontWeight: 700, color: '#0F172A' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
+            <span style={{ fontSize: 14, fontWeight: 700, color: '#0F172A', whiteSpace: 'nowrap' }}>
               All Sales Returns
             </span>
             <span
@@ -1413,6 +1310,7 @@ export const SalesReturnsPage: React.FC = () => {
                 borderRadius: 12,
                 fontSize: 11,
                 fontWeight: 700,
+                whiteSpace: 'nowrap',
               }}
             >
               {filteredData.length}
@@ -1420,25 +1318,25 @@ export const SalesReturnsPage: React.FC = () => {
           </div>
 
           {/* Right: Filters & Actions */}
-          <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'nowrap', flexShrink: 0 }}>
             <Input
               prefix={<Search size={14} color="#94A3B8" />}
               placeholder="Search by Return #, Customer, Order..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              style={{ width: 240, borderRadius: 8, height: 34, fontSize: 12 }}
+              style={{ width: 220, borderRadius: 8, height: 34, fontSize: 12 }}
               allowClear
             />
             <DatePicker.RangePicker
               value={dateRange}
               onChange={(val) => setDateRange(val as any)}
-              style={{ height: 34, borderRadius: 8, fontSize: 12 }}
+              style={{ height: 34, borderRadius: 8, fontSize: 12, width: 220 }}
             />
             <Select
               size="small"
               value={statusFilter}
               onChange={setStatusFilter}
-              style={{ width: 145, height: 34 }}
+              style={{ width: 140, height: 34 }}
               options={[
                 { value: 'ALL', label: 'All Return Statuses' },
                 { value: 'Requested', label: 'Requested' },
@@ -1452,7 +1350,7 @@ export const SalesReturnsPage: React.FC = () => {
               size="small"
               value={resolutionFilter}
               onChange={setResolutionFilter}
-              style={{ width: 140, height: 34 }}
+              style={{ width: 130, height: 34 }}
               options={[
                 { value: 'ALL', label: 'All Resolutions' },
                 { value: 'Credit Note', label: 'Credit Note' },
@@ -1464,7 +1362,7 @@ export const SalesReturnsPage: React.FC = () => {
               size="small"
               icon={<Download size={13} />}
               onClick={() => message.success('Exporting returns log to CSV...')}
-              style={{ borderRadius: 8, height: 34, fontWeight: 600, fontSize: 12, borderColor: '#CBD5E1' }}
+              style={{ borderRadius: 8, height: 34, fontWeight: 600, fontSize: 12, borderColor: '#CBD5E1', whiteSpace: 'nowrap' }}
             >
               Export
             </Button>

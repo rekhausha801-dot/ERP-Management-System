@@ -46,7 +46,10 @@ import {
   INITIAL_QUOTATIONS,
   DetailedQuotation,
   QuotationItem,
+  DetailedSalesOrder,
 } from '../../mock/salesManagementStore';
+import { QuotationPdfPreviewModal } from './QuotationPdfPreviewModal';
+import { QuotationEmailShareModal, QuotationWhatsAppShareModal } from './QuotationShareModals';
 
 const ROYAL_PURPLE = '#441A87';
 const CARD_BORDER = '#E2E8F0';
@@ -60,6 +63,9 @@ export const SalesQuotationsPage: React.FC = () => {
   const [dateRange, setDateRange] = useState('This Month');
   const [modalOpen, setModalOpen] = useState(false);
   const [viewModalOpen, setViewModalOpen] = useState(false);
+  const [pdfPreviewModalOpen, setPdfPreviewModalOpen] = useState(false);
+  const [emailModalOpen, setEmailModalOpen] = useState(false);
+  const [whatsappModalOpen, setWhatsappModalOpen] = useState(false);
   const [selectedQuote, setSelectedQuote] = useState<DetailedQuotation | null>(null);
   const [form] = Form.useForm();
 
@@ -155,6 +161,61 @@ export const SalesQuotationsPage: React.FC = () => {
     message.success(`Quotation revision ${revisedQuote.quoteNumber} created`);
   };
 
+  const handleConvertToSalesOrder = (quote: DetailedQuotation) => {
+    if (quote.convertedOrderNumber) {
+      message.warning(`Quotation already converted to Sales Order: ${quote.convertedOrderNumber}`);
+      return;
+    }
+
+    const newOrderNumber = 'SO-2026-' + (480 + data.length);
+    setData((prev) =>
+      prev.map((q) =>
+        q.id === quote.id
+          ? {
+              ...q,
+              status: 'Converted to Order',
+              convertedOrderNumber: newOrderNumber,
+            }
+          : q
+      )
+    );
+    message.success(
+      `Quotation ${quote.quoteNumber} converted to Sales Order ${newOrderNumber}! Customer details, pricing and GST transferred.`
+    );
+  };
+
+  const handleEmailSuccess = (quotationId: string, recipientEmail: string) => {
+    setData((prev) =>
+      prev.map((q) =>
+        q.id === quotationId
+          ? {
+              ...q,
+              status: 'Sent',
+              sentDate: new Date().toISOString().slice(0, 10),
+              recipientEmail,
+              channel: 'Email',
+            }
+          : q
+      )
+    );
+  };
+
+  const handleWhatsAppSuccess = (quotationId: string, recipientPhone: string) => {
+    setData((prev) =>
+      prev.map((q) =>
+        q.id === quotationId
+          ? {
+              ...q,
+              status: 'Sent',
+              sentDate: new Date().toISOString().slice(0, 10),
+              recipientPhone,
+              channel: 'WhatsApp',
+            }
+          : q
+      )
+    );
+  };
+
   // Modern Minimalist Pill Badges (Stripe / Linear Inspired)
   const getStatusBadge = (status: DetailedQuotation['status']) => {
     switch (status) {
@@ -174,6 +235,24 @@ export const SalesQuotationsPage: React.FC = () => {
         return (
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '3px 10px', borderRadius: 16, background: '#EFF6FF', color: '#1E40AF', fontSize: 11.5, fontWeight: 700, border: '1px solid #DBEAFE' }}>
             <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#2563EB' }} /> Sent to Client
+          </span>
+        );
+      case 'Viewed':
+        return (
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '3px 10px', borderRadius: 16, background: '#F5F3FF', color: '#6D28D9', fontSize: 11.5, fontWeight: 700, border: '1px solid #DDD6FE' }}>
+            <Eye size={11} color="#7C3AED" /> Viewed by Client
+          </span>
+        );
+      case 'Accepted':
+        return (
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '3px 10px', borderRadius: 16, background: '#ECFDF5', color: '#065F46', fontSize: 11.5, fontWeight: 700, border: '1px solid #A7F3D0' }}>
+            <CheckCircle size={11} color="#059669" /> Accepted by Client
+          </span>
+        );
+      case 'Pending Approval':
+        return (
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '3px 10px', borderRadius: 16, background: '#FEF3C7', color: '#92400E', fontSize: 11.5, fontWeight: 700, border: '1px solid #FDE68A' }}>
+            <Clock size={11} color="#D97706" /> Pending Approval
           </span>
         );
       case 'Draft':
@@ -240,13 +319,14 @@ export const SalesQuotationsPage: React.FC = () => {
       title: 'Customer & Contact',
       dataIndex: 'customerName',
       key: 'customerName',
+      width: 250,
       render: (t: string, r: DetailedQuotation) => (
-        <div>
-          <div style={{ fontWeight: 600, color: '#1E293B', fontSize: 13 }}>{t}</div>
-          <div style={{ fontSize: 11, color: '#64748B', marginTop: 2, display: 'flex', alignItems: 'center', gap: 6 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <div style={{ fontWeight: 600, color: '#1E293B', fontSize: 13, lineHeight: 1.3 }}>{t}</div>
+          <div style={{ fontSize: 11, color: '#64748B', display: 'flex', alignItems: 'center', gap: 6, whiteSpace: 'nowrap' }}>
             <span>{r.customerEmail}</span>
             <span>&bull;</span>
-            <span>{r.customerPhone}</span>
+            <span style={{ color: '#475569', whiteSpace: 'nowrap', fontWeight: 500 }}>{r.customerPhone}</span>
           </div>
         </div>
       ),
@@ -328,8 +408,56 @@ export const SalesQuotationsPage: React.FC = () => {
       render: (_: any, r: DetailedQuotation) => {
         const menuItems: MenuProps['items'] = [
           {
+            key: 'preview-pdf',
+            label: 'Preview PDF Document',
+            icon: <Eye size={13} color="#2563EB" />,
+            onClick: () => {
+              setSelectedQuote(r);
+              setPdfPreviewModalOpen(true);
+            },
+          },
+          {
+            key: 'download-pdf',
+            label: `Download PDF (${r.quoteNumber}.pdf)`,
+            icon: <Download size={13} color="#16A34A" />,
+            onClick: () => {
+              message.loading(`Generating and downloading ${r.quoteNumber}.pdf...`, 1).then(() => {
+                setSelectedQuote(r);
+                setPdfPreviewModalOpen(true);
+              });
+            },
+          },
+          {
+            key: 'send-email',
+            label: 'Send via Email',
+            icon: <Mail size={13} color="#2563EB" />,
+            onClick: () => {
+              setSelectedQuote(r);
+              setEmailModalOpen(true);
+            },
+          },
+          {
+            key: 'share-whatsapp',
+            label: 'Share via WhatsApp',
+            icon: <Phone size={13} color="#16A34A" />,
+            onClick: () => {
+              setSelectedQuote(r);
+              setWhatsappModalOpen(true);
+            },
+          },
+          {
+            key: 'print',
+            label: 'Print Quotation',
+            icon: <FileText size={13} />,
+            onClick: () => {
+              setSelectedQuote(r);
+              setPdfPreviewModalOpen(true);
+            },
+          },
+          { type: 'divider' },
+          {
             key: 'view',
-            label: 'View Proposal Document',
+            label: 'View Proposal Details',
             icon: <ExternalLink size={13} />,
             onClick: () => {
               setSelectedQuote(r);
@@ -342,7 +470,7 @@ export const SalesQuotationsPage: React.FC = () => {
             icon: <RefreshCw size={13} />,
             onClick: () => handleRevise(r),
           },
-          ...(r.status === 'Draft'
+          ...(r.status === 'Draft' || r.status === 'Pending Approval'
             ? [
                 {
                   key: 'send',
@@ -350,45 +478,69 @@ export const SalesQuotationsPage: React.FC = () => {
                   icon: <Send size={13} />,
                   onClick: () => handleStatusChange(r.id, 'Sent'),
                 },
+                {
+                  key: 'approve-quote',
+                  label: 'Approve Quotation',
+                  icon: <CheckCircle size={13} color="#16A34A" />,
+                  onClick: () => handleStatusChange(r.id, 'Approved'),
+                },
               ]
             : []),
-          ...(r.status === 'Sent'
+          ...(r.status === 'Sent' || r.status === 'Viewed'
             ? [
+                {
+                  key: 'viewed',
+                  label: 'Customer Viewed',
+                  icon: <Eye size={13} />,
+                  onClick: () => handleStatusChange(r.id, 'Viewed'),
+                },
                 {
                   key: 'approve',
                   label: 'Client Accepted / Approve',
-                  icon: <CheckCircle size={13} />,
-                  onClick: () => handleStatusChange(r.id, 'Approved'),
+                  icon: <CheckCircle size={13} color="#16A34A" />,
+                  onClick: () => handleStatusChange(r.id, 'Accepted'),
                 },
                 {
                   key: 'reject',
                   label: 'Mark as Rejected',
-                  icon: <X size={13} />,
+                  icon: <X size={13} color="#DC2626" />,
                   onClick: () => handleStatusChange(r.id, 'Rejected'),
                 },
               ]
             : []),
-          ...(r.status === 'Approved' && !r.convertedOrderNumber
+          ...((r.status === 'Approved' || r.status === 'Accepted') && !r.convertedOrderNumber
             ? [
                 {
                   key: 'convert',
                   label: 'Convert into Sales Order',
-                  icon: <Sparkles size={13} />,
-                  onClick: () => handleStatusChange(r.id, 'Converted to Order'),
+                  icon: <Sparkles size={13} color="#4F46E5" />,
+                  onClick: () => handleConvertToSalesOrder(r),
                 },
               ]
             : []),
-          { type: 'divider' },
-          {
-            key: 'pdf',
-            label: 'Download PDF Proposal',
-            icon: <Download size={13} />,
-            onClick: () => message.info(`Downloading ${r.quoteNumber}...`),
-          },
         ];
 
         return (
           <Space size={6} style={{ justifyContent: 'flex-end', width: '100%' }}>
+            <Button
+              size="small"
+              onClick={() => {
+                setSelectedQuote(r);
+                setPdfPreviewModalOpen(true);
+              }}
+              style={{
+                borderRadius: 6,
+                borderColor: '#E2E8F0',
+                color: '#441A87',
+                fontSize: 11.5,
+                fontWeight: 700,
+                height: 28,
+                padding: '0 8px',
+                background: '#FAF5FF',
+              }}
+            >
+              PDF
+            </Button>
             <Button
               size="small"
               onClick={() => {
@@ -432,21 +584,23 @@ export const SalesQuotationsPage: React.FC = () => {
 
   return (
     <div style={{ padding: '0 4px', display: 'flex', flexDirection: 'column', gap: 16 }}>
-      {/* 1. TOP HEADER BANNER (SalesOverview Match) */}
+      {/* 1. TOP HEADER BANNER (SalesOverview Match - Single Row Nowrap) */}
       <div
         style={{
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'center',
-          flexWrap: 'wrap',
-          gap: 14,
-          padding: '12px 18px',
+          flexWrap: 'nowrap',
+          gap: 16,
+          padding: '12px 20px',
           backgroundColor: '#FAF5FF',
           borderRadius: 16,
           border: '1px solid #E9D5FF',
+          width: '100%',
+          boxSizing: 'border-box',
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 14, minWidth: 0, flex: 1 }}>
           <div
             style={{
               width: 44,
@@ -458,27 +612,26 @@ export const SalesQuotationsPage: React.FC = () => {
               justifyContent: 'center',
               color: ROYAL_PURPLE,
               boxShadow: '0 2px 8px rgba(68, 26, 135, 0.12)',
+              flexShrink: 0,
             }}
           >
             <FileSpreadsheet size={24} />
           </div>
-          <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <h1 style={{ margin: 0, fontSize: 22, fontWeight: 800, color: TEXT_DARK, letterSpacing: '-0.02em' }}>
-                Quotations
-              </h1>
-            </div>
-            <p style={{ margin: 0, fontSize: 12.5, color: '#6B7280', fontWeight: 500 }}>
+          <div style={{ minWidth: 0 }}>
+            <h1 style={{ margin: 0, fontSize: 20, fontWeight: 800, color: TEXT_DARK, letterSpacing: '-0.02em', whiteSpace: 'nowrap' }}>
+              Quotations
+            </h1>
+            <p style={{ margin: 0, fontSize: 12, color: '#6B7280', fontWeight: 500, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
               Manage commercial quotations, pricing proposals, approvals, revisions, and order conversions.
             </p>
           </div>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
           <Select
             value={dateRange}
             onChange={setDateRange}
-            style={{ width: 135, height: 38 }}
+            style={{ width: 140, height: 38 }}
             prefix={<Calendar size={14} color="#6B7280" style={{ marginRight: 6 }} />}
             options={[
               { value: 'This Month', label: 'This Month' },
@@ -502,6 +655,7 @@ export const SalesQuotationsPage: React.FC = () => {
               fontWeight: 700,
               height: 38,
               padding: '0 16px',
+              whiteSpace: 'nowrap',
             }}
           >
             Create Quotation
@@ -546,13 +700,13 @@ export const SalesQuotationsPage: React.FC = () => {
                 <IndianRupee size={26} strokeWidth={2.6} />
               </div>
               <div>
-                <div style={{ fontSize: 12.5, fontWeight: 600, color: '#D8B4FE', marginBottom: 2 }}>
+                <div style={{ fontSize: 12.5, fontWeight: 600, color: '#D8B4FE', marginBottom: 2, whiteSpace: 'nowrap' }}>
                   Pipeline Value
                 </div>
-                <div style={{ fontSize: 24, fontWeight: 900, color: '#FFFFFF', letterSpacing: '-0.02em', lineHeight: 1.2 }}>
+                <div style={{ fontSize: 24, fontWeight: 900, color: '#FFFFFF', letterSpacing: '-0.02em', lineHeight: 1.2, whiteSpace: 'nowrap' }}>
                   ₹{(totalValue / 100000).toFixed(2)} L
                 </div>
-                <div style={{ fontSize: 12, fontWeight: 700, color: '#4ADE80', display: 'flex', alignItems: 'center', gap: 3, marginTop: 4 }}>
+                <div style={{ fontSize: 12, fontWeight: 700, color: '#4ADE80', display: 'flex', alignItems: 'center', gap: 3, marginTop: 4, whiteSpace: 'nowrap' }}>
                   <ArrowUp size={13} strokeWidth={3} /> +14.2%
                 </div>
               </div>
@@ -1033,7 +1187,7 @@ export const SalesQuotationsPage: React.FC = () => {
 
             {selectedQuote.termsAndConditions && (
               <div style={{ marginTop: 14, backgroundColor: '#FAF9FE', padding: 12, borderRadius: 8, fontSize: 11.5 }}>
-                <strong style={{ color: ROYAL_PURPLE }}>Terms & Conditions:</strong>
+                <strong style={{ color: ROYAL_PURPLE }}>Terms &amp; Conditions:</strong>
                 <pre style={{ margin: '6px 0 0', fontFamily: 'inherit', color: '#4B5563', whiteSpace: 'pre-wrap' }}>
                   {selectedQuote.termsAndConditions}
                 </pre>
@@ -1042,6 +1196,37 @@ export const SalesQuotationsPage: React.FC = () => {
           </div>
         )}
       </Modal>
+
+      {/* PDF PREVIEW MODAL */}
+      <QuotationPdfPreviewModal
+        open={pdfPreviewModalOpen}
+        onClose={() => setPdfPreviewModalOpen(false)}
+        quotation={selectedQuote}
+        onSendEmail={(q) => {
+          setSelectedQuote(q);
+          setEmailModalOpen(true);
+        }}
+        onShareWhatsApp={(q) => {
+          setSelectedQuote(q);
+          setWhatsappModalOpen(true);
+        }}
+      />
+
+      {/* EMAIL SHARING MODAL */}
+      <QuotationEmailShareModal
+        open={emailModalOpen}
+        onClose={() => setEmailModalOpen(false)}
+        quotation={selectedQuote}
+        onSuccess={handleEmailSuccess}
+      />
+
+      {/* WHATSAPP SHARING MODAL */}
+      <QuotationWhatsAppShareModal
+        open={whatsappModalOpen}
+        onClose={() => setWhatsappModalOpen(false)}
+        quotation={selectedQuote}
+        onSuccess={handleWhatsAppSuccess}
+      />
     </div>
   );
 };

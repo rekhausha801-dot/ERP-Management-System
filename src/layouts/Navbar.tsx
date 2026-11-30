@@ -26,6 +26,13 @@ import {
   AlertTriangle,
   Info,
   ExternalLink,
+  ChevronDown,
+  Layers,
+  ShoppingBag,
+  Wrench,
+  Store,
+  Boxes,
+  Monitor,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
@@ -368,11 +375,8 @@ export const Navbar: React.FC<NavbarProps> = ({ collapsed, onToggleCollapse }) =
         display: 'flex',
         justifyContent: 'space-between',
         alignItems: 'center',
-        background: 'rgba(255, 255, 255, 0.88)',
-        backdropFilter: 'blur(16px)',
-        WebkitBackdropFilter: 'blur(16px)',
-        borderBottom: '1px solid rgba(226, 232, 240, 0.75)',
-        boxShadow: '0 4px 20px -2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(15, 23, 42, 0.02)',
+        background: '#FAF8FD',
+        borderBottom: '1px solid #ECE7F6',
         flexWrap: 'nowrap',
         width: '100%',
         boxSizing: 'border-box',
@@ -381,22 +385,22 @@ export const Navbar: React.FC<NavbarProps> = ({ collapsed, onToggleCollapse }) =
       }}
     >
       {/* 1. Left Greeting Area with Elegant Toggle */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 16, flexShrink: 0 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexShrink: 0 }}>
         <button
           onClick={onToggleCollapse}
           title={collapsed ? 'Expand Menu' : 'Collapse Menu'}
           style={{
-            width: 36,
-            height: 36,
-            borderRadius: 10,
-            background: '#F8FAFC',
-            border: '1px solid #E2E8F0',
+            width: 38,
+            height: 38,
+            borderRadius: 12,
+            background: '#FFFFFF',
+            border: '1px solid #E8E3F3',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
             cursor: 'pointer',
-            boxShadow: '0 1px 2px rgba(0, 0, 0, 0.04)',
-            color: '#475569',
+            boxShadow: '0 2px 8px rgba(84, 33, 168, 0.05)',
+            color: '#6E56CF',
             fontSize: 15,
             flexShrink: 0,
             outline: 'none',
@@ -404,15 +408,13 @@ export const Navbar: React.FC<NavbarProps> = ({ collapsed, onToggleCollapse }) =
             transition: 'all 0.2s cubic-bezier(0.4, 0, 0.2, 1)',
           }}
           onMouseEnter={(e) => {
-            e.currentTarget.style.backgroundColor = '#EEF2FF';
-            e.currentTarget.style.borderColor = '#C7D2FE';
-            e.currentTarget.style.color = '#4F46E5';
+            e.currentTarget.style.backgroundColor = '#F5F2FC';
+            e.currentTarget.style.borderColor = '#C4B5FD';
             e.currentTarget.style.transform = 'translateY(-1px)';
           }}
           onMouseLeave={(e) => {
-            e.currentTarget.style.backgroundColor = '#F8FAFC';
-            e.currentTarget.style.borderColor = '#E2E8F0';
-            e.currentTarget.style.color = '#475569';
+            e.currentTarget.style.backgroundColor = '#FFFFFF';
+            e.currentTarget.style.borderColor = '#E8E3F3';
             e.currentTarget.style.transform = 'translateY(0)';
           }}
         >
@@ -425,33 +427,31 @@ export const Navbar: React.FC<NavbarProps> = ({ collapsed, onToggleCollapse }) =
               margin: 0,
               fontSize: 18,
               fontWeight: 700,
-              letterSpacing: '-0.025em',
+              letterSpacing: '-0.02em',
               lineHeight: 1.2,
               whiteSpace: 'nowrap',
-              color: '#0F172A',
+              color: '#19153B',
               display: 'flex',
               alignItems: 'center',
-              gap: 8,
+              gap: 6,
             }}
           >
-            <span>Welcome,</span>
+            <span style={{ color: '#19153B', fontWeight: 700 }}>Welcome,</span>
             <span
               style={{
-                background: 'linear-gradient(135deg, #1E3A8A 0%, #4F46E5 100%)',
-                WebkitBackgroundClip: 'text',
-                WebkitTextFillColor: 'transparent',
+                color: '#4338CA',
                 fontWeight: 800,
               }}
             >
-              {user?.name ? user.name.replace(/\s*\(.*?\)\s*/g, '').split('@')[0].split(' ')[0] : 'Ramesh'}!
+              {user?.name ? user.name.replace(/\s*\(.*?\)\s*/g, '').split('@')[0].split(' ')[0] : 'Janani'}!
             </span>
           </h1>
         </div>
       </div>
 
-      {/* 2. Right Interactive Controls */}
+      {/* 2. Right Interactive Controls: Premium Rounded Pill Theme */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexShrink: 0 }}>
-        {/* Search Bar */}
+        {/* Search Bar: Clean Rounded Pill */}
         <div style={{ position: 'relative' }}>
           <AutoComplete
             options={searchOptions}
@@ -465,8 +465,8 @@ export const Navbar: React.FC<NavbarProps> = ({ collapsed, onToggleCollapse }) =
             style={{ width: 230 }}
           >
             <Input
-              prefix={<SearchOutlined style={{ color: '#94A3B8', fontSize: 14, marginRight: 8 }} />}
-              placeholder="Search features, modules... (⌘K)"
+              prefix={<SearchOutlined style={{ color: '#A5A1BE', fontSize: 14, marginRight: 6 }} />}
+              placeholder="Search features, modules..."
               allowClear
               onPressEnter={() => {
                 if (searchOptions.length > 0) {
@@ -476,172 +476,232 @@ export const Navbar: React.FC<NavbarProps> = ({ collapsed, onToggleCollapse }) =
               }}
               style={{
                 width: '100%',
-                borderRadius: 10,
-                backgroundColor: '#F8FAFC',
-                border: '1px solid #E2E8F0',
+                borderRadius: 24,
+                backgroundColor: '#FFFFFF',
+                border: '1px solid #ECE7F6',
                 height: 38,
                 fontSize: 12.5,
                 fontWeight: 500,
-                paddingLeft: 12,
-                color: '#1E293B',
-                boxShadow: 'none',
+                paddingLeft: 14,
+                color: '#19153B',
+                boxShadow: '0 2px 6px rgba(84, 33, 168, 0.03)',
                 transition: 'all 0.2s cubic-bezier(0.4, 0, 0.2, 1)',
               }}
               onFocus={(e) => {
                 e.currentTarget.style.backgroundColor = '#FFFFFF';
-                e.currentTarget.style.borderColor = '#6366F1';
-                e.currentTarget.style.boxShadow = '0 0 0 3px rgba(99, 102, 241, 0.12)';
+                e.currentTarget.style.borderColor = '#A855F7';
+                e.currentTarget.style.boxShadow = '0 0 0 3px rgba(168, 85, 247, 0.12)';
               }}
               onBlur={(e) => {
-                e.currentTarget.style.backgroundColor = '#F8FAFC';
-                e.currentTarget.style.borderColor = '#E2E8F0';
-                e.currentTarget.style.boxShadow = 'none';
+                e.currentTarget.style.backgroundColor = '#FFFFFF';
+                e.currentTarget.style.borderColor = '#ECE7F6';
+                e.currentTarget.style.boxShadow = '0 2px 6px rgba(84, 33, 168, 0.03)';
               }}
             />
           </AutoComplete>
         </div>
 
-        {/* Company Switcher Pill */}
-        <div
-          style={{
-            height: 38,
-            borderRadius: 10,
-            backgroundColor: '#F8FAFC',
-            border: '1px solid #E2E8F0',
-            padding: '0 10px',
-            display: 'flex',
-            alignItems: 'center',
-            gap: 6,
-            flexShrink: 0,
-            transition: 'all 0.2s ease',
-          }}
-          onMouseEnter={(e) => {
-            e.currentTarget.style.backgroundColor = '#FFFFFF';
-            e.currentTarget.style.borderColor = '#CBD5E1';
-          }}
-          onMouseLeave={(e) => {
-            e.currentTarget.style.backgroundColor = '#F8FAFC';
-            e.currentTarget.style.borderColor = '#E2E8F0';
-          }}
-        >
-          <div
-            style={{
-              width: 22,
-              height: 22,
-              borderRadius: 6,
-              background: '#EEF2FF',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              color: '#4F46E5',
+        {/* Business Type & ERP Mode Switcher (Retail, Wholesale, IT Sales, Manufacturing, Complete) */}
+        <Tooltip title="Switch Business Architecture (Retail, Wholesale, IT Sales, Manufacturing)">
+          <Dropdown
+            trigger={['click']}
+            placement="bottomLeft"
+            menu={{
+              items: [
+                {
+                  key: 'BIZ_RETAIL',
+                  icon: <Store size={15} color="#059669" />,
+                  label: (
+                    <div style={{ display: 'flex', flexDirection: 'column', padding: '2px 0' }}>
+                      <span style={{ fontWeight: 800, color: '#1E1B4B', fontSize: 13 }}>
+                        Retail
+                      </span>
+                      <span style={{ fontSize: 11, color: '#64748B' }}>
+                        POS Counter, Retail Sales, Store Inventory & Customer Register
+                      </span>
+                    </div>
+                  ),
+                  onClick: () => {
+                    if (selectedCompany) {
+                      updateCompanyPackage(selectedCompany.id, 'SALES');
+                      (updateCompanyPackage as any).updateCompanyBusinessType?.(selectedCompany.id, 'Retail') ||
+                        localStorage.setItem('universal_erp_selected_business_type', 'Retail');
+                      window.dispatchEvent(new Event('erp_business_type_updated'));
+                    }
+                  },
+                },
+                {
+                  key: 'BIZ_WHOLESALE',
+                  icon: <Boxes size={15} color="#D97706" />,
+                  label: (
+                    <div style={{ display: 'flex', flexDirection: 'column', padding: '2px 0' }}>
+                      <span style={{ fontWeight: 800, color: '#1E1B4B', fontSize: 13 }}>
+                        Wholesale
+                      </span>
+                      <span style={{ fontSize: 11, color: '#64748B' }}>
+                        Quotations, Bulk B2B Sales, Warehouse & Distributors
+                      </span>
+                    </div>
+                  ),
+                  onClick: () => {
+                    if (selectedCompany) {
+                      updateCompanyPackage(selectedCompany.id, 'SALES');
+                      localStorage.setItem('universal_erp_selected_business_type', 'Wholesale');
+                      window.dispatchEvent(new Event('erp_business_type_updated'));
+                    }
+                  },
+                },
+                {
+                  key: 'BIZ_IT_SALES',
+                  icon: <Monitor size={15} color="#7C3AED" />,
+                  label: (
+                    <div style={{ display: 'flex', flexDirection: 'column', padding: '2px 0' }}>
+                      <span style={{ fontWeight: 800, color: '#1E1B4B', fontSize: 13 }}>
+                        IT Sales
+                      </span>
+                      <span style={{ fontSize: 11, color: '#64748B' }}>
+                        Product Sales, Quotations, Sales Orders & Software Licenses
+                      </span>
+                    </div>
+                  ),
+                  onClick: () => {
+                    if (selectedCompany) {
+                      updateCompanyPackage(selectedCompany.id, 'SALES');
+                      localStorage.setItem('universal_erp_selected_business_type', 'IT Sales');
+                      window.dispatchEvent(new Event('erp_business_type_updated'));
+                    }
+                  },
+                },
+                {
+                  key: 'BIZ_MANUFACTURING',
+                  icon: <Layers size={15} color="#2563EB" />,
+                  label: (
+                    <div style={{ display: 'flex', flexDirection: 'column', padding: '2px 0' }}>
+                      <span style={{ fontWeight: 800, color: '#1E1B4B', fontSize: 13 }}>
+                        Manufacturing
+                      </span>
+                      <span style={{ fontSize: 11, color: '#64748B' }}>
+                        Production, Raw Materials, Finished Goods & BOM
+                      </span>
+                    </div>
+                  ),
+                  onClick: () => {
+                    if (selectedCompany) {
+                      updateCompanyPackage(selectedCompany.id, 'SALES');
+                      localStorage.setItem('universal_erp_selected_business_type', 'Manufacturing');
+                      window.dispatchEvent(new Event('erp_business_type_updated'));
+                    }
+                  },
+                },
+                { type: 'divider' },
+                {
+                  key: 'BIZ_COMPLETE',
+                  icon: <Sparkles size={15} color="#4F46E5" />,
+                  label: (
+                    <div style={{ display: 'flex', flexDirection: 'column', padding: '2px 0' }}>
+                      <span style={{ fontWeight: 800, color: '#1E1B4B', fontSize: 13 }}>
+                        Complete Unified ERP
+                      </span>
+                      <span style={{ fontSize: 11, color: '#64748B' }}>
+                        All Universal Modules Enabled
+                      </span>
+                    </div>
+                  ),
+                  onClick: () => {
+                    if (selectedCompany) {
+                      updateCompanyPackage(selectedCompany.id, 'COMPLETE');
+                      localStorage.setItem('universal_erp_selected_business_type', 'Complete');
+                      window.dispatchEvent(new Event('erp_business_type_updated'));
+                    }
+                  },
+                },
+              ],
             }}
           >
-            <Building2 size={13} />
-          </div>
-          <Select
-            value={selectedCompany?.id}
-            onChange={(val) => selectCompany(val)}
-            variant="borderless"
-            style={{
-              minWidth: 120,
-              maxWidth: 155,
-              fontWeight: 600,
-              color: '#1E293B',
-              fontSize: 12.5,
-            }}
-            popupMatchSelectWidth={false}
-          >
-            {companies.map((c) => (
-              <Select.Option key={c.id} value={c.id}>
-                <span style={{ fontWeight: 600, color: '#1E293B' }}>{c.name}</span>
-              </Select.Option>
-            ))}
-          </Select>
-        </div>
-
-        {/* ERP Package Switcher Pill */}
-        <Tooltip title="Switch Active Package Subscription">
-          <div
-            style={{
-              height: 38,
-              borderRadius: 10,
-              background: '#EEF2FF',
-              border: '1px solid #C7D2FE',
-              padding: '0 10px',
-              display: 'flex',
-              alignItems: 'center',
-              gap: 6,
-              cursor: 'pointer',
-              flexShrink: 0,
-              transition: 'all 0.2s ease',
-            }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.borderColor = '#818CF8';
-              e.currentTarget.style.backgroundColor = '#E0E7FF';
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.borderColor = '#C7D2FE';
-              e.currentTarget.style.backgroundColor = '#EEF2FF';
-            }}
-          >
-            <Sparkles size={13} color="#4F46E5" />
-            <Select
-              value={currentPkg}
-              size="middle"
-              variant="borderless"
-              onChange={(val) => {
-                if (selectedCompany) updateCompanyPackage(selectedCompany.id, val as any);
-              }}
+            <div
               style={{
-                width: 98,
-                fontWeight: 700,
-                color: '#4338CA',
-                fontSize: 12,
-                letterSpacing: '0.02em',
+                height: 38,
+                borderRadius: 24,
+                background: '#FFFFFF',
+                border: '1px solid #D8B4FE',
+                boxShadow: '0 2px 8px rgba(168, 85, 247, 0.08)',
+                padding: '0 14px 0 12px',
+                display: 'flex',
+                alignItems: 'center',
+                gap: 8,
+                cursor: 'pointer',
+                flexShrink: 0,
+                transition: 'all 0.2s ease',
               }}
-              popupMatchSelectWidth={false}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.borderColor = '#A855F7';
+                e.currentTarget.style.boxShadow = '0 4px 12px rgba(168, 85, 247, 0.16)';
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.borderColor = '#D8B4FE';
+                e.currentTarget.style.boxShadow = '0 2px 8px rgba(168, 85, 247, 0.08)';
+              }}
             >
-              <Select.Option value="COMPLETE">COMPLETE</Select.Option>
-              <Select.Option value="SALES">SALES</Select.Option>
-              <Select.Option value="SERVICE">SERVICE</Select.Option>
-            </Select>
-          </div>
+              <Sparkles size={14} color="#7C3AED" />
+              <span
+                style={{
+                  fontWeight: 800,
+                  color: '#6D28D9',
+                  fontSize: 13,
+                  letterSpacing: '0.01em',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                {(() => {
+                  const stored = localStorage.getItem('universal_erp_selected_business_type');
+                  if (stored) return stored;
+                  const bType = selectedCompany?.businessType || '';
+                  if (bType.toLowerCase().includes('retail')) return 'Retail';
+                  if (bType.toLowerCase().includes('wholesale')) return 'Wholesale';
+                  if (bType.toLowerCase().includes('manufacturing')) return 'Manufacturing';
+                  if (bType.toLowerCase().includes('it')) return 'IT Sales';
+                  return currentPkg === 'COMPLETE' ? 'Universal ERP' : 'Sales ERP';
+                })()}
+              </span>
+              <ChevronDown size={14} color="#7C3AED" />
+            </div>
+          </Dropdown>
         </Tooltip>
 
         {/* Divider */}
         <div style={{ width: 1, height: 20, backgroundColor: '#E2E8F0', margin: '0 2px' }} />
 
-        {/* Theme Button */}
+        {/* Theme Button: Soft Violet Pill */}
         <button
           type="button"
           title="Toggle Ambient Theme"
           style={{
-            width: 36,
-            height: 36,
-            borderRadius: 10,
-            background: '#F8FAFC',
-            border: '1px solid #E2E8F0',
+            width: 38,
+            height: 38,
+            borderRadius: 19,
+            background: '#FFFFFF',
+            border: '1px solid #ECE7F6',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            color: '#64748B',
+            color: '#6E56CF',
             cursor: 'pointer',
             padding: 0,
             outline: 'none',
-            boxShadow: '0 1px 2px rgba(0, 0, 0, 0.04)',
+            boxShadow: '0 2px 6px rgba(84, 33, 168, 0.04)',
             transition: 'all 0.2s cubic-bezier(0.4, 0, 0.2, 1)',
             flexShrink: 0,
           }}
           onMouseEnter={(e) => {
-            e.currentTarget.style.backgroundColor = '#FFFFFF';
+            e.currentTarget.style.backgroundColor = '#FAF8FD';
             e.currentTarget.style.color = '#F59E0B';
             e.currentTarget.style.borderColor = '#FCD34D';
             e.currentTarget.style.transform = 'translateY(-1px)';
           }}
           onMouseLeave={(e) => {
-            e.currentTarget.style.backgroundColor = '#F8FAFC';
-            e.currentTarget.style.color = '#64748B';
-            e.currentTarget.style.borderColor = '#E2E8F0';
+            e.currentTarget.style.backgroundColor = '#FFFFFF';
+            e.currentTarget.style.color = '#6E56CF';
+            e.currentTarget.style.borderColor = '#ECE7F6';
             e.currentTarget.style.transform = 'translateY(0)';
           }}
         >
@@ -671,32 +731,32 @@ export const Navbar: React.FC<NavbarProps> = ({ collapsed, onToggleCollapse }) =
                 type="button"
                 title="System Notifications"
                 style={{
-                  width: 36,
-                  height: 36,
-                  borderRadius: 10,
-                  backgroundColor: '#F8FAFC',
-                  border: '1px solid #E2E8F0',
+                  width: 38,
+                  height: 38,
+                  borderRadius: 19,
+                  backgroundColor: '#FFFFFF',
+                  border: '1px solid #ECE7F6',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
                   cursor: 'pointer',
-                  color: '#64748B',
+                  color: '#6E56CF',
                   padding: 0,
                   outline: 'none',
-                  boxShadow: '0 1px 2px rgba(0, 0, 0, 0.04)',
+                  boxShadow: '0 2px 6px rgba(84, 33, 168, 0.04)',
                   transition: 'all 0.2s cubic-bezier(0.4, 0, 0.2, 1)',
                   flexShrink: 0,
                 }}
                 onMouseEnter={(e) => {
-                  e.currentTarget.style.backgroundColor = '#FFFFFF';
-                  e.currentTarget.style.borderColor = '#CBD5E1';
-                  e.currentTarget.style.color = '#0F172A';
+                  e.currentTarget.style.backgroundColor = '#FAF8FD';
+                  e.currentTarget.style.borderColor = '#C4B5FD';
+                  e.currentTarget.style.color = '#5421A8';
                   e.currentTarget.style.transform = 'translateY(-1px)';
                 }}
                 onMouseLeave={(e) => {
-                  e.currentTarget.style.backgroundColor = '#F8FAFC';
-                  e.currentTarget.style.borderColor = '#E2E8F0';
-                  e.currentTarget.style.color = '#64748B';
+                  e.currentTarget.style.backgroundColor = '#FFFFFF';
+                  e.currentTarget.style.borderColor = '#ECE7F6';
+                  e.currentTarget.style.color = '#6E56CF';
                   e.currentTarget.style.transform = 'translateY(0)';
                 }}
               >
@@ -709,13 +769,13 @@ export const Navbar: React.FC<NavbarProps> = ({ collapsed, onToggleCollapse }) =
         {/* User Profile Avatar */}
         <Dropdown menu={{ items: userMenuItems }} placement="bottomRight" trigger={['click']}>
           <div
-            title={`${user?.name || 'Ramesh'} (Profile & Settings)`}
+            title={`${user?.name || 'Janani'} (Profile & Settings)`}
             style={{
               cursor: 'pointer',
               display: 'flex',
               alignItems: 'center',
               padding: 2,
-              borderRadius: 12,
+              borderRadius: 22,
               transition: 'all 0.2s cubic-bezier(0.4, 0, 0.2, 1)',
               flexShrink: 0,
             }}
@@ -723,17 +783,17 @@ export const Navbar: React.FC<NavbarProps> = ({ collapsed, onToggleCollapse }) =
             onMouseLeave={(e) => (e.currentTarget.style.transform = 'translateY(0)')}
           >
             <Avatar
-              size={36}
+              size={38}
               style={{
-                background: 'linear-gradient(135deg, #1E3A8A 0%, #4F46E5 100%)',
+                background: 'linear-gradient(135deg, #7C3AED 0%, #5421A8 100%)',
                 fontWeight: 700,
                 fontSize: 14,
-                boxShadow: '0 2px 8px rgba(79, 70, 229, 0.3)',
+                boxShadow: '0 2px 8px rgba(124, 58, 237, 0.35)',
                 color: '#FFFFFF',
                 border: '2px solid #FFFFFF',
               }}
             >
-              {user?.name?.charAt(0) || 'R'}
+              {user?.name?.charAt(0) || 'J'}
             </Avatar>
           </div>
         </Dropdown>

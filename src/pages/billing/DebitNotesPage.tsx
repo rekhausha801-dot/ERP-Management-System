@@ -41,7 +41,14 @@ import { INITIAL_DEBIT_NOTES } from './billingMockData';
 const BRAND_PURPLE = '#441A87';
 
 export const DebitNotesPage: React.FC = () => {
-  const [debitNotes, setDebitNotes] = useState<DebitNoteRecord[]>(INITIAL_DEBIT_NOTES);
+  const [debitNotes, setDebitNotes] = useState<DebitNoteRecord[]>(() => {
+    try {
+      const raw = localStorage.getItem('erp_billing_debit_notes');
+      return raw ? JSON.parse(raw) : INITIAL_DEBIT_NOTES;
+    } catch {
+      return INITIAL_DEBIT_NOTES;
+    }
+  });
 
   // Filters State
   const [searchTerm, setSearchTerm] = useState('');
@@ -522,7 +529,7 @@ export const DebitNotesPage: React.FC = () => {
             boxShadow: '0 2px 6px rgba(68, 26, 135, 0.25)',
           }}
         >
-          + Create Debit Note
+          Create Debit Note
         </Button>
       </div>
 

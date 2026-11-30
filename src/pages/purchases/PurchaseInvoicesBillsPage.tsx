@@ -1,10 +1,12 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { Card, Table, Button, Input, Select, Tag, Space, Modal, Form, DatePicker, InputNumber, Typography, message, Tabs } from 'antd';
-import { ShoppingCart, CheckCircle2, Clock, AlertCircle, Plus, Search, Printer, Download, Eye, Layers, FileCheck } from 'lucide-react';
+import { ShoppingCart, CheckCircle2, Clock, AlertCircle, Plus, Search, Printer, Download, Eye, Layers, FileCheck, Calendar, BookOpen, User, RotateCcw } from 'lucide-react';
 import dayjs from 'dayjs';
+import { useLocation } from 'react-router-dom';
 import { KpiCard } from '../../components/KpiCard';
 
 const { Text, Title } = Typography;
+const { RangePicker } = DatePicker;
 
 export interface PurchaseInvoiceBill {
   id: string;
@@ -101,6 +103,7 @@ export const INITIAL_PURCHASE_BILLS: PurchaseInvoiceBill[] = [
 ];
 
 export const PurchaseInvoicesBillsPage: React.FC = () => {
+  const location = useLocation();
   const [bills, setBills] = useState<PurchaseInvoiceBill[]>(() => {
     const raw = localStorage.getItem('erp_purchase_bills_list');
     return raw ? JSON.parse(raw) : INITIAL_PURCHASE_BILLS;
@@ -108,11 +111,26 @@ export const PurchaseInvoicesBillsPage: React.FC = () => {
   const [searchText, setSearchText] = useState('');
   const [activeTab, setActiveTab] = useState<'all' | 'Unpaid' | 'Partially Paid' | 'Paid' | 'Overdue'>('all');
   const [supplierFilter, setSupplierFilter] = useState('ALL');
+  const [dateRange, setDateRange] = useState<[dayjs.Dayjs | null, dayjs.Dayjs | null] | null>(null);
   const [createModalOpen, setCreateModalOpen] = useState(false);
   const [selectedBill, setSelectedBill] = useState<PurchaseInvoiceBill | null>(null);
   const [detailModalOpen, setDetailModalOpen] = useState(false);
 
   const [form] = Form.useForm();
+
+  // Read URL query params when redirected from GRN page
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    const sup = params.get('supplier');
+    if (sup) {
+      setSupplierFilter(sup);
+    }
+  }, [location.search]);
+
+  // Unique list of suppliers from recorded bills
+  const uniqueSuppliers = useMemo(() => {
+    return Array.from(new Set(bills.map((b) => b.supplierName))).filter(Boolean);
+  }, [bills]);
 
   const filteredBills = useMemo(() => {
     return bills.filter((item) => {
@@ -125,24 +143,101 @@ export const PurchaseInvoicesBillsPage: React.FC = () => {
       const matchTab = activeTab === 'all' || item.status === activeTab;
       const matchSup = supplierFilter === 'ALL' || item.supplierName === supplierFilter;
 
-      return matchSearch && matchTab && matchSup;
-    });
-  }, [bills, searchText, activeTab, supplierFilter]);
+      let matchDate = true;
+      if (dateRange && dateRange[0] && dateRange[1]) {
+        const bDate = dayjs(item.billDate);
+        matchDate =
+          (bDate.isAfter(dateRange[0], 'day') || bDate.isSame(dateRange[0], 'day')) &&
+          (bDate.isBefore(dateRange[1], 'day') || bDate.isSame(dateRange[1], 'day'));
+      }
 
-  // Exactly 4 Summary Cards Metrics
+      return matchSearch && matchTab && matchSup && matchDate;
+    });
+  }, [bills, searchText, activeTab, supplierFilter, dateRange]);
+
+  // Exactly 4 Meaningful Summary Cards Metrics (Filtered for chosen Supplier & Date Range)
   const summaryMetrics = useMemo(() => {
-    const totalBilled = bills.reduce((acc, curr) => acc + curr.totalBillAmount, 0);
-    const totalOutstanding = bills.reduce((acc, curr) => acc + curr.outstandingBalance, 0);
-    const overdueBillsCount = bills.filter((b) => b.status === 'Overdue').length;
-    const totalBillsCount = bills.length;
+    const totalBilled = filteredBills.reduce((acc, curr) => acc + curr.totalBillAmount, 0);
+    const totalPaid = filteredBills.reduce((acc, curr) => acc + (curr.amountPaid || 0), 0);
+    const totalOutstanding = filteredBills.reduce((acc, curr) => acc + curr.outstandingBalance, 0);
+    const overdueBillsCount = filteredBills.filter((b) => b.status === 'Overdue').length;
+    const totalBillsCount = filteredBills.length;
 
     return {
       totalBilled,
+      totalPaid,
       totalOutstanding,
       overdueBillsCount,
       totalBillsCount,
     };
-  }, [bills]);
+  }, [filteredBills]);
+
+  const [isCreditNoteModalOpen, setIsCreditNoteModalOpen] = useState(false);
+  const [targetBillForCreditNote, setTargetBillForCreditNote] = useState<PurchaseInvoiceBill | null>(null);
+  const [creditNoteForm] = Form.useForm();
+
+  const handleOpenCreditNoteModal = (bill: PurchaseInvoiceBill) => {
+    setTargetBillForCreditNote(bill);
+    creditNoteForm.setFieldsValue({
+      supplierName: bill.supplierName,
+      originalBillNumber: bill.billNumber,
+      poNumber: bill.poNumber,
+      grnNumber: bill.grnNumber,
+      creditNoteNumber: `CN-2026-${Math.floor(1000 + Math.random() * 9000)}`,
+      discountType: 'Fixed Amount',
+      discountAmount: 2000,
+      reason: 'Post-delivery supplier agreed discount / volume rebate',
+    });
+    setIsCreditNoteModalOpen(true);
+  };
+
+  const handleSaveCreditNote = (values: any) => {
+    const adjAmount = Number(values.discountAmount) || 0;
+    if (!targetBillForCreditNote) return;
+
+    // Adjust target bill outstanding
+    const updatedBills = bills.map((b) => {
+      if (b.id === targetBillForCreditNote.id) {
+        const newOutstanding = Math.max(0, b.outstandingBalance - adjAmount);
+        return {
+          ...b,
+          outstandingBalance: newOutstanding,
+          status: (newOutstanding === 0 ? 'Paid' : 'Partially Paid') as any,
+        };
+      }
+      return b;
+    });
+
+    setBills(updatedBills);
+    localStorage.setItem('erp_purchase_bills_list', JSON.stringify(updatedBills));
+
+    // Persist Credit Note in erp_billing_credit_notes
+    try {
+      const rawCn = localStorage.getItem('erp_billing_credit_notes');
+      const listCn = rawCn ? JSON.parse(rawCn) : [];
+      const newCn = {
+        id: `CN-${Date.now()}`,
+        creditNoteNumber: values.creditNoteNumber,
+        referenceInvoice: targetBillForCreditNote.billNumber,
+        partyName: targetBillForCreditNote.supplierName,
+        partyType: 'Supplier',
+        creditNoteDate: dayjs().format('YYYY-MM-DD'),
+        reason: values.reason,
+        taxableAmount: Math.round(adjAmount / 1.18),
+        taxAmount: Math.round(adjAmount - adjAmount / 1.18),
+        totalCreditAmount: adjAmount,
+        status: 'Approved',
+      };
+      localStorage.setItem('erp_billing_credit_notes', JSON.stringify([newCn, ...listCn]));
+    } catch (e) {
+      console.warn('Could not store credit note', e);
+    }
+
+    message.success(
+      `Supplier Credit Note ${values.creditNoteNumber} for ₹${adjAmount.toLocaleString('en-IN')} approved! Supplier outstanding adjusted.`
+    );
+    setIsCreditNoteModalOpen(false);
+  };
 
   const handleSaveBill = (values: any) => {
     const taxable = values.taxableAmount || 0;
@@ -266,6 +361,14 @@ export const PurchaseInvoicesBillsPage: React.FC = () => {
               setDetailModalOpen(true);
             }}
           />
+          {r.outstandingBalance > 0 && (
+            <Button
+              type="text"
+              icon={<RotateCcw size={14} color="#059669" />}
+              title="Add Supplier Discount / Credit Note"
+              onClick={() => handleOpenCreditNoteModal(r)}
+            />
+          )}
         </Space>
       ),
     },
@@ -285,19 +388,20 @@ export const PurchaseInvoicesBillsPage: React.FC = () => {
         }}
       >
         <div>
-          <Title level={3} style={{ margin: 0, color: '#1E3A8A', fontWeight: 800 }}>
-            Purchase Invoices & Supplier Bills
+          <Title level={3} style={{ margin: 0, color: '#1E3A8A', fontWeight: 800, display: 'flex', alignItems: 'center', gap: 10 }}>
+            <BookOpen size={24} color="#2563EB" />
+            <span>Supplier Ledger</span>
           </Title>
           <Text style={{ color: '#64748B', fontSize: 13 }}>
-            Manage supplier purchase bills, 3-way matching with Purchase Orders (PO) and Goods Receipt Notes (GRN), and payment terms.
+            Comprehensive supplier account history, procurement bills, payment schedules, and outstanding payable balances.
           </Text>
         </div>
 
         <Space wrap>
           <Button icon={<Printer size={14} />} onClick={() => window.print()}>
-            Print Bills Log
+            Print Ledger Statement
           </Button>
-          <Button icon={<Download size={14} />} onClick={() => message.success('Exporting Supplier Bills...')}>
+          <Button icon={<Download size={14} />} onClick={() => message.success('Exporting Supplier Ledger Report...')}>
             Export Excel
           </Button>
           <Button
@@ -306,12 +410,87 @@ export const PurchaseInvoicesBillsPage: React.FC = () => {
             style={{ background: 'linear-gradient(135deg, #1E3A8A 0%, #4F46E5 100%)', border: 'none' }}
             onClick={() => setCreateModalOpen(true)}
           >
-            Create Purchase Bill
+            Record Supplier Bill
           </Button>
         </Space>
       </div>
 
-      {/* Exactly 4 Meaningful Summary Cards */}
+      {/* Date Range & Supplier Ledger Filter Toolbar */}
+      <Card
+        bordered
+        style={{
+          borderRadius: 14,
+          marginBottom: 20,
+          border: '1px solid #E2E8F0',
+          boxShadow: '0 2px 8px rgba(15, 23, 42, 0.03)',
+          background: '#F8FAFC',
+        }}
+        styles={{ body: { padding: '14px 18px' } }}
+      >
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 14, alignItems: 'center' }}>
+          <div>
+            <label style={{ display: 'block', fontSize: 11, fontWeight: 700, color: '#475569', textTransform: 'uppercase', marginBottom: 5 }}>
+              Filter by Supplier / Vendor
+            </label>
+            <Select
+              style={{ width: '100%', height: 38 }}
+              value={supplierFilter}
+              onChange={setSupplierFilter}
+              showSearch
+              placeholder="Select supplier ledger"
+            >
+              <Select.Option value="ALL">All Registered Suppliers</Select.Option>
+              {uniqueSuppliers.map((s) => (
+                <Select.Option key={s} value={s}>
+                  {s}
+                </Select.Option>
+              ))}
+            </Select>
+          </div>
+
+          <div>
+            <label style={{ display: 'block', fontSize: 11, fontWeight: 700, color: '#475569', textTransform: 'uppercase', marginBottom: 5 }}>
+              Statement Date Range (From - To)
+            </label>
+            <RangePicker
+              value={dateRange}
+              onChange={(dates) => setDateRange(dates as any)}
+              format="DD-MM-YYYY"
+              style={{ width: '100%', height: 38, borderRadius: 8 }}
+            />
+          </div>
+
+          <div>
+            <label style={{ display: 'block', fontSize: 11, fontWeight: 700, color: '#475569', textTransform: 'uppercase', marginBottom: 5 }}>
+              Search Transactions
+            </label>
+            <Input
+              prefix={<Search size={14} color="#64748B" />}
+              placeholder="Bill #, PO #, GRN #..."
+              value={searchText}
+              onChange={(e) => setSearchText(e.target.value)}
+              style={{ height: 38, borderRadius: 8 }}
+              allowClear
+            />
+          </div>
+
+          <div style={{ paddingTop: 20, display: 'flex', gap: 8 }}>
+            <Button
+              icon={<RotateCcw size={13} />}
+              onClick={() => {
+                setSupplierFilter('ALL');
+                setDateRange(null);
+                setSearchText('');
+              }}
+              style={{ height: 38, borderRadius: 8, fontWeight: 600 }}
+            >
+              Reset Filters
+            </Button>
+          </div>
+        </div>
+      </Card>
+
+      {/* Exactly 4 Meaningful Summary Cards with Live Outstanding Payable */}
       <div
         style={{
           display: 'grid',
@@ -321,34 +500,34 @@ export const PurchaseInvoicesBillsPage: React.FC = () => {
         }}
       >
         <KpiCard
-          title="Total Billed Invoices"
+          title="Total Billed Purchases"
           value={`₹${summaryMetrics.totalBilled.toLocaleString('en-IN')}`}
-          subtitle="Cumulative procurement billed"
-          trend={{ value: 'Across 4 major OEM suppliers', isPositive: true }}
+          subtitle={supplierFilter !== 'ALL' ? `Ledger: ${supplierFilter}` : 'Cumulative procurement billed'}
+          trend={{ value: `${summaryMetrics.totalBillsCount} Invoices recorded`, isPositive: true }}
           icon={<ShoppingCart size={20} color="#1E3A8A" />}
           iconBgColor="#EEF2FF"
         />
         <KpiCard
           title="Outstanding Payable Balance"
           value={`₹${summaryMetrics.totalOutstanding.toLocaleString('en-IN')}`}
-          subtitle="Pending vendor disbursements"
-          trend={{ value: 'Scheduled within terms', isPositive: true }}
-          icon={<Clock size={20} color="#0D9488" />}
-          iconBgColor="#F0FDFA"
+          subtitle="Net unsettled vendor liabilities"
+          trend={{ value: 'Requires timely disbursement', isPositive: false }}
+          icon={<Clock size={20} color="#DC2626" />}
+          iconBgColor="#FEF2F2"
         />
         <KpiCard
           title="Overdue Bills"
           value={summaryMetrics.overdueBillsCount}
-          subtitle="Passed credit due date"
-          trend={{ value: 'High priority payment required', isPositive: false }}
+          subtitle="Passed agreed credit due date"
+          trend={{ value: 'Priority clearance needed', isPositive: false }}
           icon={<AlertCircle size={20} color="#EF4444" />}
           iconBgColor="#FEF2F2"
         />
         <KpiCard
-          title="Total Recorded Bills"
-          value={summaryMetrics.totalBillsCount}
-          subtitle="PO & GRN 3-way verified"
-          trend={{ value: '100% ITC tax match', isPositive: true }}
+          title="Paid & Cleared"
+          value={`₹${summaryMetrics.totalPaid.toLocaleString('en-IN')}`}
+          subtitle="Successfully disbursed"
+          trend={{ value: 'Reconciled in bank ledger', isPositive: true }}
           icon={<CheckCircle2 size={20} color="#10B981" />}
           iconBgColor="#ECFDF5"
         />
@@ -562,6 +741,48 @@ export const PurchaseInvoicesBillsPage: React.FC = () => {
             </div>
           </div>
         )}
+      </Modal>
+      {/* Credit Note / Supplier Discount Adjustment Modal */}
+      <Modal
+        open={isCreditNoteModalOpen}
+        title={
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#059669', fontWeight: 800 }}>
+            <RotateCcw size={18} />
+            <span>Record Supplier Discount / Credit Note Adjustment</span>
+          </div>
+        }
+        onCancel={() => setIsCreditNoteModalOpen(false)}
+        onOk={() => creditNoteForm.submit()}
+        okText="Approve Credit Note"
+        cancelText="Cancel"
+      >
+        <Form form={creditNoteForm} layout="vertical" onFinish={handleSaveCreditNote} style={{ marginTop: 12 }}>
+          <Form.Item name="creditNoteNumber" label="Credit Note Reference #" rules={[{ required: true }]}>
+            <Input />
+          </Form.Item>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+            <Form.Item name="supplierName" label="Supplier / Vendor">
+              <Input disabled />
+            </Form.Item>
+            <Form.Item name="originalBillNumber" label="Original Bill #">
+              <Input disabled />
+            </Form.Item>
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+            <Form.Item name="discountType" label="Discount Type" initialValue="Fixed Amount">
+              <Select>
+                <Select.Option value="Fixed Amount">Fixed Amount (₹)</Select.Option>
+                <Select.Option value="Percentage">Percentage (%)</Select.Option>
+              </Select>
+            </Form.Item>
+            <Form.Item name="discountAmount" label="Discount / Adjustment Amount (₹)" rules={[{ required: true }]}>
+              <InputNumber style={{ width: '100%' }} min={1} />
+            </Form.Item>
+          </div>
+          <Form.Item name="reason" label="Discount Reason / Commercial Note">
+            <Input.TextArea rows={2} />
+          </Form.Item>
+        </Form>
       </Modal>
     </div>
   );

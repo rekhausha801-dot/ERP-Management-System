@@ -39,10 +39,13 @@ import {
   BarChart2,
   ShieldCheck,
   DollarSign,
+  Sparkles,
 } from 'lucide-react';
 import { SalesModuleHeader } from '../sales/SalesPages';
 import { SalesKpiCardsRow } from '../../components/dashboard/SalesKpiCardsRow';
+import { StockAuditReportModal } from '../../components/StockAuditReportModal';
 import { useNavigate } from 'react-router-dom';
+import { useInventory } from '../../context/InventoryContext';
 import {
   INITIAL_PRODUCTS,
   INITIAL_WAREHOUSES,
@@ -55,19 +58,26 @@ import {
 
 export const InventoryOverviewPage: React.FC = () => {
   const navigate = useNavigate();
+  const { products, warehouses, ledgerEntries } = useInventory();
   const [selectedWarehouse, setSelectedWarehouse] = useState('ALL');
   const [activeTab, setActiveTab] = useState<'movements' | 'categories' | 'warehouses' | 'velocity'>('movements');
+  const [isAuditModalOpen, setIsAuditModalOpen] = useState(false);
 
-  // KPI Calculations
-  const totalProducts = INITIAL_PRODUCTS.length;
-  const totalStockQty = INITIAL_PRODUCTS.reduce((acc, p) => acc + p.totalStock, 0);
-  const totalStockValue = INITIAL_PRODUCTS.reduce((acc, p) => acc + p.stockValue, 0);
-  const totalAvailableQty = INITIAL_PRODUCTS.reduce((acc, p) => acc + p.availableStock, 0);
-  const totalReservedQty = INITIAL_PRODUCTS.reduce((acc, p) => acc + p.reservedStock, 0);
-  const totalInTransitQty = INITIAL_PRODUCTS.reduce((acc, p) => acc + p.inTransitStock, 0);
-  const lowStockCount = INITIAL_PRODUCTS.filter((p) => p.status === 'Low Stock' || p.status === 'Critical').length;
-  const outOfStockCount = INITIAL_PRODUCTS.filter((p) => p.status === 'Out of Stock').length;
-  const totalWarehouses = INITIAL_WAREHOUSES.length;
+  // Filter products by warehouse if selected
+  const activeProducts = selectedWarehouse === 'ALL'
+    ? products
+    : products.filter((p) => p.warehouseName === selectedWarehouse);
+
+  // Live KPI Calculations from actual inventory transactions
+  const totalProducts = activeProducts.length;
+  const totalStockQty = activeProducts.reduce((acc, p) => acc + p.totalStock, 0);
+  const totalStockValue = activeProducts.reduce((acc, p) => acc + (p.stockValue || p.totalStock * p.unitCost), 0);
+  const totalAvailableQty = activeProducts.reduce((acc, p) => acc + p.availableStock, 0);
+  const totalReservedQty = activeProducts.reduce((acc, p) => acc + p.reservedStock, 0);
+  const totalInTransitQty = activeProducts.reduce((acc, p) => acc + p.inTransitStock, 0);
+  const lowStockCount = activeProducts.filter((p) => p.status === 'Low Stock' || p.status === 'Critical').length;
+  const outOfStockCount = activeProducts.filter((p) => p.status === 'Out of Stock').length;
+  const totalWarehouses = warehouses.length;
 
   // Category Breakdown
   const categoryStats = [
@@ -83,14 +93,50 @@ export const InventoryOverviewPage: React.FC = () => {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       {/* 1. Page Header */}
       <SalesModuleHeader
-        title="Inventory & Warehouse Operations Overview"
-        subtitle="Centralized enterprise monitoring of multi-warehouse stocks, valuation, in-transit consignments, and automatic replenishment alerts."
+        title="Inventory Overview"
+        subtitle="Track stock levels, warehouse inventory value, items on the way, and reorder alerts across all locations."
         icon={<Boxes size={20} />}
         searchPlaceholder="Search product SKU, barcode, warehouse..."
-        primaryActionLabel="Stock In / Receive"
-        onPrimaryAction={() => navigate('/app/sales/stock-in-out')}
+        primaryActionLabel="Receive Stock (Inward)"
+        onPrimaryAction={() => navigate('/app/sales/stock-in')}
         extraActions={
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+            <Button
+              type="primary"
+              icon={<Sparkles size={14} />}
+              onClick={() => setIsAuditModalOpen(true)}
+              style={{
+                borderRadius: 20,
+                fontWeight: 700,
+                fontSize: 12,
+                background: 'linear-gradient(135deg, #7544D6 0%, #5421A8 100%)',
+                borderColor: '#5421A8',
+                color: '#FFFFFF',
+                height: 36,
+                padding: '0 16px',
+                boxShadow: '0 4px 12px rgba(84, 33, 168, 0.25)',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              Period Stock Audit & Bill
+            </Button>
+            <Button
+              icon={<Clock size={14} color="#D97706" />}
+              onClick={() => navigate('/app/sales/expiry-tracking')}
+              style={{
+                borderRadius: 20,
+                fontWeight: 700,
+                fontSize: 12,
+                borderColor: '#FDE68A',
+                color: '#B45309',
+                backgroundColor: '#FFFBEB',
+                height: 36,
+                padding: '0 15px',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              Expiry Tracking
+            </Button>
             <Button
               icon={<Truck size={14} />}
               onClick={() => navigate('/app/sales/stock-transfers')}
@@ -103,6 +149,7 @@ export const InventoryOverviewPage: React.FC = () => {
                 height: 36,
                 padding: '0 14px',
                 backgroundColor: '#FFFFFF',
+                whiteSpace: 'nowrap',
               }}
             >
               New Transfer
@@ -895,6 +942,13 @@ export const InventoryOverviewPage: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {/* Date Range Stock Audit & Bill Generation Modal */}
+      <StockAuditReportModal
+        open={isAuditModalOpen}
+        onClose={() => setIsAuditModalOpen(false)}
+        initialWarehouse={selectedWarehouse}
+      />
     </div>
   );
 };

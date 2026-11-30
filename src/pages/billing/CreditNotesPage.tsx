@@ -497,7 +497,7 @@ export const CreditNotesPage: React.FC = () => {
             boxShadow: '0 2px 6px rgba(68, 26, 135, 0.25)',
           }}
         >
-          + Create Credit Note
+          Create Credit Note
         </Button>
       </div>
 

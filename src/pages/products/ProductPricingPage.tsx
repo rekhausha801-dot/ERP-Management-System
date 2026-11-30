@@ -37,6 +37,7 @@ import {
   SlidersHorizontal,
 } from 'lucide-react';
 import dayjs from 'dayjs';
+import { useLocation } from 'react-router-dom';
 
 const { Text, Title } = Typography;
 
@@ -330,6 +331,8 @@ export const INITIAL_PRICE_LISTS: PriceListSchemeItem[] = [
 ];
 
 export const ProductPricingPage: React.FC = () => {
+  const location = useLocation();
+  const isSalesPath = location.pathname.includes('/sales');
   const [activeTab, setActiveTab] = useState<'products' | 'group' | 'pricelists'>('products');
   const [products, setProducts] = useState<ProductPricingItem[]>(INITIAL_PRODUCT_PRICING);
   const [groupPricing, setGroupPricing] = useState<CustomerGroupPriceItem[]>(INITIAL_GROUP_PRICING);
@@ -912,25 +915,27 @@ export const ProductPricingPage: React.FC = () => {
           >
             Export Pricing
           </Button>
-          <Button
-            type="primary"
-            icon={<Plus size={15} />}
-            style={{
-              backgroundColor: ROYAL_PURPLE,
-              borderColor: ROYAL_PURPLE,
-              borderRadius: 10,
-              fontWeight: 700,
-              height: 38,
-              padding: '0 16px',
-              whiteSpace: 'nowrap',
-            }}
-            onClick={() => {
-              createListForm.resetFields();
-              setIsCreatePriceListModalOpen(true);
-            }}
-          >
-            Create Price List
-          </Button>
+          {!isSalesPath && (
+            <Button
+              type="primary"
+              icon={<Plus size={15} />}
+              style={{
+                backgroundColor: ROYAL_PURPLE,
+                borderColor: ROYAL_PURPLE,
+                borderRadius: 10,
+                fontWeight: 700,
+                height: 38,
+                padding: '0 16px',
+                whiteSpace: 'nowrap',
+              }}
+              onClick={() => {
+                createListForm.resetFields();
+                setIsCreatePriceListModalOpen(true);
+              }}
+            >
+              Create Price List
+            </Button>
+          )}
         </div>
       </div>
 
@@ -1183,13 +1188,15 @@ export const ProductPricingPage: React.FC = () => {
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center',
-            flexWrap: 'wrap',
-            gap: 12,
+            flexWrap: 'nowrap',
+            gap: 16,
             backgroundColor: '#FAFAFA',
+            width: '100%',
+            boxSizing: 'border-box',
           }}
         >
           {/* 5. PRICING CATEGORIES TABS */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
             <Button
               type={activeTab === 'products' ? 'primary' : 'default'}
               size="small"
@@ -1238,13 +1245,13 @@ export const ProductPricingPage: React.FC = () => {
           </div>
 
           {/* 4. SEARCH & FILTERS IN ONE ROW */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'nowrap', flexShrink: 0 }}>
             <Input
               prefix={<Search size={14} color="#94A3B8" />}
               placeholder="Search by Product Name / SKU..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              style={{ width: 240, height: 34, borderRadius: 8 }}
+              style={{ width: 220, height: 34, borderRadius: 8 }}
               allowClear
             />
 
@@ -1252,7 +1259,7 @@ export const ProductPricingPage: React.FC = () => {
               <Select
                 value={brandFilter}
                 onChange={setBrandFilter}
-                style={{ width: 170, height: 34 }}
+                style={{ width: 150, height: 34 }}
                 options={[
                   { value: 'ALL', label: 'All Brands' },
                   ...uniqueBrands.map((b) => ({ value: b, label: b })),
@@ -1278,7 +1285,7 @@ export const ProductPricingPage: React.FC = () => {
             <Select
               value={statusFilter}
               onChange={setStatusFilter}
-              style={{ width: 140, height: 34 }}
+              style={{ width: 130, height: 34 }}
               options={[
                 { value: 'ALL', label: 'All Status' },
                 { value: 'Active', label: 'Active' },
