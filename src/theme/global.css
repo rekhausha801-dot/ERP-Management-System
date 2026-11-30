@@ -122,18 +122,18 @@ body,
 }
 
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
 }
 ::-webkit-scrollbar-track {
-  background: transparent;
+  background: transparent !important;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(110, 86, 207, 0.3);
-  border-radius: 4px;
+  background: transparent !important;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(110, 86, 207, 0.6);
+  background: transparent !important;
 }
 
 /* Ant Design Table Wrapper Shadow & Modern Card Styling */
@@ -247,7 +247,6 @@ body,
   scrollbar-width: thin;
   scrollbar-color: rgba(110, 86, 207, 0.3) transparent;
 }
-
 
 /* Responsive grid for Enterprise 10 KPI Cards: 4 on Desktop (25%), 2 on Tablet (50%), 1 on Mobile (100%) */
 @media (min-width: 1200px) {

@@ -109,7 +109,6 @@ import { CreditorsPage } from '../pages/billing/CreditorsPage';
 import { DebtorsPage } from '../pages/billing/DebtorsPage';
 import { OutstandingPayablesPage } from '../pages/billing/OutstandingPayablesPage';
 import { OutstandingReceivablesPage } from '../pages/billing/OutstandingReceivablesPage';
-
 import { CompanyProfileSettingsPage as SettingsPage } from '../pages/settings/CompanySettingsPages';
 import { TaxConfigurationPage } from '../pages/settings/TaxConfigurationPage';
 import { CompanyCalendarPage } from '../pages/calendar/CompanyCalendarPage';
@@ -154,46 +153,33 @@ import { SupplierPortal } from '../pages/portals/SupplierPortal';
 import { EmployeePortal } from '../pages/portals/EmployeePortal';
 import { FinanceBillingPage } from '../pages/finance/FinanceBillingPage';
 
-// Reports & Analytics Suite (All 7 Dedicated Pages)
-import {
-  SalesReportsPage,
-  PurchaseReportsPage,
-  InventoryReportsPage,
-  CustomerReportsPage,
-  FinancialReportsPage,
-  OutstandingReportsPage,
-  HrReportsPage,
-} from '../pages/reports';
-
-// Asset Management Suite (All 8 Dedicated Pages)
-import {
-  AssetOverviewPage,
-  AllAssetsPage,
-  AssetCategoriesPage,
-  AssetAllocationPage,
-  AssetTransfersPage,
-  AssetMaintenancePage,
-  AssetDisposalPage,
-  AssetHistoryPage,
-} from '../pages/assets';
-
-// Additional Enterprise Suite Pages
-import { DeliveryManagementPage } from '../pages/delivery/DeliveryManagementPage';
-import { ApprovalManagementPage } from '../pages/approvals/ApprovalManagementPage';
-import { DocumentManagementPage } from '../pages/documents/DocumentManagementPage';
-import { CommunicationTaskManagementPage } from '../pages/communication/CommunicationTaskManagementPage';
-
 // Consolidated Employee & HR Management Pages
 import { HrDashboardPage } from '../pages/hr/HrDashboardPage';
 import { EmployeeManagementPage } from '../pages/hr/EmployeeManagementPage';
 import { AttendanceManagementPage } from '../pages/hr/AttendanceManagementPage';
 import { LeaveManagementPage } from '../pages/hr/LeaveManagementPage';
-import { PayrollManagementPage } from '../pages/payroll/PayrollManagementPage';
+import { PayrollManagementPage as PayrollModuleManagementPage } from '../pages/payroll/PayrollManagementPage';
 import { EmployeePayslipsPage } from '../pages/hr/EmployeePayslipsPage';
+import { PayrollManagementPage as HrPayrollManagementPage } from '../pages/hr/PayrollManagementPage';
 import { TaskManagementPage } from '../pages/hr/TaskManagementPage';
 import { PerformanceManagementPage } from '../pages/hr/PerformanceManagementPage';
 import { ExpenseManagementPage } from '../pages/hr/ExpenseManagementPage';
 import { ExitManagementPage } from '../pages/hr/ExitManagementPage';
+
+// Enterprise Delivery, Approvals, Documents & Communication Pages
+import { DeliveryManagementPage } from '../pages/delivery/DeliveryManagementPage';
+import { ApprovalManagementPage } from '../pages/approvals/ApprovalManagementPage';
+import { DocumentManagementPage } from '../pages/documents/DocumentManagementPage';
+import { CommunicationTaskManagementPage } from '../pages/communication/CommunicationTaskManagementPage';
+
+// Reports & Analytics Suite Pages
+import { SalesReportsPage } from '../pages/reports/SalesReportsPage';
+import { PurchaseReportsPage } from '../pages/reports/PurchaseReportsPage';
+import { InventoryReportsPage } from '../pages/reports/InventoryReportsPage';
+import { CustomerReportsPage } from '../pages/reports/CustomerReportsPage';
+import { FinancialReportsPage } from '../pages/reports/FinancialReportsPage';
+import { OutstandingReportsPage } from '../pages/reports/OutstandingReportsPage';
+import { HrReportsPage } from '../pages/reports/HrReportsPage';
 
 // Error Pages & Route Guard
 import { NotFoundPage, UnauthorizedPage, ForbiddenPage } from '../pages/errors/ErrorPages';
@@ -286,7 +272,6 @@ export const AppRoutes: React.FC = () => {
         <Route path="documents/history" element={<GenericModuleView title="Document History" />} />
 
         {/* 05. SALES MANAGEMENT (SALES & COMPLETE) */}
-        <Route path="sales/overview" element={<ModuleAccessRoute><SalesOverviewPage /></ModuleAccessRoute>} />
         <Route path="sales/dashboard" element={<ModuleAccessRoute><SalesDashboard /></ModuleAccessRoute>} />
         <Route path="sales/targets" element={<ModuleAccessRoute><SalesTargetsPage /></ModuleAccessRoute>} />
         <Route path="sales/performance" element={<ModuleAccessRoute><SalesTargetsPage /></ModuleAccessRoute>} />
@@ -322,8 +307,6 @@ export const AppRoutes: React.FC = () => {
         <Route path="sales/orders" element={<ModuleAccessRoute><ConfirmedSalesOrdersPage /></ModuleAccessRoute>} />
         <Route path="sales/order-approvals" element={<ModuleAccessRoute><SalesOrdersPage /></ModuleAccessRoute>} />
         <Route path="sales/order-tracking" element={<ModuleAccessRoute><SalesOrderTrackingPage /></ModuleAccessRoute>} />
-        <Route path="sales/customers-mgmt" element={<ModuleAccessRoute><CustomerManagementPage /></ModuleAccessRoute>} />
-        <Route path="sales/payments-received" element={<ModuleAccessRoute><PaymentsReceivedPage /></ModuleAccessRoute>} />
         <Route path="sales/delivery-management" element={<ModuleAccessRoute><GenericModuleView title="Delivery Management" /></ModuleAccessRoute>} />
         <Route path="sales/returns" element={<ModuleAccessRoute><SalesReturnsPage /></ModuleAccessRoute>} />
 
@@ -392,16 +375,15 @@ export const AppRoutes: React.FC = () => {
         <Route path="projects/milestones" element={<GenericModuleView title="Project Milestones" />} />
         <Route path="projects/progress" element={<GenericModuleView title="Project Progress" />} />
 
-        {/* 09. ASSET MANAGEMENT (ALL 8 DEDICATED SUITE PAGES) */}
-        <Route path="assets" element={<Navigate to="/app/assets/overview" replace />} />
-        <Route path="assets/overview" element={<AssetOverviewPage />} />
-        <Route path="assets/register" element={<AllAssetsPage />} />
-        <Route path="assets/categories" element={<AssetCategoriesPage />} />
-        <Route path="assets/allocation" element={<AssetAllocationPage />} />
-        <Route path="assets/transfers" element={<AssetTransfersPage />} />
-        <Route path="assets/maintenance" element={<AssetMaintenancePage />} />
-        <Route path="assets/disposal" element={<AssetDisposalPage />} />
-        <Route path="assets/history" element={<AssetHistoryPage />} />
+        {/* 09. ASSET MANAGEMENT */}
+        <Route path="assets/overview" element={<GenericModuleView title="Asset Overview" />} />
+        <Route path="assets/register" element={<GenericModuleView title="All Assets" />} />
+        <Route path="assets/categories" element={<GenericModuleView title="Asset Categories" />} />
+        <Route path="assets/allocation" element={<GenericModuleView title="Asset Allocation" />} />
+        <Route path="assets/transfers" element={<GenericModuleView title="Asset Transfers" />} />
+        <Route path="assets/maintenance" element={<GenericModuleView title="Asset Maintenance" />} />
+        <Route path="assets/disposal" element={<GenericModuleView title="Asset Disposal" />} />
+        <Route path="assets/history" element={<GenericModuleView title="Asset History" />} />
 
         {/* 08. PRODUCT MANAGEMENT */}
         <Route path="sales/products" element={<ModuleAccessRoute><AllProductsPage /></ModuleAccessRoute>} />
@@ -448,8 +430,6 @@ export const AppRoutes: React.FC = () => {
         {/* 12. PURCHASE MANAGEMENT & SUPPLIERS */}
         <Route path="sales/purchases" element={<ModuleAccessRoute><PurchaseOverviewPage /></ModuleAccessRoute>} />
         <Route path="sales/purchase-orders" element={<ModuleAccessRoute><PurchaseOrdersPage /></ModuleAccessRoute>} />
-        <Route path="sales/purchase-bills" element={<ModuleAccessRoute><PurchaseInvoicesBillsPage /></ModuleAccessRoute>} />
-        <Route path="sales/payments-made" element={<ModuleAccessRoute><PaymentsMadePage /></ModuleAccessRoute>} />
         <Route path="sales/grn" element={<ModuleAccessRoute><GoodsReceivedPage /></ModuleAccessRoute>} />
         <Route path="sales/suppliers" element={<ModuleAccessRoute><SuppliersPage /></ModuleAccessRoute>} />
         <Route path="sales/supplier-groups" element={<ModuleAccessRoute><SupplierGroupsPage /></ModuleAccessRoute>} />
@@ -544,9 +524,9 @@ export const AppRoutes: React.FC = () => {
         <Route path="hr/recruitment" element={<HrRecruitmentPage />} />
         <Route path="hr/attendance" element={<AttendanceManagementPage />} />
         <Route path="hr/leave" element={<LeaveManagementPage />} />
-        <Route path="hr/payroll" element={<PayrollManagementPage />} />
+        <Route path="hr/payroll" element={<HrPayrollManagementPage />} />
         <Route path="hr/salary-advance" element={<Navigate to="/app/hr/payroll?tab=loans" replace />} />
-        <Route path="payroll" element={<PayrollManagementPage />} />
+        <Route path="payroll" element={<PayrollModuleManagementPage />} />
         <Route path="payroll/dashboard" element={<Navigate to="/app/hr/payroll" replace />} />
         <Route path="payroll/processing" element={<Navigate to="/app/hr/payroll?tab=processing" replace />} />
         <Route path="payroll/payslips" element={<Navigate to="/app/hr/payroll?tab=payslips" replace />} />

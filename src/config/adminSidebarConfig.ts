@@ -2,10 +2,17 @@ import type { MenuGroupConfig } from './menuConfig';
 
 /**
  * COMPLETE ADMIN SIDEBAR CONFIGURATION
- * Finalized 16-Module Universal ERP Enterprise Navigation Structure
+ * Finalized Enterprise Navigation Structure for Universal Multi-Tenant Sales & Service ERP
+ *
+ * Package Availability:
+ * - COMPLETE: Full access to Sales, Service, and Common modules
+ * - SALES: Sales & Commerce enterprise modules + Common modules
+ * - SERVICE: Field & Workshop Service enterprise modules + Common modules
  */
 export const ADMIN_FULL_SIDEBAR_GROUPS: MenuGroupConfig[] = [
-  // 1. Dashboard
+  // ==========================================
+  // 1. DASHBOARD (COMMON)
+  // ==========================================
   {
     key: 'dash-overview',
     label: 'Dashboard',
@@ -15,7 +22,9 @@ export const ADMIN_FULL_SIDEBAR_GROUPS: MenuGroupConfig[] = [
     allowedPackages: ['COMPLETE', 'SALES', 'SERVICE'],
   },
 
-  // 2. Suppliers & Purchase Management
+  // ==========================================
+  // 2. SUPPLIERS & PURCHASE MANAGEMENT (SALES & COMPLETE)
+  // ==========================================
   {
     key: 'grp-purchase-mgmt',
     label: 'Suppliers & Purchase Management',
@@ -35,7 +44,9 @@ export const ADMIN_FULL_SIDEBAR_GROUPS: MenuGroupConfig[] = [
     ],
   },
 
-  // 3. Inventory & Stock
+  // ==========================================
+  // 3. INVENTORY & STOCK (SALES & COMPLETE)
+  // ==========================================
   {
     key: 'grp-inventory-mgmt',
     label: 'Inventory & Stock',
@@ -59,7 +70,9 @@ export const ADMIN_FULL_SIDEBAR_GROUPS: MenuGroupConfig[] = [
     ],
   },
 
-  // 4. Products & Pricing
+  // ==========================================
+  // 4. PRODUCTS & PRICING (SALES & COMPLETE)
+  // ==========================================
   {
     key: 'grp-product-mgmt',
     label: 'Products & Pricing',
@@ -75,7 +88,9 @@ export const ADMIN_FULL_SIDEBAR_GROUPS: MenuGroupConfig[] = [
     ],
   },
 
-  // 5. Sales Management
+  // ==========================================
+  // 5. SALES MANAGEMENT (SALES & COMPLETE)
+  // ==========================================
   {
     key: 'grp-sales-mgmt',
     label: 'Sales Management',
@@ -95,7 +110,34 @@ export const ADMIN_FULL_SIDEBAR_GROUPS: MenuGroupConfig[] = [
     ],
   },
 
-  // 6. Leads Management (Independent Module)
+  // ==========================================
+  // 6. SERVICE MANAGEMENT (SERVICE & COMPLETE)
+  // ==========================================
+  {
+    key: 'grp-service-mgmt',
+    label: 'Service Management',
+    iconName: 'Wrench',
+    section: 'services',
+    allowedPackages: ['COMPLETE', 'SERVICE'],
+    children: [
+      { key: 'sm-service-overview', label: 'Service Management', path: '/app/services/dashboard', iconName: 'Wrench' },
+      { key: 'sm-requests', label: 'Service Requests', path: '/app/services/requests', iconName: 'FileText' },
+      { key: 'sm-tickets', label: 'Service Tickets', path: '/app/services/tickets', iconName: 'Ticket' },
+      { key: 'sm-quotations', label: 'Service Quotations', path: '/app/services/quotations', iconName: 'FileSpreadsheet' },
+      { key: 'sm-orders', label: 'Service Orders', path: '/app/services/orders', iconName: 'ShoppingBag' },
+      { key: 'sm-work-orders', label: 'Work Order Management', path: '/app/services/jobs', iconName: 'Briefcase' },
+      { key: 'sm-scheduling', label: 'Service Scheduling', path: '/app/services/scheduling', iconName: 'Calendar' },
+      { key: 'sm-technicians', label: 'Technician Management', path: '/app/services/technicians', iconName: 'HardHat' },
+      { key: 'sm-warranty', label: 'Warranty Management', path: '/app/services/warranty', iconName: 'ShieldAlert' },
+      { key: 'sm-amc', label: 'AMC & Contracts', path: '/app/services/amc', iconName: 'FileCheck' },
+      { key: 'sm-sla', label: 'SLA Management', path: '/app/services/sla-management', iconName: 'ShieldAlert' },
+      { key: 'sm-feedback', label: 'Customer Feedback', path: '/app/services/feedback', iconName: 'ThumbsUp' },
+    ],
+  },
+
+  // ==========================================
+  // 7. LEADS MANAGEMENT (COMMON / SALES)
+  // ==========================================
   {
     key: 'grp-leads-mgmt',
     label: 'Leads Management',
@@ -112,7 +154,9 @@ export const ADMIN_FULL_SIDEBAR_GROUPS: MenuGroupConfig[] = [
     ],
   },
 
-  // 7. Customer Management (Independent Module)
+  // ==========================================
+  // 8. CUSTOMER MANAGEMENT (COMMON)
+  // ==========================================
   {
     key: 'grp-customer-mgmt',
     label: 'Customer Management',
@@ -123,13 +167,16 @@ export const ADMIN_FULL_SIDEBAR_GROUPS: MenuGroupConfig[] = [
     children: [
       { key: 'cust-overview', label: 'Customer Overview', path: '/app/customers', iconName: 'BarChart3' },
       { key: 'cust-list', label: 'Customer Master', path: '/app/customers', iconName: 'Users' },
+      { key: 'cust-contacts', label: 'Customer Contacts', path: '/app/customers/contacts', iconName: 'UserCheck' },
       { key: 'cust-ledger', label: 'Customer Ledger', path: '/app/customers/activities', iconName: 'BookOpen' },
       { key: 'cust-follow-ups', label: 'Customer Follow-ups', path: '/app/customers/follow-ups', iconName: 'Clock' },
       { key: 'cust-groups', label: 'Customer Groups', path: '/app/customers/groups', iconName: 'Building2' },
     ],
   },
 
-  // 8. Invoice Management
+  // ==========================================
+  // 9. INVOICE MANAGEMENT (SALES & COMPLETE)
+  // ==========================================
   {
     key: 'grp-invoices-mgmt',
     label: 'Invoice Management',
@@ -145,7 +192,9 @@ export const ADMIN_FULL_SIDEBAR_GROUPS: MenuGroupConfig[] = [
     ],
   },
 
-  // 9. Payments & Banking
+  // ==========================================
+  // 10. PAYMENTS & BANKING (COMMON)
+  // ==========================================
   {
     key: 'grp-payments-banking',
     label: 'Payments & Banking',
@@ -160,7 +209,9 @@ export const ADMIN_FULL_SIDEBAR_GROUPS: MenuGroupConfig[] = [
     ],
   },
 
-  // 10. HR & Employee Management (Salary Advance strictly inside Payroll Management)
+  // ==========================================
+  // 11. HR & EMPLOYEE MANAGEMENT (COMMON)
+  // ==========================================
   {
     key: 'grp-hr-mgmt',
     label: 'HR & Employee Management',
@@ -173,12 +224,16 @@ export const ADMIN_FULL_SIDEBAR_GROUPS: MenuGroupConfig[] = [
       { key: 'hr-leave', label: 'Leave Management', path: '/app/hr/leave', iconName: 'Calendar' },
       { key: 'hr-payroll', label: 'Payroll Management', path: '/app/hr/payroll', iconName: 'CreditCard' },
       { key: 'hr-recruitment', label: 'Recruitment & Onboarding', path: '/app/hr/recruitment', iconName: 'Briefcase' },
+      { key: 'hr-tasks', label: 'Task Management', path: '/app/hr/tasks', iconName: 'CheckSquare' },
       { key: 'hr-expenses', label: 'Expense Claims & Advances', path: '/app/hr/expenses', iconName: 'Receipt' },
       { key: 'hr-performance', label: 'Performance & KPI', path: '/app/hr/performance', iconName: 'Target' },
+      { key: 'hr-exit', label: 'Exit Management', path: '/app/hr/exit', iconName: 'History' },
     ],
   },
 
-  // 11. Finance & Accounting
+  // ==========================================
+  // 12. FINANCE & ACCOUNTING (COMMON)
+  // ==========================================
   {
     key: 'grp-finance-accounts',
     label: 'Finance & Accounting',
@@ -198,7 +253,9 @@ export const ADMIN_FULL_SIDEBAR_GROUPS: MenuGroupConfig[] = [
     ],
   },
 
-  // 12. GST & Compliance
+  // ==========================================
+  // 13. GST & COMPLIANCE (COMMON)
+  // ==========================================
   {
     key: 'grp-gst-compliance',
     label: 'GST & Compliance',
@@ -214,7 +271,9 @@ export const ADMIN_FULL_SIDEBAR_GROUPS: MenuGroupConfig[] = [
     ],
   },
 
-  // 13. Asset Management
+  // ==========================================
+  // 14. ASSET MANAGEMENT (COMMON)
+  // ==========================================
   {
     key: 'grp-asset-mgmt',
     label: 'Asset Management',
@@ -231,7 +290,9 @@ export const ADMIN_FULL_SIDEBAR_GROUPS: MenuGroupConfig[] = [
     ],
   },
 
-  // 14. Reports & Analytics
+  // ==========================================
+  // 15. REPORTS & ANALYTICS (COMMON)
+  // ==========================================
   {
     key: 'grp-reports',
     label: 'Reports & Analytics',
@@ -239,7 +300,9 @@ export const ADMIN_FULL_SIDEBAR_GROUPS: MenuGroupConfig[] = [
     section: 'common',
     allowedPackages: ['COMPLETE', 'SALES', 'SERVICE'],
     children: [
+      { key: 'rep-overview', label: 'Reports Overview', path: '/app/reports', iconName: 'BarChart3' },
       { key: 'rep-sales', label: 'Sales Reports', path: '/app/reports/sales', iconName: 'TrendingUp' },
+      { key: 'rep-service', label: 'Service Reports', path: '/app/reports/service', iconName: 'Wrench' },
       { key: 'rep-purchase', label: 'Purchase Reports', path: '/app/reports/purchase', iconName: 'ShoppingCart' },
       { key: 'rep-inventory', label: 'Inventory Reports', path: '/app/reports/inventory', iconName: 'Boxes' },
       { key: 'rep-customer', label: 'Customer Reports', path: '/app/reports/customers', iconName: 'Users' },
@@ -250,7 +313,9 @@ export const ADMIN_FULL_SIDEBAR_GROUPS: MenuGroupConfig[] = [
     ],
   },
 
-  // 15. Operations & Desk
+  // ==========================================
+  // 16. OPERATIONS, DESK & WORKFLOWS (COMMON)
+  // ==========================================
   {
     key: 'grp-operations-desk',
     label: 'Operations & Desk',
@@ -263,10 +328,15 @@ export const ADMIN_FULL_SIDEBAR_GROUPS: MenuGroupConfig[] = [
       { key: 'op-documents', label: 'Document Vault', path: '/app/documents', iconName: 'FolderLock' },
       { key: 'op-communication', label: 'Communication & Tasks', path: '/app/communication', iconName: 'MessageSquare' },
       { key: 'op-reminders', label: 'Notifications & Reminders', path: '/app/operations/notifications', iconName: 'Bell' },
+      { key: 'portal-customer', label: 'Customer Self-Service Portal', path: '/app/portal/customer', iconName: 'Users' },
+      { key: 'portal-supplier', label: 'Supplier Collaboration Portal', path: '/app/portal/supplier', iconName: 'Truck' },
+      { key: 'portal-technician', label: 'Technician Mobile Workspace', path: '/app/portal/technician', iconName: 'HardHat' },
     ],
   },
 
-  // 16. Settings
+  // ==========================================
+  // 17. SETTINGS & CONFIGURATION (COMMON)
+  // ==========================================
   {
     key: 'grp-settings',
     label: 'Settings',
@@ -278,6 +348,8 @@ export const ADMIN_FULL_SIDEBAR_GROUPS: MenuGroupConfig[] = [
       { key: 'set-branches', label: 'Branch Management', path: '/app/settings/branches', iconName: 'MapPin' },
       { key: 'set-users', label: 'User Management', path: '/app/settings/users', iconName: 'UserCheck' },
       { key: 'set-roles', label: 'Roles & Permissions', path: '/app/settings/roles', iconName: 'ShieldAlert' },
+      { key: 'set-modules', label: 'Module Access', path: '/app/settings/modules', iconName: 'Boxes' },
+      { key: 'set-subs', label: 'Subscription & Plans', path: '/app/settings/subscription', iconName: 'CreditCard' },
       { key: 'set-tax', label: 'Tax Settings (GST)', path: '/app/settings/tax', iconName: 'Receipt' },
       { key: 'set-payment', label: 'Payment Settings', path: '/app/settings/payments', iconName: 'CreditCard' },
       { key: 'set-notifications', label: 'Notification Settings', path: '/app/settings/notifications', iconName: 'MessageSquare' },

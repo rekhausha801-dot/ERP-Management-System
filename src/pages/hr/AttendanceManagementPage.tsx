@@ -3545,7 +3545,6 @@ export const AttendanceManagementPage: React.FC = () => {
           >
             💡 <strong>Automatic Timing Calculation:</strong> Total Break (Lunch + Tea) will be automatically deducted from Gross Hours to compute Net Working Hours.
           </div>
-
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
             <Button onClick={() => setIsHrManualModal(false)}>Cancel</Button>
             <Button type="primary" htmlType="submit" style={{ backgroundColor: '#6E56CF', borderColor: '#6E56CF', fontWeight: 700 }}>
