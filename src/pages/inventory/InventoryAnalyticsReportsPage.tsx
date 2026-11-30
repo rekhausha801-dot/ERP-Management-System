@@ -290,24 +290,25 @@ export const InventoryAnalyticsReportsPage: React.FC = () => {
         {/* Custom Tab Switcher */}
         <div
           style={{
-            padding: '16px 22px',
+            padding: '14px 20px',
             borderBottom: '1px solid #F1EDF9',
             display: 'flex',
             alignItems: 'center',
-            justifyContent: 'space-between',
-            flexWrap: 'wrap',
-            gap: 12,
+            justifyContent: 'flex-start',
+            overflowX: 'auto',
             background: 'linear-gradient(180deg, #FFFFFF 0%, #FAF9FE 100%)',
           }}
         >
           <div
             style={{
               display: 'inline-flex',
+              alignItems: 'center',
               background: '#F1EDF9',
-              padding: 3,
+              padding: 4,
               borderRadius: 14,
               border: '1px solid #E5DEFF',
-              flexWrap: 'wrap',
+              flexWrap: 'nowrap',
+              whiteSpace: 'nowrap',
               gap: 4,
             }}
           >
@@ -327,15 +328,17 @@ export const InventoryAnalyticsReportsPage: React.FC = () => {
                   border: 'none',
                   outline: 'none',
                   cursor: 'pointer',
-                  padding: '6px 14px',
+                  padding: '7px 15px',
                   borderRadius: 11,
                   fontSize: 12,
                   fontWeight: 700,
+                  whiteSpace: 'nowrap',
+                  flexShrink: 0,
                   transition: 'all 0.18s ease',
                   background: activeTab === tab.key ? '#FFFFFF' : 'transparent',
                   color: activeTab === tab.key ? '#5421A8' : '#64748B',
                   boxShadow: activeTab === tab.key ? '0 2px 8px rgba(84, 33, 168, 0.12)' : 'none',
-                  display: 'flex',
+                  display: 'inline-flex',
                   alignItems: 'center',
                   gap: 6,
                 }}

@@ -1,213 +1,80 @@
-export type ErpPackage = 'SALES' | 'SERVICES' | 'BOTH';
+/**
+ * Central Feature Flag & Module Configuration for Universal ERP
+ * Allows enabling/disabling optional modules based on business type:
+ * Manufacturing, Retail, Wholesale, Trading, IT Services, Service-based Businesses.
+ */
+
+export type ErpPackage = 'SALES' | 'SERVICES' | 'BOTH' | 'COMPLETE';
 
 export interface ModuleConfig {
-  key: string;
-  label: string;
-  path: string;
-  iconName: string;
-  category: 'common' | 'sales' | 'services';
-  allowedPackages: ErpPackage[];
-  badge?: string;
-}
-
-export interface ErpPackageInfo {
-  id: ErpPackage;
+  id: string;
   name: string;
-  tagline: string;
-  description: string;
-  badgeBg: string;
-  badgeColor: string;
+  category: string;
+  allowedPackages: ErpPackage[];
+  path?: string;
 }
 
-export const ERP_PACKAGES_METADATA: Record<ErpPackage, ErpPackageInfo> = {
-  SALES: {
-    id: 'SALES',
-    name: 'Sales ERP',
-    tagline: 'Commercial & Distribution Suite',
-    description: 'Specialized for wholesale, trading, distribution, and product sales operations.',
-    badgeBg: '#EFF6FF',
-    badgeColor: '#2563EB',
-  },
-  SERVICES: {
-    id: 'SERVICES',
-    name: 'Services ERP',
-    tagline: 'Service, Maintenance & Field Operations',
-    description: 'Specialized for technical service companies, field engineering, repair centers, and AMC management.',
-    badgeBg: '#ECFDF5',
-    badgeColor: '#059669',
-  },
-  BOTH: {
-    id: 'BOTH',
-    name: 'Complete ERP',
-    tagline: 'Sales + Services Unified Platform',
-    description: 'Comprehensive enterprise system providing complete Sales and Service operational modules.',
-    badgeBg: '#F5F3FF',
-    badgeColor: '#7C3AED',
-  },
+export const ERP_PACKAGES_METADATA: Record<ErpPackage, { title: string; subtitle: string; name: string; badgeBg: string; badgeColor: string }> = {
+  SALES: { title: 'Sales ERP', subtitle: 'Trading, wholesale, distribution and retail', name: 'Sales ERP', badgeBg: '#EEF2FF', badgeColor: '#4338CA' },
+  SERVICES: { title: 'Services ERP', subtitle: 'Field operations, contracts and support', name: 'Services ERP', badgeBg: '#F0FDF4', badgeColor: '#15803D' },
+  BOTH: { title: 'Unified ERP', subtitle: 'Combined sales and service management', name: 'Unified ERP', badgeBg: '#FAF5FF', badgeColor: '#7E22CE' },
+  COMPLETE: { title: 'Universal ERP', subtitle: 'Full-suite enterprise capabilities', name: 'Universal ERP', badgeBg: '#EFF6FF', badgeColor: '#1D4ED8' },
 };
 
-/**
- * Master Registry of all ERP modules.
- * Used for dynamic sidebar generation and route protection.
- */
 export const ERP_MODULES: ModuleConfig[] = [
-  // --- Common Modules (Never duplicated) ---
-  {
-    key: 'dashboard',
-    label: 'Dashboard',
-    path: '/dashboard',
-    iconName: 'LayoutDashboard',
-    category: 'common',
-    allowedPackages: ['SALES', 'SERVICES', 'BOTH'],
-  },
-  {
-    key: 'customers',
-    label: 'Customers',
-    path: '/customers',
-    iconName: 'Users',
-    category: 'common',
-    allowedPackages: ['SALES', 'SERVICES', 'BOTH'],
-  },
-
-  // --- Sales ERP Modules ---
-  {
-    key: 'products',
-    label: 'Products',
-    path: '/sales/products',
-    iconName: 'Package',
-    category: 'sales',
-    allowedPackages: ['SALES', 'BOTH'],
-  },
-  {
-    key: 'inventory',
-    label: 'Inventory',
-    path: '/sales/inventory',
-    iconName: 'Boxes',
-    category: 'sales',
-    allowedPackages: ['SALES', 'BOTH'],
-  },
-  {
-    key: 'purchases',
-    label: 'Purchases',
-    path: '/sales/purchases',
-    iconName: 'ShoppingCart',
-    category: 'sales',
-    allowedPackages: ['SALES', 'BOTH'],
-  },
-  {
-    key: 'suppliers',
-    label: 'Suppliers',
-    path: '/sales/suppliers',
-    iconName: 'Truck',
-    category: 'sales',
-    allowedPackages: ['SALES', 'BOTH'],
-  },
-  {
-    key: 'sales-orders',
-    label: 'Sales Orders',
-    path: '/sales/orders',
-    iconName: 'ShoppingBag',
-    category: 'sales',
-    allowedPackages: ['SALES', 'BOTH'],
-  },
-  {
-    key: 'quotations',
-    label: 'Quotations',
-    path: '/sales/quotations',
-    iconName: 'FileSpreadsheet',
-    category: 'sales',
-    allowedPackages: ['SALES', 'BOTH'],
-  },
-  {
-    key: 'sales-returns',
-    label: 'Sales Returns',
-    path: '/sales/returns',
-    iconName: 'Undo2',
-    category: 'sales',
-    allowedPackages: ['SALES', 'BOTH'],
-  },
-
-  // --- Services ERP Modules ---
-  {
-    key: 'service-requests',
-    label: 'Service Requests',
-    path: '/services/requests',
-    iconName: 'Inbox',
-    category: 'services',
-    allowedPackages: ['SERVICES', 'BOTH'],
-  },
-  {
-    key: 'work-orders',
-    label: 'Work Orders',
-    path: '/services/work-orders',
-    iconName: 'Wrench',
-    category: 'services',
-    allowedPackages: ['SERVICES', 'BOTH'],
-  },
-  {
-    key: 'technicians',
-    label: 'Technicians',
-    path: '/services/technicians',
-    iconName: 'HardHat',
-    category: 'services',
-    allowedPackages: ['SERVICES', 'BOTH'],
-  },
-  {
-    key: 'scheduling',
-    label: 'Scheduling',
-    path: '/services/scheduling',
-    iconName: 'Calendar',
-    category: 'services',
-    allowedPackages: ['SERVICES', 'BOTH'],
-  },
-  {
-    key: 'amc',
-    label: 'AMC Management',
-    path: '/services/amc',
-    iconName: 'FileCheck',
-    category: 'services',
-    allowedPackages: ['SERVICES', 'BOTH'],
-  },
-  {
-    key: 'service-history',
-    label: 'Service History',
-    path: '/services/history',
-    iconName: 'History',
-    category: 'services',
-    allowedPackages: ['SERVICES', 'BOTH'],
-  },
-
-  // --- Common Financial & Administrative Modules ---
-  {
-    key: 'billing',
-    label: 'Billing & Invoicing',
-    path: '/billing',
-    iconName: 'Receipt',
-    category: 'common',
-    allowedPackages: ['SALES', 'SERVICES', 'BOTH'],
-  },
-  {
-    key: 'payments',
-    label: 'Payments',
-    path: '/payments',
-    iconName: 'CreditCard',
-    category: 'common',
-    allowedPackages: ['SALES', 'SERVICES', 'BOTH'],
-  },
-  {
-    key: 'reports',
-    label: 'Reports & Analytics',
-    path: '/reports',
-    iconName: 'BarChart3',
-    category: 'common',
-    allowedPackages: ['SALES', 'SERVICES', 'BOTH'],
-  },
-  {
-    key: 'settings',
-    label: 'Settings',
-    path: '/settings',
-    iconName: 'Settings',
-    category: 'common',
-    allowedPackages: ['SALES', 'SERVICES', 'BOTH'],
-  },
+  { id: 'dashboard', name: 'Dashboard', category: 'Common', allowedPackages: ['SALES', 'SERVICES', 'BOTH', 'COMPLETE'], path: '/app/dashboard' },
+  { id: 'sales', name: 'Sales Management', category: 'Sales', allowedPackages: ['SALES', 'BOTH', 'COMPLETE'], path: '/app/sales' },
+  { id: 'purchases', name: 'Purchase Management', category: 'Sales', allowedPackages: ['SALES', 'BOTH', 'COMPLETE'], path: '/app/purchases' },
+  { id: 'inventory', name: 'Inventory Management', category: 'Sales', allowedPackages: ['SALES', 'BOTH', 'COMPLETE'], path: '/app/inventory' },
+  { id: 'crm', name: 'CRM & Customers', category: 'Common', allowedPackages: ['SALES', 'SERVICES', 'BOTH', 'COMPLETE'], path: '/app/crm' },
+  { id: 'finance', name: 'Finance & Accounting', category: 'Common', allowedPackages: ['SALES', 'SERVICES', 'BOTH', 'COMPLETE'], path: '/app/finance' },
+  { id: 'hr', name: 'HR & Management', category: 'Common', allowedPackages: ['SALES', 'SERVICES', 'BOTH', 'COMPLETE'], path: '/app/hr' },
+  { id: 'settings', name: 'Settings', category: 'Common', allowedPackages: ['SALES', 'SERVICES', 'BOTH', 'COMPLETE'], path: '/app/settings' },
 ];
+
+export interface BusinessModuleConfig {
+  // Optional Modules (Configurable by business requirements)
+  recruitment: boolean;         // HR: Recruitment & Onboarding
+  performanceKpi: boolean;      // HR: Performance & KPI
+  budgets: boolean;             // Finance: Budgets & Utilization
+  multiCurrency: boolean;       // Finance: Multi-Currency & Forex
+  customReportBuilder: boolean; // Reports: Custom Report Builder
+  assetManagement: boolean;     // Asset Management Module
+  supportHelpdesk: boolean;     // Support & Helpdesk Module
+}
+
+// Default settings can be overridden via localStorage
+const STORAGE_KEY = 'erp_business_module_config';
+
+export const DEFAULT_MODULE_CONFIG: BusinessModuleConfig = {
+  recruitment: false,          // Optional (default OFF)
+  performanceKpi: false,       // Optional (default OFF)
+  budgets: false,              // Optional (default OFF)
+  multiCurrency: false,        // Optional (default OFF)
+  customReportBuilder: false,  // Optional (default OFF)
+  assetManagement: true,       // Configurable
+  supportHelpdesk: true,       // Configurable
+};
+
+export function getBusinessModuleConfig(): BusinessModuleConfig {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) {
+      return { ...DEFAULT_MODULE_CONFIG, ...JSON.parse(saved) };
+    }
+  } catch (e) {
+    console.error('Error loading module config', e);
+  }
+  return DEFAULT_MODULE_CONFIG;
+}
+
+export function saveBusinessModuleConfig(config: Partial<BusinessModuleConfig>): BusinessModuleConfig {
+  const current = getBusinessModuleConfig();
+  const updated = { ...current, ...config };
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
+  } catch (e) {
+    console.error('Error saving module config', e);
+  }
+  return updated;
+}

@@ -145,25 +145,12 @@ body,
   padding: 10px 14px !important;
   width: 100% !important;
   max-width: 100% !important;
-  overflow: hidden !important;
   margin-bottom: 8px !important;
 }
 
 .ant-table-wrapper .ant-table {
   background: transparent !important;
   width: 100% !important;
-}
-
-.ant-table-wrapper .ant-table-container {
-  overflow-x: auto !important;
-}
-
-.ant-table-wrapper .ant-table-body {
-  overflow-x: auto !important;
-}
-
-.ant-table-wrapper .ant-table-content {
-  overflow-x: auto !important;
 }
 
 .ant-table-wrapper .ant-table-pagination {
@@ -194,25 +181,72 @@ body,
 
 .ant-table-thead > tr > th,
 .ant-table-tbody > tr > td {
-  /* Allow natural layout without forcing artificial table scroll */
+  vertical-align: middle !important;
 }
 
 .ant-table-cell {
+  vertical-align: middle !important;
+}
+
+/* Smooth horizontal scrollbar in ant-table:
+   Only .ant-table-content or .ant-table-body should scroll horizontally, NEVER .ant-table-container.
+   Allowing .ant-table-container to have overflow-x creates an unwanted horizontal scrollbar AT THE TOP of the table.
+*/
+.ant-table-container {
+  overflow-x: hidden !important;
+}
+
+.ant-table-content,
+.ant-table-body {
+  overflow-x: auto !important;
+}
+
+/* Product Master & ERP Table Cell Vertical Alignment & Spacing */
+.product-master-table .ant-table-thead > tr > th {
+  background: #F8FAFC !important;
+  color: #475569 !important;
+  font-weight: 700 !important;
+  font-size: 12px !important;
+  padding: 12px 14px !important;
+  border-bottom: 1px solid #E2E8F0 !important;
   white-space: nowrap !important;
 }
 
-/* Hide scrollbars across the entire app while retaining smooth scrollability */
+.product-master-table .ant-table-tbody > tr > td {
+  padding: 12px 14px !important;
+  vertical-align: middle !important;
+  border-bottom: 1px solid #F1F5F9 !important;
+}
+
+.product-master-table .ant-table-tbody > tr:hover > td {
+  background: #FAF8FF !important;
+}
+
+/* Tax Configuration Table Alignment */
+.tax-config-table .ant-table-thead > tr > th {
+  background: #F8FAFC !important;
+  color: #475569 !important;
+  font-weight: 700 !important;
+  font-size: 12.5px !important;
+  padding: 12px 14px !important;
+  border-bottom: 1px solid #E2E8F0 !important;
+}
+
+.tax-config-table .ant-table-tbody > tr > td {
+  padding: 14px 14px !important;
+  vertical-align: middle !important;
+  border-bottom: 1px solid #F1F5F9 !important;
+}
+
+.tax-config-table .ant-table-tbody > tr:hover > td {
+  background: #FAF8FF !important;
+}
+
+/* Ensure smooth scrolling across the app */
 * {
-  scrollbar-width: none !important;
-  -ms-overflow-style: none !important;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(110, 86, 207, 0.3) transparent;
 }
-
-*::-webkit-scrollbar {
-  display: none !important;
-  width: 0 !important;
-  height: 0 !important;
-}
-
 
 /* Responsive grid for Enterprise 10 KPI Cards: 4 on Desktop (25%), 2 on Tablet (50%), 1 on Mobile (100%) */
 @media (min-width: 1200px) {

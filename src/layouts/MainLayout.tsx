@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Layout, Drawer } from 'antd';
 import { Outlet, useLocation } from 'react-router-dom';
 import { Navbar } from './Navbar';
@@ -20,6 +20,7 @@ export const MainLayout: React.FC = () => {
   const { selectedCompany } = useAuth();
   const location = useLocation();
 
+  const isPosKiosk = location.pathname.startsWith('/app/sales/pos');
   const packageType = (selectedCompany?.packageType as any) || 'COMPLETE';
 
   useEffect(() => {
@@ -115,19 +116,21 @@ export const MainLayout: React.FC = () => {
         />
         <Content
           style={{
-            padding: isMobile ? '12px 12px 0' : '20px 24px 0',
-            overflowY: 'auto',
+            padding: isPosKiosk ? '0' : (isMobile ? '12px 12px 0' : '20px 24px 0'),
+            overflowY: isPosKiosk ? 'hidden' : 'auto',
             overflowX: 'hidden',
             flex: 1,
             minHeight: 0,
-            backgroundColor: '#FFFFFF',
+            backgroundColor: isPosKiosk ? '#F6F7FB' : '#FFFFFF',
+            display: isPosKiosk ? 'flex' : 'block',
+            flexDirection: 'column',
           }}
         >
-          <div style={{ maxWidth: '100%', minWidth: 0, overflowX: 'hidden' }}>
+          <div style={{ maxWidth: '100%', minWidth: 0, overflowX: 'hidden', flex: isPosKiosk ? 1 : 'none', height: isPosKiosk ? '100%' : 'auto', display: isPosKiosk ? 'flex' : 'block', flexDirection: 'column' }}>
             <Outlet />
           </div>
         </Content>
-        <Footer companyName={selectedCompany?.name} />
+        {!isPosKiosk && <Footer companyName={selectedCompany?.name} />}
       </Layout>
     </Layout>
   );

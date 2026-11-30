@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import dayjs from 'dayjs';
 
 // ============================================================================
 // 1. DATA MODELS FOR PURCHASE & PROCUREMENT MODULE
@@ -100,29 +101,141 @@ export interface PurchaseOrderRecord {
   notes?: string;
 }
 
+export type QcStatusType =
+  | 'QC Pending'
+  | 'QC In Progress'
+  | 'QC Passed'
+  | 'QC Failed'
+  | 'Partially Passed'
+  | 'Rejected'
+  | 'QC Failed with Rejections'
+  | 'Under Inspection';
+
+export interface GrnItemLine {
+  productId: string;
+  productName: string;
+  brand?: string;
+  sku?: string;
+  category?: string;
+  hsnCode?: string;
+  uom?: string; // Pcs, Kg, Box, Meter, etc.
+  orderedQty: number;
+  receivedQty?: number; // Backward compatibility alias for currentReceivedQty
+  previouslyReceivedQty?: number;
+  currentReceivedQty?: number;
+  pendingQty?: number;
+  // QC Quantities
+  inspectedQty?: number;
+  qcPassedQty?: number;
+  qcFailedQty?: number;
+  acceptedQty: number;
+  rejectedQty: number;
+  freeQty?: number;
+  // QC Attributes
+  itemQcStatus?: QcStatusType;
+  rejectionReason?: string;
+  rejectionCategory?: 'Damaged' | 'Defective' | 'Wrong Specification' | 'Expired' | 'Poor Quality' | 'Packaging Torn' | 'Other';
+  qualityRemarks?: string;
+  inspectorName?: string;
+  inspectionDate?: string;
+  supportingDocuments?: string[];
+  quarantineLocation?: string;
+  // Pricing & Tax
+  mrp?: number;
+  costPrice?: number;
+  unitPurchasePrice?: number;
+  discountPercent?: number;
+  discountAmount?: number;
+  gstType?: 'INTRA (CGST+SGST)' | 'INTER (IGST)';
+  gstRate?: number;
+  gstAmount?: number;
+  taxableAmount?: number;
+  marginPercent?: number;
+  marginAmount?: number;
+  sellingPrice?: number;
+  batchNumber?: string;
+  serialNumber?: string;
+  manufacturingDate?: string;
+  expiryDate?: string;
+  isSubstitutedOrAdditional?: boolean;
+  substitutionReason?: string;
+  productNotes?: string;
+  itemTotal?: number;
+}
+
 export interface GrnInspectionRecord {
   id: string;
   grnNumber: string;
   grnDate: string;
   poNumber: string;
+  poDate?: string;
+  supplierId?: string;
   supplierName: string;
+  supplierGstin?: string;
+  supplierAddress?: string;
+  supplierContact?: string;
   supplierDeliveryChallan: string;
+  deliveryAddress?: string;
   warehouseName: string;
+  vehicleNumber?: string;
+  transporterName?: string;
+  eWayBillNumber?: string;
   batchLotNumber: string;
   qcInspector: string;
-  items: {
-    productId: string;
-    productName: string;
-    orderedQty: number;
-    receivedQty: number;
-    acceptedQty: number;
-    rejectedQty: number;
-    rejectionReason?: string;
+  items: GrnItemLine[];
+  // Logistics & Additional charges
+  subtotal?: number;
+  totalDiscount?: number;
+  taxableValue?: number;
+  cgst?: number;
+  sgst?: number;
+  igst?: number;
+  additionalCharges?: number;
+  freightTransportation?: number;
+  roundOff?: number;
+  grandTotal?: number;
+  // Status and Audit
+  qcStatus: QcStatusType;
+  qcInspectionDate?: string;
+  qcVerifiedBy?: string;
+  qcVerificationDate?: string;
+  qcApprovalDate?: string;
+  qcAuditHistory?: {
+    id: string;
+    action: 'QC Submitted' | 'QC Verified' | 'QC Approved' | 'QC Rejected' | 'QC Inspection Started';
+    performedBy: string;
+    role?: string;
+    timestamp: string;
+    status: QcStatusType;
+    remarks?: string;
   }[];
-  qcStatus: 'QC Passed' | 'QC Failed with Rejections' | 'Under Inspection';
-  status: 'Verified & Stocked' | 'Pending Stock Update';
+  status: 'Draft' | 'Submitted' | 'Verified & Stocked' | 'Approved' | 'Rejected' | 'Cancelled';
   remarks?: string;
+  internalRemarks?: string;
+  approvalRemarks?: string;
+  createdBy?: string;
+  modifiedBy?: string;
+  approvedBy?: string;
   returnGenerated?: boolean;
+  // Supplier Bill & Financial Tracking
+  supplierInvoiceNumber?: string;
+  supplierInvoiceDate?: string;
+  invoiceAmount?: number;
+  discountPercentage?: number;
+  discountAmount?: number;
+  netPayableAmount?: number;
+  paymentType?: 'Credit' | 'Cash' | 'Partial';
+  creditPeriodDays?: number;
+  debitNoteGenerated?: boolean;
+  debitNoteNumber?: string;
+  debitNoteAmount?: number;
+  // Audit Timeline
+  timeline?: {
+    action: string;
+    timestamp: string;
+    performedBy: string;
+    note?: string;
+  }[];
 }
 
 export interface PurchaseBillRecord {
@@ -631,26 +744,61 @@ export const SEED_GRNS: GrnInspectionRecord[] = [
     grnDate: '2026-11-16 11:30',
     poNumber: 'PO-2026-0891',
     supplierName: 'Siemens Industrial Automation Ltd',
+    supplierGstin: '27AAACS1234F1Z8',
     supplierDeliveryChallan: 'DC-SIEM-99201',
     warehouseName: 'Main Central Hub - Chennai',
     batchLotNumber: 'LOT-SIEM-2026-B1',
     qcInspector: 'Dinesh Kumar (Chief QA)',
+    supplierInvoiceNumber: 'INV-SIEM-8821',
+    invoiceAmount: 580000,
+    discountPercentage: 5,
+    discountAmount: 29000,
+    netPayableAmount: 551000,
+    paymentType: 'Credit',
+    creditPeriodDays: 30,
+    cgst: 42000,
+    sgst: 42000,
+    igst: 0,
     items: [
       {
         productId: 'P-101',
         productName: 'Siemens 15HP Induction Motor 4-Pole',
+        brand: 'Siemens',
+        sku: 'MTR-SIEM-15HP',
+        category: 'Heavy Machinery & Motors',
+        uom: 'Units',
         orderedQty: 10,
         receivedQty: 10,
         acceptedQty: 10,
         rejectedQty: 0,
+        costPrice: 38500,
+        discountPercent: 5,
+        discountAmount: 1925,
+        gstRate: 18,
+        gstType: 'INTRA (CGST+SGST)',
+        marginPercent: 22,
+        sellingPrice: 52700,
+        itemTotal: 431585,
       },
       {
         productId: 'P-102',
         productName: 'Siemens Heavy-Duty Overload Contactor 40A',
+        brand: 'Siemens',
+        sku: 'CON-SIEM-40A',
+        category: 'Electrical Switchgear',
+        uom: 'Units',
         orderedQty: 25,
         receivedQty: 25,
         acceptedQty: 25,
         rejectedQty: 0,
+        costPrice: 4200,
+        discountPercent: 5,
+        discountAmount: 210,
+        gstRate: 18,
+        gstType: 'INTRA (CGST+SGST)',
+        marginPercent: 20,
+        sellingPrice: 5645,
+        itemTotal: 117705,
       },
     ],
     qcStatus: 'QC Passed',
@@ -664,18 +812,41 @@ export const SEED_GRNS: GrnInspectionRecord[] = [
     grnDate: '2026-11-18 15:45',
     poNumber: 'PO-2026-0892',
     supplierName: 'ABB Power & Drives India Pvt Ltd',
+    supplierGstin: '29AAACA0123P1Z2',
     supplierDeliveryChallan: 'DC-ABB-4418',
     warehouseName: 'R&D Testing Facility - Bengaluru',
     batchLotNumber: 'LOT-ABB-ACS-88',
     qcInspector: 'R. Srikumar (Lead QA)',
+    supplierInvoiceNumber: 'INV-ABB-9912',
+    invoiceAmount: 490880,
+    discountPercentage: 6,
+    discountAmount: 29452.8,
+    netPayableAmount: 461427.2,
+    paymentType: 'Credit',
+    creditPeriodDays: 45,
+    cgst: 0,
+    sgst: 0,
+    igst: 70387.2,
     items: [
       {
         productId: 'P-103',
         productName: 'ABB Variable Frequency Drive ACS580 11kW',
+        brand: 'ABB',
+        sku: 'VFD-ABB-ACS580',
+        category: 'Automation & Drives',
+        uom: 'Units',
         orderedQty: 8,
         receivedQty: 8,
         acceptedQty: 7,
         rejectedQty: 1,
+        costPrice: 52000,
+        discountPercent: 6,
+        discountAmount: 3120,
+        gstRate: 18,
+        gstType: 'INTER (IGST)',
+        marginPercent: 25,
+        sellingPrice: 72124,
+        itemTotal: 461427,
         rejectionReason: 'Heatsink flange fractured during transit; display bezel loose.',
       },
     ],
@@ -683,6 +854,54 @@ export const SEED_GRNS: GrnInspectionRecord[] = [
     status: 'Verified & Stocked',
     remarks: '7 Units accepted into stock. 1 unit quarantined for supplier return.',
     returnGenerated: true,
+  },
+  {
+    id: 'GRN-003',
+    grnNumber: 'GRN-2026-0483',
+    grnDate: '2026-11-20 10:15',
+    poNumber: 'PO-2026-0894',
+    supplierName: 'SKF Bearings & Reliability Hub',
+    supplierGstin: '27AABCS9911Q1ZX',
+    supplierDeliveryChallan: 'DC-SKF-7712',
+    warehouseName: 'Ambattur Sub-Plant',
+    batchLotNumber: 'LOT-SKF-6312-A',
+    qcInspector: 'Karthik Raja (Store Mgr)',
+    supplierInvoiceNumber: 'INV-SKF-3001',
+    invoiceAmount: 138060,
+    discountPercentage: 5,
+    discountAmount: 6903,
+    netPayableAmount: 131157,
+    paymentType: 'Credit',
+    creditPeriodDays: 15,
+    cgst: 0,
+    sgst: 0,
+    igst: 20007,
+    items: [
+      {
+        productId: 'P-105',
+        productName: 'SKF Deep Groove Ball Bearing 6312-2Z',
+        brand: 'SKF',
+        sku: 'BRG-SKF-6312',
+        category: 'Mechanical Transmission',
+        uom: 'Pieces',
+        orderedQty: 60,
+        receivedQty: 60,
+        acceptedQty: 60,
+        rejectedQty: 0,
+        costPrice: 1950,
+        discountPercent: 5,
+        discountAmount: 97.5,
+        gstRate: 18,
+        gstType: 'INTER (IGST)',
+        marginPercent: 20,
+        sellingPrice: 2616,
+        itemTotal: 131157,
+      },
+    ],
+    qcStatus: 'QC Passed',
+    status: 'Verified & Stocked',
+    remarks: 'Radial clearance and seals verified strictly to ISO 492 standard.',
+    returnGenerated: false,
   },
 ];
 
@@ -864,7 +1083,31 @@ export function usePurchaseStore() {
 
   const [payments, setPayments] = useState<PaymentMadeVoucher[]>(() => {
     const raw = localStorage.getItem('erp_purchase_payments');
-    return raw ? JSON.parse(raw) : SEED_PAYMENTS;
+    if (!raw) return SEED_PAYMENTS;
+    try {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        return parsed.map((p: any, idx: number) => ({
+          id: p.id || `PAY-${idx + 1}`,
+          voucherNumber: p.voucherNumber || p.paymentNumber || `PV-2026-${String(idx + 1).padStart(4, '0')}`,
+          paymentDate: p.paymentDate || dayjs().format('YYYY-MM-DD'),
+          supplierId: p.supplierId || 'SUP-001',
+          supplierName: p.supplierName || 'Unknown Supplier',
+          billNumber: p.billNumber || 'PB-N/A',
+          poNumber: p.poNumber || 'PO-N/A',
+          amountPaid: Number(p.amountPaid || p.amount || 0),
+          paymentMode: p.paymentMode || p.paymentMethod || 'NEFT',
+          utrTransactionRef: p.utrTransactionRef || p.transactionRef || 'UTR-PENDING',
+          bankAccount: p.bankAccount || p.bankOrCashAccount || 'Corporate Bank Account',
+          reconciliationStatus: p.reconciliationStatus || 'Reconciled',
+          status: p.status || 'Completed',
+          notes: p.notes || '',
+        }));
+      }
+      return SEED_PAYMENTS;
+    } catch {
+      return SEED_PAYMENTS;
+    }
   });
 
   const [returns, setReturns] = useState<PurchaseReturnRecord[]>(() => {

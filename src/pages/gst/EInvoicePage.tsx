@@ -4,6 +4,7 @@ import {
   Form,
   Input,
   Select,
+  Tag,
   message,
 } from 'antd';
 import {
@@ -230,15 +231,21 @@ export const EInvoicePage: React.FC = () => {
           <div>
             <h1
               style={{
-                fontSize: 22,
+                fontSize: 20,
                 fontWeight: 900,
                 color: '#1E1B4B',
                 margin: 0,
                 letterSpacing: '-0.3px',
                 lineHeight: 1.2,
+                display: 'flex',
+                alignItems: 'center',
+                gap: 10,
               }}
             >
-              GST Invoices & E-Invoicing Ledger
+              <span>GST Invoices & E-Invoicing Ledger (IRN & QR)</span>
+              <Tag color="default" style={{ borderRadius: 6, fontWeight: 600, fontSize: 11 }}>
+                Portal: Not connected
+              </Tag>
             </h1>
             <p
               style={{
@@ -248,7 +255,7 @@ export const EInvoicePage: React.FC = () => {
                 lineHeight: 1.3,
               }}
             >
-              Manage B2B GST invoices, generate NIC IRN, digital signatures, and e-invoice compliance.
+              Automated GST E-Invoicing compliant with NIC IRP specifications, B2B digitally signed IRN & QR embedding.
             </p>
           </div>
         </div>

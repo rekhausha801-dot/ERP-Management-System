@@ -29,11 +29,12 @@ import {
 } from 'lucide-react';
 import { SalesModuleHeader } from '../sales/SalesPages';
 import { SalesKpiCardsRow } from '../../components/dashboard/SalesKpiCardsRow';
+import { useInventory } from '../../context/InventoryContext';
 import { INITIAL_WAREHOUSES } from './inventoryMockData';
 import type { WarehouseItem } from './inventoryData';
 
 export const WarehouseManagementPage: React.FC = () => {
-  const [warehouses, setWarehouses] = useState<WarehouseItem[]>(INITIAL_WAREHOUSES);
+  const { warehouses, addWarehouse, updateWarehouseStatus } = useInventory();
   const [search, setSearch] = useState('');
   const [typeFilter, setTypeFilter] = useState('ALL');
 
@@ -44,8 +45,7 @@ export const WarehouseManagementPage: React.FC = () => {
   const [form] = Form.useForm();
 
   const handleSaveWarehouse = (values: any) => {
-    const newWh: WarehouseItem = {
-      id: `wh-${Date.now()}`,
+    addWarehouse({
       code: values.code.toUpperCase(),
       name: values.name,
       type: values.type,
@@ -59,12 +59,10 @@ export const WarehouseManagementPage: React.FC = () => {
       activeProductsCount: 0,
       totalValuation: 0,
       status: 'Active',
-    };
+    });
 
-    setWarehouses([newWh, ...warehouses]);
     setIsAddModalOpen(false);
     form.resetFields();
-    message.success(`Warehouse Facility ${newWh.code} registered successfully!`);
   };
 
   const filtered = warehouses.filter((w) => {

@@ -1,100 +1,92 @@
 import React, { useState, useMemo } from 'react';
-import { Card, Table, Button, Input, Select, Tag, Space, Modal, Form, DatePicker, InputNumber, Typography, message, Tabs } from 'antd';
-import { CreditCard, CheckCircle2, Clock, AlertCircle, Plus, Search, Printer, Download, Eye, Layers } from 'lucide-react';
+import {
+  Card,
+  Table,
+  Button,
+  Input,
+  Select,
+  Tag,
+  Space,
+  Modal,
+  Form,
+  DatePicker,
+  InputNumber,
+  Typography,
+  message,
+  Tabs,
+  Tooltip,
+  Dropdown,
+} from 'antd';
+import type { MenuProps } from 'antd';
+import {
+  CreditCard,
+  CheckCircle2,
+  Clock,
+  AlertCircle,
+  Plus,
+  Search,
+  Printer,
+  Download,
+  Eye,
+  Layers,
+  BookOpen,
+  Building,
+  RotateCcw,
+  CheckCircle,
+  XCircle,
+  FileText,
+  BadgePercent,
+  MoreVertical,
+} from 'lucide-react';
 import dayjs from 'dayjs';
 import { KpiCard } from '../../components/KpiCard';
+import {
+  usePurchaseStore,
+  SupplierRecord,
+  PurchaseBillRecord,
+  PaymentMadeVoucher,
+} from '../../mock/purchaseManagementStore';
+import { SupplierBillPaymentModal } from '../../components/SupplierBillPaymentModal';
+import { SupplierLedgerDrawer, LedgerEntry } from '../../components/SupplierLedgerDrawer';
+import { PaymentVoucherPrintModal, PaymentVoucherDoc } from '../../components/PaymentVoucherPrintModal';
 
 const { Text, Title } = Typography;
 
-export interface PaymentMadeRecord {
-  id: string;
-  voucherNumber: string;
-  paymentDate: string;
-  supplierName: string;
-  billNumber: string;
-  amountPaid: number;
-  paymentMode: 'Bank Transfer (NEFT/RTGS)' | 'Cheque' | 'Corporate Card' | 'Cash';
-  bankTransactionRef: string;
-  bankAccount: string;
-  status: 'Completed' | 'Pending' | 'Scheduled' | 'Failed';
-  notes?: string;
-}
-
-export const INITIAL_PAYMENTS_MADE: PaymentMadeRecord[] = [
-  {
-    id: 'PM-01',
-    voucherNumber: 'PV-2026-081',
-    paymentDate: '2026-11-16',
-    supplierName: 'Bharat Heavy Electricals & Drives',
-    billNumber: 'BILL-BHEL-882',
-    amountPaid: 293600,
-    paymentMode: 'Bank Transfer (NEFT/RTGS)',
-    bankTransactionRef: 'NEFT-HDFC-889104',
-    bankAccount: 'HDFC Corporate Current A/C #5020',
-    status: 'Completed',
-    notes: 'Part payment cleared for Siemens Servo Motors delivery.',
-  },
-  {
-    id: 'PM-02',
-    voucherNumber: 'PV-2026-082',
-    paymentDate: '2026-11-14',
-    supplierName: 'Rexroth Bosch India Distributors',
-    billNumber: 'BILL-REX-904',
-    amountPaid: 200000,
-    paymentMode: 'Bank Transfer (NEFT/RTGS)',
-    bankTransactionRef: 'RTGS-ICICI-441092',
-    bankAccount: 'ICICI Operational A/C #9914',
-    status: 'Completed',
-  },
-  {
-    id: 'PM-03',
-    voucherNumber: 'PV-2026-083',
-    paymentDate: '2026-11-12',
-    supplierName: 'Schneider Electric Components',
-    billNumber: 'BILL-SCH-331',
-    amountPaid: 398250,
-    paymentMode: 'Bank Transfer (NEFT/RTGS)',
-    bankTransactionRef: 'NEFT-HDFC-332014',
-    bankAccount: 'HDFC Corporate Current A/C #5020',
-    status: 'Completed',
-    notes: 'Full bill clearance against PO-2026-059.',
-  },
-  {
-    id: 'PM-04',
-    voucherNumber: 'PV-2026-084',
-    paymentDate: '2026-11-25',
-    supplierName: 'Festo India Automation Ltd',
-    billNumber: 'BILL-FES-441',
-    amountPaid: 190280,
-    paymentMode: 'Bank Transfer (NEFT/RTGS)',
-    bankTransactionRef: 'Awaiting Scheduled Run',
-    bankAccount: 'HDFC Corporate Current A/C #5020',
-    status: 'Scheduled',
-    notes: 'Scheduled for end-of-month batch disbursement.',
-  },
-];
-
 export const PaymentsMadePage: React.FC = () => {
-  const [payments, setPayments] = useState<PaymentMadeRecord[]>(() => {
-    const raw = localStorage.getItem('erp_payments_made_list');
-    return raw ? JSON.parse(raw) : INITIAL_PAYMENTS_MADE;
-  });
+  const { suppliers, setSuppliers, bills, setBills, payments, setPayments, returns } = usePurchaseStore();
+
   const [searchText, setSearchText] = useState('');
   const [activeTab, setActiveTab] = useState<'all' | 'Completed' | 'Pending' | 'Scheduled'>('all');
   const [supplierFilter, setSupplierFilter] = useState('ALL');
-  const [createModalOpen, setCreateModalOpen] = useState(false);
-  const [selectedRecord, setSelectedRecord] = useState<PaymentMadeRecord | null>(null);
-  const [detailModalOpen, setDetailModalOpen] = useState(false);
 
-  const [form] = Form.useForm();
+  // Modals & Drawers
+  const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
+  const [targetSupplierForPayment, setTargetSupplierForPayment] = useState<string | undefined>(undefined);
 
+  const [selectedVoucherForPrint, setSelectedVoucherForPrint] = useState<PaymentVoucherDoc | null>(null);
+  const [isPrintModalOpen, setIsPrintModalOpen] = useState(false);
+
+  const [selectedSupplierForLedger, setSelectedSupplierForLedger] = useState<SupplierRecord | null>(null);
+  const [isLedgerDrawerOpen, setIsLedgerDrawerOpen] = useState(false);
+
+  const [selectedVoucherRecord, setSelectedVoucherRecord] = useState<PaymentMadeVoucher | null>(null);
+  const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
+
+  // Filtered Payments List
   const filteredData = useMemo(() => {
     return payments.filter((item) => {
+      if (!item) return false;
+      const vNum = (item.voucherNumber || '').toLowerCase();
+      const sName = (item.supplierName || '').toLowerCase();
+      const bNum = (item.billNumber || '').toLowerCase();
+      const uRef = (item.utrTransactionRef || '').toLowerCase();
+      const q = (searchText || '').toLowerCase();
+
       const matchSearch =
-        item.voucherNumber.toLowerCase().includes(searchText.toLowerCase()) ||
-        item.supplierName.toLowerCase().includes(searchText.toLowerCase()) ||
-        item.billNumber.toLowerCase().includes(searchText.toLowerCase()) ||
-        item.bankTransactionRef.toLowerCase().includes(searchText.toLowerCase());
+        vNum.includes(q) ||
+        sName.includes(q) ||
+        bNum.includes(q) ||
+        uRef.includes(q);
 
       const matchTab = activeTab === 'all' || item.status === activeTab;
       const matchSup = supplierFilter === 'ALL' || item.supplierName === supplierFilter;
@@ -103,388 +95,668 @@ export const PaymentsMadePage: React.FC = () => {
     });
   }, [payments, searchText, activeTab, supplierFilter]);
 
-  // Exactly 4 Summary Cards Metrics
+  // Exactly 4 Meaningful Summary Cards
   const summaryMetrics = useMemo(() => {
-    const totalDisbursed = payments.filter((p) => p.status === 'Completed').reduce((acc, curr) => acc + curr.amountPaid, 0);
+    const totalDisbursed = payments
+      .filter((p) => p.status === 'Completed')
+      .reduce((acc, curr) => acc + curr.amountPaid, 0);
     const completedCount = payments.filter((p) => p.status === 'Completed').length;
     const scheduledDisbursements = payments
       .filter((p) => p.status === 'Scheduled')
       .reduce((acc, curr) => acc + curr.amountPaid, 0);
-    const totalVouchers = payments.length;
+    const totalOutstanding = bills.reduce((acc, b) => acc + (b.outstandingBalance || 0), 0);
 
     return {
       totalDisbursed,
       completedCount,
       scheduledDisbursements,
-      totalVouchers,
+      totalOutstanding,
     };
-  }, [payments]);
+  }, [payments, bills]);
 
-  const handleSavePayment = (values: any) => {
-    const amount = values.amountPaid || 0;
-    const newRecord: PaymentMadeRecord = {
-      id: 'PM-' + Date.now(),
-      voucherNumber: 'PV-2026-' + Math.floor(100 + Math.random() * 900),
-      paymentDate: values.paymentDate ? values.paymentDate.format('YYYY-MM-DD') : dayjs().format('YYYY-MM-DD'),
-      supplierName: values.supplierName,
-      billNumber: values.billNumber || 'BILL-SUP-MANUAL',
-      amountPaid: amount,
-      paymentMode: values.paymentMode || 'Bank Transfer (NEFT/RTGS)',
-      bankTransactionRef: values.bankTransactionRef || 'NEFT-TXN-' + Math.floor(1000 + Math.random() * 9000),
-      bankAccount: values.bankAccount || 'HDFC Corporate Current A/C #5020',
-      status: values.status || 'Completed',
-      notes: values.notes,
+  // Transform Voucher to Printable Document
+  const handleOpenVoucherPrint = (v: PaymentMadeVoucher) => {
+    const matchedSupplier = suppliers.find((s) => s.id === v.supplierId || s.supplierName === v.supplierName);
+    
+    // Find matching bills
+    const billNumbers = v.billNumber.split(',').map((s) => s.trim());
+    const matchedBills = bills.filter((b) => billNumbers.includes(b.billNumber));
+
+    const voucherDoc: PaymentVoucherDoc = {
+      voucherNumber: v.voucherNumber,
+      paymentDate: v.paymentDate,
+      supplierName: v.supplierName,
+      supplierCode: matchedSupplier?.supplierCode || 'SUP-001',
+      supplierGstin: matchedSupplier?.gstin || '33AAACB1209Q1Z4',
+      supplierPhone: matchedSupplier?.phone || '+91 98401 99221',
+      supplierAddress: matchedSupplier?.address || 'Chennai Central Industrial Area',
+      paymentMode: v.paymentMode,
+      bankAccount: v.bankAccount,
+      transactionRef: v.utrTransactionRef,
+      amountPaid: v.amountPaid,
+      totalPurchaseDiscounts: matchedBills.reduce((s, b) => s + Math.round(b.subtotal * 0.05), 0),
+      totalPaymentDiscounts: Math.round(v.amountPaid * 0.02),
+      paymentDiscountType: 'Prompt Settlement Cash Discount (2%)',
+      paymentDiscountReason: 'Disbursed within agreed early credit terms',
+      notes: v.notes,
+      status: v.status,
+      approvedBy: 'Devi Admin (Finance Director)',
+      approvalDate: v.paymentDate,
+      selectedBills: matchedBills.length > 0 ? matchedBills.map((b) => ({
+        billNumber: b.billNumber,
+        supplierInvoiceNumber: `INV-${b.billNumber.slice(-4)}`,
+        poNumber: b.poNumber,
+        grnNumber: b.grnNumber,
+        billDate: b.billDate,
+        dueDate: b.dueDate,
+        originalBillAmount: b.grossAmount,
+        purchaseDiscount: Math.round(b.subtotal * 0.05),
+        gstAmount: (b.cgst || 0) + (b.sgst || 0) + (b.igst || 0),
+        previouslyPaid: b.paidAmount,
+        paymentDiscount: Math.round(b.grossAmount * 0.02),
+        outstandingAmount: b.outstandingBalance,
+        allocatedPayment: Math.min(b.grossAmount, v.amountPaid),
+        remainingBalance: b.outstandingBalance,
+        status: b.paymentStatus,
+      })) : [
+        {
+          billNumber: v.billNumber,
+          supplierInvoiceNumber: 'INV-AP-091',
+          poNumber: v.poNumber || 'PO-2026-0891',
+          grnNumber: 'GRN-2026-0481',
+          billDate: v.paymentDate,
+          dueDate: dayjs(v.paymentDate).add(30, 'day').format('YYYY-MM-DD'),
+          originalBillAmount: v.amountPaid,
+          purchaseDiscount: 0,
+          gstAmount: Math.round(v.amountPaid * 0.18),
+          previouslyPaid: 0,
+          paymentDiscount: 0,
+          outstandingAmount: 0,
+          allocatedPayment: v.amountPaid,
+          remainingBalance: 0,
+          status: 'Paid',
+        },
+      ],
     };
 
-    const updated = [newRecord, ...payments];
-    setPayments(updated);
-    localStorage.setItem('erp_payments_made_list', JSON.stringify(updated));
-    message.success(`Disbursement Voucher ${newRecord.voucherNumber} for ₹${amount.toLocaleString('en-IN')} posted!`);
-    form.resetFields();
-    setCreateModalOpen(false);
+    setSelectedVoucherForPrint(voucherDoc);
+    setIsPrintModalOpen(true);
   };
 
+  // Open Supplier Ledger
+  const handleOpenSupplierLedger = (supplier: SupplierRecord) => {
+    setSelectedSupplierForLedger(supplier);
+    setIsLedgerDrawerOpen(true);
+  };
+
+  // Compute Ledger Entries for Selected Supplier
+  const currentSupplierLedgerEntries = useMemo((): LedgerEntry[] => {
+    if (!selectedSupplierForLedger) return [];
+
+    const supBills = bills.filter(
+      (b) => b.supplierId === selectedSupplierForLedger.id || b.supplierName === selectedSupplierForLedger.supplierName
+    );
+    const supPayments = payments.filter(
+      (p) => p.supplierId === selectedSupplierForLedger.id || p.supplierName === selectedSupplierForLedger.supplierName
+    );
+    const supReturns = returns.filter(
+      (r) => (r.supplierName || '').toLowerCase() === (selectedSupplierForLedger.supplierName || '').toLowerCase()
+    );
+
+    const billEntries: LedgerEntry[] = supBills.map((b) => ({
+      id: `led-b-${b.id}`,
+      date: b.billDate,
+      transactionType: 'Purchase Bill',
+      refNumber: b.billNumber,
+      poNumber: b.poNumber,
+      grnNumber: b.grnNumber,
+      narration: `Inward purchase bill booked (Taxable: ₹${b.subtotal.toLocaleString('en-IN')})`,
+      debit: 0,
+      credit: b.grossAmount,
+      runningBalance: 0,
+    }));
+
+    const paymentEntries: LedgerEntry[] = supPayments.map((p) => ({
+      id: `led-p-${p.id}`,
+      date: p.paymentDate,
+      transactionType: 'Payment Voucher',
+      refNumber: p.voucherNumber,
+      poNumber: p.poNumber,
+      narration: `Bank disbursement via ${p.paymentMode}. UTR: ${p.utrTransactionRef}`,
+      debit: p.amountPaid,
+      credit: 0,
+      runningBalance: 0,
+    }));
+
+    const returnEntries: LedgerEntry[] = supReturns.map((r) => ({
+      id: `led-r-${r.id}`,
+      date: r.returnDate,
+      transactionType: 'Debit Note',
+      refNumber: r.debitNoteNumber || r.returnNumber,
+      poNumber: r.poNumber,
+      grnNumber: r.grnNumber,
+      narration: `Purchase return debit note adjustment (${r.items?.[0]?.reason || 'Quality rejection'})`,
+      debit: r.totalReturnAmount,
+      credit: 0,
+      runningBalance: 0,
+    }));
+
+    return [...billEntries, ...paymentEntries, ...returnEntries];
+  }, [selectedSupplierForLedger, bills, payments, returns]);
+
+  // Main Payments Table Columns
   const columns = [
     {
       title: 'Voucher # & Date',
       key: 'vchDate',
-      width: 150,
-      render: (_: any, r: PaymentMadeRecord) => (
+      width: 160,
+      render: (_: any, r: PaymentMadeVoucher) => (
         <div>
-          <div style={{ fontWeight: 800, color: '#1E3A8A' }}>{r.voucherNumber}</div>
-          <div style={{ fontSize: 11, color: '#64748B' }}>{r.paymentDate}</div>
+          <div style={{ fontWeight: 800, color: '#1E3A8A', fontSize: 13.5 }}>{r.voucherNumber}</div>
+          <div style={{ fontSize: 11, color: '#64748B', display: 'flex', alignItems: 'center', gap: 4, marginTop: 1 }}>
+            <Clock size={11} /> {r.paymentDate}
+          </div>
         </div>
       ),
     },
     {
-      title: 'Supplier & Bill Number',
+      title: 'Supplier & Settled Bills',
       key: 'supBill',
-      render: (_: any, r: PaymentMadeRecord) => (
+      render: (_: any, r: PaymentMadeVoucher) => (
         <div>
           <div style={{ fontWeight: 700, color: '#0F172A', fontSize: 13 }}>{r.supplierName}</div>
-          <div style={{ fontSize: 11, color: '#64748B' }}>Bill: {r.billNumber}</div>
+          <div style={{ fontSize: 11, color: '#4338CA', fontWeight: 600 }}>
+            Bills: {r.billNumber}
+          </div>
+          {r.poNumber && (
+            <div style={{ fontSize: 10.5, color: '#64748B' }}>Ref: {r.poNumber}</div>
+          )}
         </div>
       ),
     },
     {
-      title: 'Amount Disbursed (₹)',
+      title: 'Disbursed Amount (₹)',
       dataIndex: 'amountPaid',
       key: 'amountPaid',
       align: 'right' as const,
+      width: 160,
       render: (v: number) => (
-        <span style={{ fontWeight: 800, color: '#0F766E', fontSize: 13.5 }}>
-          ₹{v.toLocaleString('en-IN')}
-        </span>
-      ),
-    },
-    {
-      title: 'Payment Mode & Ref',
-      key: 'modeRef',
-      render: (_: any, r: PaymentMadeRecord) => (
-        <div style={{ fontSize: 12 }}>
-          <div style={{ fontWeight: 600, color: '#1E293B' }}>{r.paymentMode}</div>
-          <div style={{ fontSize: 11, color: '#64748B', fontFamily: 'monospace' }}>{r.bankTransactionRef}</div>
+        <div>
+          <div style={{ fontWeight: 900, color: '#0F766E', fontSize: 14 }}>
+            ₹{v.toLocaleString('en-IN')}
+          </div>
+          <div style={{ fontSize: 10.5, color: '#16A34A', fontWeight: 600 }}>Cleared Net of Disc</div>
         </div>
       ),
     },
     {
-      title: 'Bank Account',
-      dataIndex: 'bankAccount',
-      key: 'bankAccount',
-      render: (v: string) => <span style={{ fontSize: 11.5, color: '#475569' }}>{v}</span>,
+      title: 'Bank Mode & Clearing UTR',
+      key: 'modeRef',
+      render: (_: any, r: PaymentMadeVoucher) => (
+        <div>
+          <span
+            style={{
+              display: 'inline-block',
+              padding: '2px 8px',
+              borderRadius: 6,
+              fontSize: 11,
+              fontWeight: 700,
+              backgroundColor: '#EFF6FF',
+              color: '#1E40AF',
+              border: '1px solid #DBEAFE',
+            }}
+          >
+            {r.paymentMode}
+          </span>
+          <div style={{ fontSize: 11, fontFamily: 'monospace', color: '#334155', fontWeight: 600, marginTop: 2 }}>
+            UTR: {r.utrTransactionRef}
+          </div>
+          <div style={{ fontSize: 10.5, color: '#64748B' }}>{r.bankAccount}</div>
+        </div>
+      ),
+    },
+    {
+      title: 'Reconciliation',
+      dataIndex: 'reconciliationStatus',
+      key: 'reconciliationStatus',
+      width: 140,
+      render: (status: string) => (
+        <span
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 4,
+            padding: '3px 10px',
+            borderRadius: 9999,
+            fontSize: 11,
+            fontWeight: 700,
+            backgroundColor: status === 'Reconciled' ? '#ECFDF5' : '#FFFBEB',
+            color: status === 'Reconciled' ? '#047857' : '#B45309',
+            border: `1px solid ${status === 'Reconciled' ? '#A7F3D0' : '#FDE68A'}`,
+          }}
+        >
+          <span
+            style={{
+              width: 6,
+              height: 6,
+              borderRadius: '50%',
+              backgroundColor: status === 'Reconciled' ? '#10B981' : '#F59E0B',
+            }}
+          />
+          {status}
+        </span>
+      ),
     },
     {
       title: 'Status',
       dataIndex: 'status',
       key: 'status',
-      width: 120,
+      width: 110,
       render: (status: string) => {
         const color = status === 'Completed' ? 'success' : status === 'Scheduled' ? 'blue' : 'warning';
-        return <Tag color={color}>{status}</Tag>;
+        return <Tag color={color} style={{ fontWeight: 700, borderRadius: 6 }}>{status}</Tag>;
       },
     },
     {
       title: 'Action',
       key: 'action',
-      width: 90,
+      width: 80,
       align: 'center' as const,
-      render: (_: any, r: PaymentMadeRecord) => (
-        <Button
-          type="text"
-          icon={<Eye size={15} color="#4F46E5" />}
-          title="View Payment Voucher Dossier"
-          onClick={() => {
-            setSelectedRecord(r);
-            setDetailModalOpen(true);
-          }}
-        />
-      ),
+      render: (_: any, r: PaymentMadeVoucher) => {
+        const matchedSup = suppliers.find((s) => s.id === r.supplierId || s.supplierName === r.supplierName);
+
+        const menuItems: MenuProps['items'] = [
+          {
+            key: 'view',
+            label: 'View Payment Dossier',
+            icon: <Eye size={14} style={{ color: '#2563EB' }} />,
+            onClick: () => {
+              setSelectedVoucherRecord(r);
+              setIsDetailModalOpen(true);
+            },
+          },
+          {
+            key: 'voucher',
+            label: 'Download / Print Voucher (PDF)',
+            icon: <Printer size={14} style={{ color: '#1E3A8A' }} />,
+            onClick: () => handleOpenVoucherPrint(r),
+          },
+          {
+            key: 'ledger',
+            label: 'View Supplier Ledger',
+            icon: <BookOpen size={14} style={{ color: '#047857' }} />,
+            onClick: () => {
+              if (matchedSup) handleOpenSupplierLedger(matchedSup);
+              else message.info(`Ledger for ${r.supplierName}`);
+            },
+          },
+          {
+            key: 'disburse',
+            label: 'Pay More Bills for Supplier',
+            icon: <CreditCard size={14} style={{ color: '#7C3AED' }} />,
+            onClick: () => {
+              setTargetSupplierForPayment(matchedSup?.id || undefined);
+              setIsPaymentModalOpen(true);
+            },
+          },
+        ];
+
+        return (
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <Dropdown menu={{ items: menuItems }} trigger={['click']} placement="bottomRight">
+              <Button
+                type="text"
+                size="middle"
+                icon={<MoreVertical size={16} />}
+                style={{
+                  color: '#475569',
+                  width: 32,
+                  height: 32,
+                  borderRadius: 8,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  backgroundColor: '#F8FAFC',
+                  border: '1px solid #E2E8F0',
+                  boxShadow: '0 1px 2px rgba(0,0,0,0.02)',
+                  cursor: 'pointer',
+                }}
+              />
+            </Dropdown>
+          </div>
+        );
+      },
     },
   ];
 
   return (
     <div style={{ padding: '0 0 40px' }}>
-      {/* Title & Action Bar */}
+      {/* 1. Header Bar - Single Unified Row */}
       <div
         style={{
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'center',
           marginBottom: 20,
-          flexWrap: 'wrap',
-          gap: 12,
+          background: '#FFFFFF',
+          padding: '16px 20px',
+          borderRadius: 14,
+          border: '1px solid #E2E8F0',
+          boxShadow: '0 1px 3px rgba(0,0,0,0.02)',
+          flexWrap: 'nowrap',
+          gap: 16,
         }}
       >
-        <div>
-          <Title level={3} style={{ margin: 0, color: '#1E3A8A', fontWeight: 800 }}>
-            Payments Made (Vendor Disbursements)
-          </Title>
-          <Text style={{ color: '#64748B', fontSize: 13 }}>
-            Manage supplier payment vouchers, bank clearing UTR records, bill allocations, and scheduled batch runs.
-          </Text>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
+          <div
+            style={{
+              width: 44,
+              height: 44,
+              borderRadius: 12,
+              background: '#1E3A8A',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              color: '#FFFFFF',
+              boxShadow: '0 4px 12px rgba(30, 58, 138, 0.28)',
+              flexShrink: 0,
+            }}
+          >
+            <CreditCard size={22} />
+          </div>
+          <div>
+            <Title level={4} style={{ margin: 0, color: '#1E3A8A', fontWeight: 800 }}>
+              Supplier Bill Payment & Discount Settlement
+            </Title>
+            <Text style={{ color: '#64748B', fontSize: 12 }}>
+              Manage multi-bill supplier disbursements, early cash settlement discounts, bank UTRs, and ledger reconciliation.
+            </Text>
+          </div>
         </div>
 
-        <Space wrap>
-          <Button icon={<Printer size={14} />} onClick={() => window.print()}>
-            Print Vouchers
+        <Space wrap style={{ flexShrink: 0 }}>
+          <Button
+            icon={<BookOpen size={14} />}
+            onClick={() => {
+              if (suppliers[0]) handleOpenSupplierLedger(suppliers[0]);
+            }}
+            style={{ borderRadius: 8, height: 38, fontWeight: 600, borderColor: '#CBD5E1' }}
+          >
+            Supplier Ledger
           </Button>
-          <Button icon={<Download size={14} />} onClick={() => message.success('Exporting payment vouchers...')}>
-            Export Excel
+          <Button
+            icon={<Download size={14} />}
+            onClick={() => message.success('Exporting payment vouchers report...')}
+            style={{ borderRadius: 8, height: 38, fontWeight: 600, borderColor: '#CBD5E1' }}
+          >
+            Export Register
           </Button>
           <Button
             type="primary"
-            icon={<Plus size={14} />}
-            style={{ background: 'linear-gradient(135deg, #1E3A8A 0%, #4F46E5 100%)', border: 'none' }}
-            onClick={() => setCreateModalOpen(true)}
+            icon={<Plus size={15} />}
+            style={{
+              borderRadius: 8,
+              height: 38,
+              fontWeight: 700,
+              background: 'linear-gradient(135deg, #1E3A8A 0%, #2563EB 100%)',
+              borderColor: '#1E3A8A',
+              boxShadow: '0 2px 8px rgba(37, 99, 235, 0.25)',
+            }}
+            onClick={() => {
+              setTargetSupplierForPayment(undefined);
+              setIsPaymentModalOpen(true);
+            }}
           >
-            Create Payment Voucher
+            Pay Supplier Bills
           </Button>
         </Space>
       </div>
 
-      {/* Exactly 4 Meaningful Summary Cards */}
+      {/* 2. Top 4 High-Impact KPI Cards */}
       <div
         style={{
           display: 'grid',
           gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))',
           gap: 16,
-          marginBottom: 24,
+          marginBottom: 20,
         }}
       >
         <KpiCard
-          title="Total Vendor Disbursements"
+          title="Total Cleared Disbursements"
           value={`₹${summaryMetrics.totalDisbursed.toLocaleString('en-IN')}`}
-          subtitle="Cleared bank disbursements"
-          trend={{ value: '100% matched with bills', isPositive: true }}
+          subtitle="Net settled vendor disbursements"
+          trend={{ value: '100% matched with PO/GRN', isPositive: true }}
           icon={<CreditCard size={20} color="#1E3A8A" />}
           iconBgColor="#EEF2FF"
         />
         <KpiCard
           title="Completed Payment Vouchers"
           value={summaryMetrics.completedCount}
-          subtitle="Supplier bills settled"
-          trend={{ value: 'NEFT & RTGS cleared', isPositive: true }}
+          subtitle="Cleared bank vouchers"
+          trend={{ value: 'RTGS / NEFT verified', isPositive: true }}
           icon={<CheckCircle2 size={20} color="#10B981" />}
           iconBgColor="#ECFDF5"
         />
         <KpiCard
           title="Scheduled Future Outflows"
           value={`₹${summaryMetrics.scheduledDisbursements.toLocaleString('en-IN')}`}
-          subtitle="Batch runs queued for release"
-          trend={{ value: 'Cash flow pre-allocated', isPositive: true }}
+          subtitle="Awaiting automated batch run"
+          trend={{ value: 'Cash flow reserved', isPositive: true }}
           icon={<Clock size={20} color="#EA580C" />}
           iconBgColor="#FFF7ED"
         />
         <KpiCard
-          title="Total Payment Transactions"
-          value={summaryMetrics.totalVouchers}
-          subtitle="Signed payment orders"
-          trend={{ value: 'Full bank reconciliation', isPositive: true }}
+          title="Outstanding Payable Balance"
+          value={`₹${summaryMetrics.totalOutstanding.toLocaleString('en-IN')}`}
+          subtitle="Unpaid supplier invoices"
+          trend={{ value: 'Accounts Payable Live', isPositive: false }}
           icon={<AlertCircle size={20} color="#0D9488" />}
           iconBgColor="#F0FDFA"
         />
       </div>
 
-      {/* Tabs */}
-      <Card
-        bordered
+      {/* 3. Filter Toolbar & Tabs */}
+      <div
         style={{
+          background: '#FFFFFF',
           borderRadius: 14,
-          marginBottom: 16,
+          padding: '12px 18px',
           border: '1px solid #E2E8F0',
-          boxShadow: '0 4px 16px rgba(15, 23, 42, 0.04)',
+          boxShadow: '0 1px 3px rgba(0,0,0,0.02)',
+          marginBottom: 16,
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          flexWrap: 'wrap',
+          gap: 12,
         }}
-        styles={{ body: { padding: '8px 18px 0' } }}
       >
-        <Tabs
-          activeKey={activeTab}
-          onChange={(k: any) => setActiveTab(k)}
-          items={[
-            { key: 'all', label: <span style={{ fontWeight: 700 }}>All Vouchers ({payments.length})</span> },
-            { key: 'Completed', label: <span style={{ fontWeight: 700, color: '#10B981' }}>Cleared Disbursements</span> },
-            { key: 'Scheduled', label: <span style={{ fontWeight: 700, color: '#2563EB' }}>Scheduled Batches</span> },
-          ]}
-        />
-      </Card>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+          <Tabs
+            activeKey={activeTab}
+            onChange={(k: any) => setActiveTab(k)}
+            style={{ marginBottom: 0 }}
+            items={[
+              { key: 'all', label: <span style={{ fontWeight: 700 }}>All Disbursements ({payments.length})</span> },
+              { key: 'Completed', label: <span style={{ fontWeight: 700, color: '#10B981' }}>Cleared (Completed)</span> },
+              { key: 'Scheduled', label: <span style={{ fontWeight: 700, color: '#2563EB' }}>Scheduled Batches</span> },
+            ]}
+          />
+        </div>
 
-      {/* Filter Toolbar */}
-      <Card
-        bordered
-        style={{
-          borderRadius: 14,
-          marginBottom: 16,
-          border: '1px solid #E2E8F0',
-          boxShadow: '0 2px 8px rgba(15, 23, 42, 0.03)',
-        }}
-        styles={{ body: { padding: '14px 18px' } }}
-      >
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 12 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
           <Input
             prefix={<Search size={14} color="#64748B" />}
-            placeholder="Search voucher #, supplier, UTR, bill..."
+            placeholder="Search voucher, supplier, UTR..."
             value={searchText}
             onChange={(e) => setSearchText(e.target.value)}
-            allowClear
+            style={{ width: 230, borderRadius: 8 }}
           />
 
-          <Select value={supplierFilter} onChange={setSupplierFilter}>
-            <Select.Option value="ALL">All Suppliers</Select.Option>
-            <Select.Option value="Bharat Heavy Electricals & Drives">BHEL Drives</Select.Option>
-            <Select.Option value="Rexroth Bosch India Distributors">Rexroth Bosch</Select.Option>
-            <Select.Option value="Schneider Electric Components">Schneider Electric</Select.Option>
-            <Select.Option value="Festo India Automation Ltd">Festo India</Select.Option>
-          </Select>
-        </div>
-      </Card>
+          <Select
+            value={supplierFilter}
+            onChange={setSupplierFilter}
+            style={{ width: 200, borderRadius: 8 }}
+            options={[
+              { label: 'All Suppliers', value: 'ALL' },
+              ...suppliers.map((s) => ({ label: s.supplierName, value: s.supplierName })),
+            ]}
+          />
 
-      {/* Table */}
-      <Card
-        bordered
+          {(searchText || supplierFilter !== 'ALL' || activeTab !== 'all') && (
+            <Button
+              size="small"
+              icon={<RotateCcw size={12} />}
+              onClick={() => {
+                setSearchText('');
+                setSupplierFilter('ALL');
+                setActiveTab('all');
+              }}
+              style={{
+                borderRadius: 8,
+                height: 32,
+                color: '#E11D48',
+                borderColor: '#FECDD3',
+                background: '#FFF1F2',
+                fontWeight: 600,
+              }}
+            >
+              Reset
+            </Button>
+          )}
+        </div>
+      </div>
+
+      {/* 4. Main Vouchers Table */}
+      <div
         style={{
-          borderRadius: 14,
+          background: '#FFFFFF',
+          borderRadius: 16,
           border: '1px solid #E2E8F0',
-          boxShadow: '0 4px 16px rgba(15, 23, 42, 0.04)',
+          overflow: 'hidden',
+          boxShadow: '0 4px 16px rgba(15, 23, 42, 0.03)',
         }}
-        styles={{ body: { padding: 0 } }}
       >
         <Table
           dataSource={filteredData}
           columns={columns}
           rowKey="id"
-          pagination={{ pageSize: 8, showSizeChanger: true, showTotal: (total) => `Total ${total} vouchers` }}
-          scroll={{ x: 1100 }}
+          pagination={{ pageSize: 8 }}
           size="middle"
         />
-      </Card>
+      </div>
 
-      {/* Create Modal */}
+      {/* 5. Complete Multi-Bill Payment Settlement Modal */}
+      <SupplierBillPaymentModal
+        open={isPaymentModalOpen}
+        onClose={() => setIsPaymentModalOpen(false)}
+        suppliers={suppliers}
+        allBills={bills}
+        initialSupplierId={targetSupplierForPayment}
+        onOpenLedger={(sup) => {
+          setSelectedSupplierForLedger(sup);
+          setIsLedgerDrawerOpen(true);
+        }}
+        onPaymentSuccess={(newVoucher, updatedBills) => {
+          setPayments([newVoucher, ...payments]);
+          setBills(updatedBills);
+          // Also automatically prompt printable voucher
+          handleOpenVoucherPrint(newVoucher);
+        }}
+      />
+
+      {/* 6. Printable Payment Voucher Modal */}
+      <PaymentVoucherPrintModal
+        open={isPrintModalOpen}
+        onClose={() => setIsPrintModalOpen(false)}
+        voucher={selectedVoucherForPrint}
+      />
+
+      {/* 7. Supplier Ledger Drawer */}
+      <SupplierLedgerDrawer
+        open={isLedgerDrawerOpen}
+        onClose={() => setIsLedgerDrawerOpen(false)}
+        supplier={selectedSupplierForLedger}
+        ledgerEntries={currentSupplierLedgerEntries}
+        onOpenDocRef={(type, ref) => {
+          message.info(`Navigating to ${type}: ${ref}`);
+        }}
+      />
+
+      {/* 8. Quick Dossier Modal */}
       <Modal
-        open={createModalOpen}
-        title={
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#1E3A8A', fontWeight: 800 }}>
-            <Plus size={18} />
-            <span>Generate Supplier Payment Disbursement Voucher</span>
-          </div>
-        }
-        onCancel={() => setCreateModalOpen(false)}
-        onOk={() => form.submit()}
-        okText="Post Payment Voucher"
-        cancelText="Cancel"
-        width={680}
-      >
-        <Form form={form} layout="vertical" onFinish={handleSavePayment}>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-            <Form.Item name="supplierName" label="Payee Supplier" rules={[{ required: true }]}>
-              <Select placeholder="Select supplier">
-                <Select.Option value="Bharat Heavy Electricals & Drives">Bharat Heavy Electricals & Drives</Select.Option>
-                <Select.Option value="Rexroth Bosch India Distributors">Rexroth Bosch India Distributors</Select.Option>
-                <Select.Option value="Schneider Electric Components">Schneider Electric Components</Select.Option>
-                <Select.Option value="Festo India Automation Ltd">Festo India Automation Ltd</Select.Option>
-              </Select>
-            </Form.Item>
-
-            <Form.Item name="billNumber" label="Target Supplier Bill #" rules={[{ required: true }]} initialValue="BILL-BHEL-882">
-              <Input placeholder="e.g. BILL-BHEL-882" />
-            </Form.Item>
-          </div>
-
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 12 }}>
-            <Form.Item name="amountPaid" label="Payment Amount (₹)" rules={[{ required: true }]}>
-              <InputNumber style={{ width: '100%' }} min={1} placeholder="INR Amount" />
-            </Form.Item>
-
-            <Form.Item name="paymentDate" label="Disbursement Date" initialValue={dayjs()}>
-              <DatePicker style={{ width: '100%' }} />
-            </Form.Item>
-
-            <Form.Item name="paymentMode" label="Payment Mode" initialValue="Bank Transfer (NEFT/RTGS)">
-              <Select>
-                <Select.Option value="Bank Transfer (NEFT/RTGS)">NEFT / RTGS</Select.Option>
-                <Select.Option value="Cheque">Corporate Cheque</Select.Option>
-                <Select.Option value="Corporate Card">Corporate Card</Select.Option>
-              </Select>
-            </Form.Item>
-          </div>
-
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-            <Form.Item name="bankTransactionRef" label="Bank UTR / Cheque #" initialValue="UTR-HDFC-99120">
-              <Input />
-            </Form.Item>
-
-            <Form.Item name="bankAccount" label="Source Bank Account" initialValue="HDFC Corporate Current A/C #5020">
-              <Select>
-                <Select.Option value="HDFC Corporate Current A/C #5020">HDFC Corporate Current A/C #5020</Select.Option>
-                <Select.Option value="ICICI Operational A/C #9914">ICICI Operational A/C #9914</Select.Option>
-              </Select>
-            </Form.Item>
-          </div>
-        </Form>
-      </Modal>
-
-      {/* Detail Modal */}
-      <Modal
-        open={detailModalOpen}
+        open={isDetailModalOpen}
         title={
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#1E3A8A', fontWeight: 800 }}>
             <Layers size={18} />
-            <span>Disbursement Voucher - {selectedRecord?.voucherNumber}</span>
+            <span>Disbursement Voucher Dossier &bull; {selectedVoucherRecord?.voucherNumber}</span>
           </div>
         }
-        onCancel={() => setDetailModalOpen(false)}
+        onCancel={() => setIsDetailModalOpen(false)}
         footer={[
-          <Button key="close" onClick={() => setDetailModalOpen(false)}>
+          <Button key="close" onClick={() => setIsDetailModalOpen(false)}>
             Close
           </Button>,
+          <Button
+            key="print"
+            type="primary"
+            icon={<Printer size={14} />}
+            onClick={() => {
+              if (selectedVoucherRecord) handleOpenVoucherPrint(selectedVoucherRecord);
+              setIsDetailModalOpen(false);
+            }}
+            style={{ background: '#1E3A8A', borderColor: '#1E3A8A' }}
+          >
+            Print Voucher
+          </Button>,
         ]}
-        width={600}
+        width={620}
       >
-        {selectedRecord && (
+        {selectedVoucherRecord && (
           <div style={{ padding: '8px 0' }}>
-            <div style={{ padding: '12px 14px', background: '#F8FAFC', borderRadius: 8, border: '1px solid #E2E8F0', marginBottom: 16 }}>
-              <div style={{ fontWeight: 800, color: '#0F172A', fontSize: 15 }}>{selectedRecord.supplierName}</div>
+            <div
+              style={{
+                padding: '12px 14px',
+                background: '#F8FAFC',
+                borderRadius: 8,
+                border: '1px solid #E2E8F0',
+                marginBottom: 16,
+              }}
+            >
+              <div style={{ fontWeight: 800, color: '#0F172A', fontSize: 15 }}>
+                {selectedVoucherRecord.supplierName}
+              </div>
               <div style={{ fontSize: 12, color: '#64748B', marginTop: 2 }}>
-                Bill Ref: {selectedRecord.billNumber} &bull; Date: {selectedRecord.paymentDate}
+                Bills: <strong>{selectedVoucherRecord.billNumber}</strong> &bull; Date: {selectedVoucherRecord.paymentDate}
               </div>
             </div>
 
             <div style={{ border: '1px solid #E2E8F0', borderRadius: 8, padding: 14 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0', borderBottom: '1px solid #F1F5F9' }}>
-                <span style={{ color: '#64748B' }}>Total Disbursed:</span>
+                <span style={{ color: '#64748B' }}>Total Cleared Amount:</span>
                 <span style={{ fontWeight: 800, color: '#0F766E', fontSize: 16 }}>
-                  ₹{selectedRecord.amountPaid.toLocaleString('en-IN')}
+                  ₹{selectedVoucherRecord.amountPaid.toLocaleString('en-IN')}
                 </span>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0', borderBottom: '1px solid #F1F5F9' }}>
                 <span style={{ color: '#64748B' }}>Payment Mode:</span>
-                <span style={{ fontWeight: 600 }}>{selectedRecord.paymentMode}</span>
+                <span style={{ fontWeight: 600 }}>{selectedVoucherRecord.paymentMode}</span>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0', borderBottom: '1px solid #F1F5F9' }}>
                 <span style={{ color: '#64748B' }}>Bank Reference (UTR):</span>
-                <span style={{ fontFamily: 'monospace', fontWeight: 600 }}>{selectedRecord.bankTransactionRef}</span>
+                <span style={{ fontFamily: 'monospace', fontWeight: 700, color: '#1E3A8A' }}>
+                  {selectedVoucherRecord.utrTransactionRef}
+                </span>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0', borderBottom: '1px solid #F1F5F9' }}>
+                <span style={{ color: '#64748B' }}>Debited Bank Account:</span>
+                <span style={{ fontWeight: 600 }}>{selectedVoucherRecord.bankAccount}</span>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0' }}>
-                <span style={{ color: '#64748B' }}>Disbursed From:</span>
-                <span style={{ fontWeight: 600 }}>{selectedRecord.bankAccount}</span>
+                <span style={{ color: '#64748B' }}>Audit Remarks:</span>
+                <span style={{ fontSize: 12, color: '#334155', maxWidth: 350, textAlign: 'right' }}>
+                  {selectedVoucherRecord.notes || 'Full settlement completed.'}
+                </span>
               </div>
             </div>
           </div>

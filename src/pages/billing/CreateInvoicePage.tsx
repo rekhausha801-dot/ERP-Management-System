@@ -1,22 +1,19 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import {
   Row,
   Col,
-  Card,
   Form,
   Input,
   Select,
   DatePicker,
   Button,
-  Table,
   InputNumber,
-  Divider,
   message,
   Space,
   Modal,
   Tag,
-  Switch,
-  Upload,
+  Checkbox,
+  Tooltip,
 } from 'antd';
 import {
   Plus,
@@ -25,7 +22,6 @@ import {
   Save,
   Send,
   Printer,
-  ChevronRight,
   ArrowLeft,
   Building,
   User,
@@ -33,22 +29,27 @@ import {
   CheckCircle,
   ShieldCheck,
   Package,
-  Layers,
-  Percent,
   FileCheck,
-  AlertCircle,
-  Truck,
-  UploadCloud,
+  Download,
+  Copy,
+  MapPin,
+  Landmark,
+  Edit2,
+  Check,
+  QrCode,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import dayjs from 'dayjs';
 import { InvoiceLineItem, CustomerInvoice } from './billingData';
 
-// Premium Purple ERP Theme
-const ROYAL_PURPLE = '#441A87';
-const PURPLE_LIGHT_BG = '#FAF5FF';
-const PURPLE_BORDER = '#E9D5FF';
-const TEXT_DARK = '#0F172A';
+// Premium Purple & Enterprise Theme from Reference Screenshot
+const THEME_PURPLE = '#5B21B6';
+const THEME_PURPLE_DARK = '#4C1D95';
+const THEME_PURPLE_LIGHT = '#F5F3FF';
+const THEME_PURPLE_BORDER = '#DDD6FE';
+const CARD_BG = '#FFFFFF';
+const BORDER_COLOR = '#E2E8F0';
+const TEXT_MAIN = '#0F172A';
 
 interface ProductPreset {
   id: string;
@@ -58,15 +59,16 @@ interface ProductPreset {
   price: number;
   tax: number;
   unit: string;
+  stock: number;
 }
 
 const AVAILABLE_PRODUCTS: ProductPreset[] = [
-  { id: 'P1', name: 'Siemens 3-Phase Induction Motor 15HP', sku: 'MTR-SIEM-15HP', hsn: '850152', price: 38500, tax: 18, unit: 'Units' },
-  { id: 'P2', name: 'ABB Variable Frequency Drive 11kW', sku: 'DRV-ABB-11KW', hsn: '850440', price: 52000, tax: 18, unit: 'Units' },
-  { id: 'P3', name: 'Schneider Modicon PLC Controller', sku: 'PLC-SCH-M221', hsn: '853710', price: 28000, tax: 18, unit: 'Units' },
-  { id: 'P4', name: 'Rexroth Hydraulic Valve proportional 24V', sku: 'VLV-REX-PROP24', hsn: '848120', price: 19500, tax: 18, unit: 'Units' },
-  { id: 'P5', name: 'Castrol Industrial Synthetic Lubricant 200L', sku: 'LUB-CAS-200L', hsn: '271019', price: 48000, tax: 18, unit: 'Barrels' },
-  { id: 'P6', name: 'Annual Hydraulic AMC Service Pack', sku: 'SRV-HYD-AMC', hsn: '998719', price: 125000, tax: 18, unit: 'Service' },
+  { id: 'P1', name: 'Siemens 3-Phase Induction Motor 15HP', sku: 'MTR-SIEM-15HP', hsn: '850152', price: 38500, tax: 18, unit: 'Units', stock: 14 },
+  { id: 'P2', name: 'Schneider Modicon PLC Controller', sku: 'PLC-SCH-M221', hsn: '853710', price: 28000, tax: 18, unit: 'Units', stock: 22 },
+  { id: 'P3', name: 'ABB Variable Frequency Drive 11kW', sku: 'DRV-ABB-11KW', hsn: '850440', price: 52000, tax: 18, unit: 'Units', stock: 8 },
+  { id: 'P4', name: 'Rexroth Hydraulic Valve Proportional 24V', sku: 'VLV-REX-PROP24', hsn: '848120', price: 19500, tax: 18, unit: 'Units', stock: 35 },
+  { id: 'P5', name: 'Castrol Industrial Synthetic Lubricant 200L', sku: 'LUB-CAS-200L', hsn: '271019', price: 48000, tax: 18, unit: 'Barrels', stock: 12 },
+  { id: 'P6', name: 'Annual Hydraulic AMC Service Pack', sku: 'SRV-HYD-AMC', hsn: '998719', price: 125000, tax: 18, unit: 'Service', stock: 999 },
 ];
 
 const CUSTOMER_OPTIONS = [
@@ -77,9 +79,12 @@ const CUSTOMER_OPTIONS = [
     person: 'Karthik Raja',
     email: 'finance@apexind.com',
     phone: '+91 98401 23456',
-    address: '42 Ambattur Industrial Estate, Chennai 600058',
+    billingAddress: 'Plot 42 Ambattur Industrial Estate, Chennai, Tamil Nadu - 600058',
+    shippingAddress: 'Plot 42 Ambattur Industrial Estate, Chennai, Tamil Nadu - 600058',
     state: 'Tamil Nadu',
     stateCode: '33',
+    salesOrder: 'SO-2026-901',
+    deliveryChallan: 'DC-2026-901',
   },
   {
     code: 'CUST-1002',
@@ -88,9 +93,12 @@ const CUSTOMER_OPTIONS = [
     person: 'Suresh Menon',
     email: 'procure@techvanguard.in',
     phone: '+91 94440 98765',
-    address: '15 Guindy Industrial Area, Chennai 600032',
+    billingAddress: '15 Guindy Industrial Area, Chennai, Tamil Nadu - 600032',
+    shippingAddress: 'Warehouse B, SIDCO Complex, Guindy, Chennai - 600032',
     state: 'Tamil Nadu',
     stateCode: '33',
+    salesOrder: 'SO-2026-904',
+    deliveryChallan: 'DC-2026-904',
   },
   {
     code: 'CUST-1003',
@@ -99,9 +107,12 @@ const CUSTOMER_OPTIONS = [
     person: 'Natarajan S',
     email: 'accounts@kovaicast.com',
     phone: '+91 97890 11223',
-    address: '78 Foundry Road, Peelamedu, Coimbatore 641004',
+    billingAddress: '78 Foundry Road, Peelamedu, Coimbatore, Tamil Nadu - 641004',
+    shippingAddress: '78 Foundry Road, Peelamedu, Coimbatore, Tamil Nadu - 641004',
     state: 'Tamil Nadu',
     stateCode: '33',
+    salesOrder: 'SO-2026-882',
+    deliveryChallan: 'DC-2026-882',
   },
   {
     code: 'CUST-1004',
@@ -110,11 +121,35 @@ const CUSTOMER_OPTIONS = [
     person: 'Gautam Rao',
     email: 'billing@deltarobotics.io',
     phone: '+91 98840 55443',
-    address: 'Plot 22 Whitefield Tech Zone, Bengaluru 560066',
+    billingAddress: 'Plot 22 Whitefield Tech Zone, Bengaluru, Karnataka - 560066',
+    shippingAddress: 'Plant 4, Electronic City Phase 1, Bengaluru, Karnataka - 560100',
     state: 'Karnataka',
     stateCode: '29',
+    salesOrder: 'SO-2026-915',
+    deliveryChallan: 'DC-2026-915',
   },
 ];
+
+const BANK_PRESETS: Record<string, { bankName: string; account: string; ifsc: string; branch: string }> = {
+  'HDFC Bank - Current (Chennai)': {
+    bankName: 'HDFC Bank Ltd',
+    account: '50200088192031',
+    ifsc: 'HDFC0000128',
+    branch: 'Anna Nagar, Chennai',
+  },
+  'ICICI Bank - Operating (Chennai)': {
+    bankName: 'ICICI Bank Ltd',
+    account: '000205018492',
+    ifsc: 'ICIC0000002',
+    branch: 'Nungambakkam, Chennai',
+  },
+  'State Bank of India (Coimbatore)': {
+    bankName: 'State Bank of India',
+    account: '304918294819',
+    ifsc: 'SBIN0001042',
+    branch: 'Main Branch, Coimbatore',
+  },
+};
 
 export const CreateInvoicePage: React.FC = () => {
   const navigate = useNavigate();
@@ -130,38 +165,82 @@ export const CreateInvoicePage: React.FC = () => {
       quantity: 2,
       unit: 'Units',
       unitPrice: 38500,
+      discountPercent: 5,
+      taxRate: 18,
+      taxAmount: 13167,
+      lineTotal: 86317,
+    },
+    {
+      id: 'ITM-INIT-2',
+      name: 'Schneider Modicon PLC Controller',
+      sku: 'PLC-SCH-M221',
+      hsnSac: '853710',
+      quantity: 1,
+      unit: 'Units',
+      unitPrice: 28000,
       discountPercent: 0,
       taxRate: 18,
-      taxAmount: 13860,
-      lineTotal: 90860,
+      taxAmount: 5040,
+      lineTotal: 33040,
     },
   ]);
 
-  const [shippingCharges, setShippingCharges] = useState<number>(1500);
-  const [otherCharges, setOtherCharges] = useState<number>(0);
-  const [additionalDiscount, setAdditionalDiscount] = useState<number>(0);
-  const [selectedCustomerState, setSelectedCustomerState] = useState<string>('Tamil Nadu');
+  const [selectedPlaceOfSupply, setSelectedPlaceOfSupply] = useState<string>('Tamil Nadu (33)');
+  const [selectedTaxType, setSelectedTaxType] = useState<string>('CGST + SGST (Intra-State)');
+  const [sameAsBilling, setSameAsBilling] = useState<boolean>(true);
   const [isPreviewOpen, setIsPreviewOpen] = useState<boolean>(false);
+  const [selectedBankKey, setSelectedBankKey] = useState<string>('HDFC Bank - Current (Chennai)');
+
+  // Determine Inter-state vs Intra-state
+  const isInterState = useMemo(() => {
+    return selectedTaxType.includes('IGST') || (!selectedPlaceOfSupply.toLowerCase().includes('tamil nadu') && !selectedPlaceOfSupply.includes('33'));
+  }, [selectedPlaceOfSupply, selectedTaxType]);
 
   // Customer Selection Handler
   const handleCustomerSelect = (customerCode: string) => {
     const cust = CUSTOMER_OPTIONS.find((c) => c.code === customerCode);
     if (cust) {
-      setSelectedCustomerState(cust.state);
+      const pos = `${cust.state} (${cust.stateCode})`;
+      const isInter = cust.stateCode !== '33';
+      const taxT = isInter ? 'IGST (Inter-State)' : 'CGST + SGST (Intra-State)';
+      setSelectedPlaceOfSupply(pos);
+      setSelectedTaxType(taxT);
+      setSameAsBilling(cust.billingAddress === cust.shippingAddress);
+
       form.setFieldsValue({
+        customerCode: cust.code,
         customerName: cust.name,
         contactPerson: cust.person,
         customerEmail: cust.email,
         customerPhone: cust.phone,
         gstin: cust.gstin,
-        billingAddress: cust.address,
-        shippingAddress: cust.address,
-        placeOfSupply: `${cust.state} (${cust.stateCode})`,
+        billingAddress: cust.billingAddress,
+        shippingAddress: cust.shippingAddress,
+        placeOfSupply: pos,
+        taxType: taxT,
+        salesOrderRef: cust.salesOrder,
+        deliveryChallanRef: cust.deliveryChallan,
       });
+
+      recalculateTaxes(items);
     }
   };
 
-  // Add Item
+  const recalculateTaxes = (lineItems: InvoiceLineItem[]) => {
+    const updated = lineItems.map((item) => {
+      const base = item.quantity * item.unitPrice;
+      const disc = (base * (item.discountPercent || 0)) / 100;
+      const taxable = base - disc;
+      const taxAmt = (taxable * (item.taxRate || 0)) / 100;
+      return {
+        ...item,
+        taxAmount: taxAmt,
+        lineTotal: taxable + taxAmt,
+      };
+    });
+    setItems(updated);
+  };
+
   const handleAddItem = (productId: string) => {
     const p = AVAILABLE_PRODUCTS.find((prod) => prod.id === productId);
     if (!p) return;
@@ -188,13 +267,12 @@ export const CreateInvoicePage: React.FC = () => {
     setItems([...items, newItem]);
   };
 
-  // Update item field
   const updateItem = (id: string, field: keyof InvoiceLineItem, val: any) => {
     setItems((prev) =>
       prev.map((item) => {
         if (item.id === id) {
           const updated = { ...item, [field]: val };
-          const base = updated.quantity * updated.unitPrice;
+          const base = (updated.quantity || 0) * (updated.unitPrice || 0);
           const disc = (base * (updated.discountPercent || 0)) / 100;
           const taxable = base - disc;
           const taxAmt = (taxable * (updated.taxRate || 0)) / 100;
@@ -208,163 +286,155 @@ export const CreateInvoicePage: React.FC = () => {
   };
 
   const removeItem = (id: string) => {
+    if (items.length === 1) {
+      message.warning('Invoice must contain at least one line item.');
+      return;
+    }
     setItems(items.filter((i) => i.id !== id));
   };
 
-  // Dynamic GST & Totals Calculations
-  const subtotal = items.reduce((acc, i) => acc + i.quantity * i.unitPrice, 0);
-  const itemDiscounts = items.reduce((acc, i) => acc + (i.quantity * i.unitPrice * i.discountPercent) / 100, 0);
-  const taxableAmount = Math.max(0, subtotal - itemDiscounts - additionalDiscount);
+  // Calculations
+  const grossSubtotal = useMemo(() => {
+    return items.reduce((acc, i) => acc + (i.quantity || 0) * (i.unitPrice || 0), 0);
+  }, [items]);
 
-  // Intra-state (CGST + SGST) vs Inter-state (IGST)
-  const isInterState = selectedCustomerState !== 'Tamil Nadu';
-  const totalTax = items.reduce((acc, i) => acc + i.taxAmount, 0);
-  const cgst = isInterState ? 0 : totalTax / 2;
-  const sgst = isInterState ? 0 : totalTax / 2;
-  const igst = isInterState ? totalTax : 0;
+  const totalItemDiscounts = useMemo(() => {
+    return items.reduce((acc, i) => {
+      const base = (i.quantity || 0) * (i.unitPrice || 0);
+      return acc + (base * (i.discountPercent || 0)) / 100;
+    }, 0);
+  }, [items]);
 
-  const rawGrandTotal = taxableAmount + totalTax + shippingCharges + otherCharges;
+  const taxableAmount = useMemo(() => {
+    return Math.max(0, grossSubtotal - totalItemDiscounts);
+  }, [grossSubtotal, totalItemDiscounts]);
+
+  const combinedTotalTax = useMemo(() => {
+    return items.reduce((acc, i) => acc + (i.taxAmount || 0), 0);
+  }, [items]);
+
+  const cgst = isInterState ? 0 : combinedTotalTax / 2;
+  const sgst = isInterState ? 0 : combinedTotalTax / 2;
+  const igst = isInterState ? combinedTotalTax : 0;
+
+  const rawGrandTotal = taxableAmount + combinedTotalTax;
   const grandTotal = Math.round(rawGrandTotal);
-  const roundOff = Number((grandTotal - rawGrandTotal).toFixed(2));
 
   const handleSaveInvoice = (status: 'Draft' | 'Sent') => {
     if (items.length === 0) {
-      message.error('Please add at least one line item to generate invoice.');
+      message.error('Please add at least one line item.');
       return;
     }
 
     form.validateFields().then((vals) => {
-      const generatedInvoice: CustomerInvoice = {
+      const invoiceNum = vals.invoiceNumber || 'INV-2026-8866';
+      const newInvoice: CustomerInvoice = {
         id: `INV-${Date.now()}`,
-        invoiceNumber: vals.invoiceNumber || `INV-2026-${Math.floor(1000 + Math.random() * 9000)}`,
-        invoiceType: vals.invoiceType || 'Sales Invoice',
+        invoiceNumber: invoiceNum,
+        invoiceType: vals.invoiceType || 'Sales Invoice (Regular GST)',
         customerCode: vals.customerCode || 'CUST-1001',
         customerName: vals.customerName || 'Apex Industrial Dynamics Ltd',
         contactPerson: vals.contactPerson || 'Karthik Raja',
         customerEmail: vals.customerEmail || 'finance@apexind.com',
         customerPhone: vals.customerPhone || '+91 98401 23456',
         gstin: vals.gstin || '33AABCA1234F1Z8',
-        billingAddress: vals.billingAddress || '42 Ambattur Industrial Estate, Chennai 600058',
-        shippingAddress: vals.shippingAddress || vals.billingAddress || '42 Ambattur Industrial Estate, Chennai 600058',
-        salesOrderRef: vals.salesOrderRef || 'SO-2026-105',
-        branch: vals.branch || 'Chennai HQ',
-        salesperson: vals.salesperson || 'Priya Sharma',
-        invoiceDate: vals.invoiceDate ? vals.invoiceDate.format('YYYY-MM-DD') : dayjs().format('YYYY-MM-DD'),
-        dueDate: vals.dueDate ? vals.dueDate.format('YYYY-MM-DD') : dayjs().add(15, 'day').format('YYYY-MM-DD'),
+        billingAddress: vals.billingAddress || 'Plot 42 Ambattur Industrial Estate, Chennai, Tamil Nadu - 600058',
+        shippingAddress: vals.shippingAddress || vals.billingAddress,
+        salesOrderRef: vals.salesOrderRef || 'SO-2026-901',
+        deliveryChallanRef: vals.deliveryChallanRef || 'DC-2026-901',
+        branch: vals.branch || 'Chennai HQ (33)',
+        salesperson: 'Admin User',
+        invoiceDate: vals.invoiceDate ? vals.invoiceDate.format('YYYY-MM-DD') : '2026-11-24',
+        dueDate: vals.dueDate ? vals.dueDate.format('YYYY-MM-DD') : '2026-12-09',
         items: items,
-        subtotal: subtotal,
-        itemDiscount: itemDiscounts,
-        additionalDiscount: additionalDiscount,
+        subtotal: grossSubtotal,
+        itemDiscount: totalItemDiscounts,
+        additionalDiscount: 0,
         taxableAmount: taxableAmount,
         cgst: cgst,
         sgst: sgst,
         igst: igst,
         cess: 0,
-        shippingCharges: shippingCharges,
-        additionalCharges: otherCharges,
-        roundOff: roundOff,
+        shippingCharges: 0,
+        additionalCharges: 0,
+        roundOff: 0,
         grandTotal: grandTotal,
         paidAmount: 0,
         balanceDue: grandTotal,
         paymentStatus: 'Unpaid',
         status: status,
         paymentTerms: vals.paymentTerms || 'Net 15 Days',
-        notes: vals.customerNotes || 'Goods delivered with standard manufacturer warranty.',
-        termsConditions: vals.termsConditions,
+        notes: vals.customerNotes,
+        termsConditions: vals.internalNotes,
       };
 
-      // Save to localStorage
-      const existingRaw = localStorage.getItem('erp_invoices_list_v2');
-      const existing: CustomerInvoice[] = existingRaw ? JSON.parse(existingRaw) : [];
-      localStorage.setItem('erp_invoices_list_v2', JSON.stringify([generatedInvoice, ...existing]));
+      try {
+        const existingRaw = localStorage.getItem('erp_invoices_list_v2');
+        const existing: CustomerInvoice[] = existingRaw ? JSON.parse(existingRaw) : [];
+        localStorage.setItem('erp_invoices_list_v2', JSON.stringify([newInvoice, ...existing]));
+      } catch (err) {
+        console.error('Failed to store invoice', err);
+      }
 
-      message.success(`Invoice ${generatedInvoice.invoiceNumber} ${status === 'Draft' ? 'saved as Draft' : 'Generated & Sent'} successfully!`);
+      message.success(
+        status === 'Draft'
+          ? `Invoice ${invoiceNum} saved as Draft.`
+          : `Invoice ${invoiceNum} created successfully!`
+      );
       navigate('/app/sales/invoices');
     });
   };
 
   return (
-    <div style={{ padding: '0 4px', display: 'flex', flexDirection: 'column', gap: 16 }}>
-      {/* 1. Header with Breadcrumb and Action Buttons */}
+    <div style={{ padding: '16px 22px', backgroundColor: '#F8FAFC', minHeight: '100vh', fontFamily: 'inherit' }}>
+      {/* Top Header Bar */}
       <div
         style={{
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'center',
-          gap: 16,
-          padding: '12px 20px',
-          backgroundColor: PURPLE_LIGHT_BG,
-          borderRadius: 16,
-          border: `1px solid ${PURPLE_BORDER}`,
-          flexWrap: 'nowrap',
-          width: '100%',
-          boxSizing: 'border-box',
+          marginBottom: 16,
+          backgroundColor: '#FFFFFF',
+          padding: '12px 18px',
+          borderRadius: 12,
+          border: `1px solid ${BORDER_COLOR}`,
+          boxShadow: '0 1px 3px rgba(0,0,0,0.03)',
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 14, minWidth: 0, flex: 1 }}>
-          <div
-            style={{
-              width: 42,
-              height: 42,
-              borderRadius: 12,
-              backgroundColor: '#EDE7F6',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              color: ROYAL_PURPLE,
-              boxShadow: '0 2px 8px rgba(68, 26, 135, 0.12)',
-              flexShrink: 0,
-            }}
-          >
-            <FileText size={22} />
-          </div>
-          <div style={{ minWidth: 0 }}>
-            <h1 style={{ margin: 0, fontSize: 20, fontWeight: 800, color: TEXT_DARK, letterSpacing: '-0.02em', whiteSpace: 'nowrap' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <Button
+            type="text"
+            icon={<ArrowLeft size={16} />}
+            onClick={() => navigate('/app/sales/invoices')}
+            style={{ borderRadius: 8, height: 36, width: 36, display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: '#F1F5F9' }}
+          />
+          <div>
+            <h1 style={{ margin: 0, fontSize: 19, fontWeight: 800, color: TEXT_MAIN, letterSpacing: '-0.02em' }}>
               Create Customer Invoice
             </h1>
-            <p style={{ margin: 0, fontSize: 12, color: '#6B7280', fontWeight: 500, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-              Generate compliant GST tax invoices, billing manifests, line items, and payment instructions.
+            <p style={{ margin: 0, fontSize: 12, color: '#64748B' }}>
+              Enterprise GST Tax Invoicing &bull; Auto Place of Supply &bull; Multi-Line Product Table
             </p>
           </div>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
-          <Button
-            icon={<ArrowLeft size={14} />}
-            onClick={() => navigate('/app/sales/invoices')}
-            style={{ borderRadius: 10, height: 38, fontWeight: 600, borderColor: '#CBD5E1', color: '#475569' }}
-          >
-            Back
-          </Button>
-          <Button
-            icon={<FileCheck size={14} />}
-            onClick={() => setIsPreviewOpen(true)}
-            style={{ borderRadius: 10, height: 38, fontWeight: 600, borderColor: '#CBD5E1', color: '#334155' }}
-          >
-            Preview Invoice
-          </Button>
-          <Button
-            icon={<Save size={14} />}
-            onClick={() => handleSaveInvoice('Draft')}
-            style={{ borderRadius: 10, height: 38, fontWeight: 600, borderColor: '#CBD5E1', color: '#334155' }}
-          >
-            Save as Draft
-          </Button>
-          <Button
-            type="primary"
-            icon={<Send size={15} />}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <Tag
+            color="success"
+            icon={<CheckCircle size={13} style={{ marginRight: 4 }} />}
             style={{
-              backgroundColor: ROYAL_PURPLE,
-              borderColor: ROYAL_PURPLE,
-              borderRadius: 10,
+              padding: '4px 12px',
+              borderRadius: 20,
+              fontSize: 12,
               fontWeight: 700,
-              height: 38,
-              padding: '0 18px',
+              border: '1px solid #86EFAC',
+              backgroundColor: '#F0FDF4',
+              color: '#15803D',
+              margin: 0,
             }}
-            onClick={() => handleSaveInvoice('Sent')}
           >
-            Generate & Send
-          </Button>
+            GST Compliant
+          </Tag>
         </div>
       </div>
 
@@ -372,289 +442,575 @@ export const CreateInvoicePage: React.FC = () => {
         form={form}
         layout="vertical"
         initialValues={{
-          invoiceNumber: `INV-2026-${Math.floor(1000 + Math.random() * 9000)}`,
-          invoiceType: 'Sales Invoice',
-          invoiceDate: dayjs(),
-          dueDate: dayjs().add(15, 'day'),
-          branch: 'Chennai HQ',
-          salesperson: 'Priya Sharma',
+          invoiceNumber: 'INV-2026-8866',
+          invoiceType: 'Sales Invoice (Regular GST)',
+          invoiceDate: dayjs('2026-11-24'),
+          dueDate: dayjs('2026-12-09'),
+          branch: 'Chennai HQ (33)',
+          salesOrderRef: 'SO-2026-901',
+          deliveryChallanRef: 'DC-2026-901',
+          placeOfSupply: 'Tamil Nadu (33)',
+          taxType: 'CGST + SGST (Intra-State)',
           customerCode: 'CUST-1001',
           customerName: 'Apex Industrial Dynamics Ltd',
           gstin: '33AABCA1234F1Z8',
           contactPerson: 'Karthik Raja',
-          customerEmail: 'finance@apexind.com',
           customerPhone: '+91 98401 23456',
-          billingAddress: '42 Ambattur Industrial Estate, Chennai 600058',
-          shippingAddress: '42 Ambattur Industrial Estate, Chennai 600058',
-          placeOfSupply: 'Tamil Nadu (33)',
-          reverseCharge: false,
+          customerEmail: 'finance@apexind.com',
+          billingAddress: 'Plot 42 Ambattur Industrial Estate, Chennai, Tamil Nadu - 600058',
+          shippingAddress: 'Plot 42 Ambattur Industrial Estate, Chennai, Tamil Nadu - 600058',
           paymentTerms: 'Net 15 Days',
-          salesOrderRef: 'SO-2026-901',
-          deliveryChallanRef: 'DC-2026-901',
-          termsConditions: '1. Goods once inspected and sold will not be accepted back without clearance. 2. Overdue payments attract 18% p.a. interest.',
-          bankDetails: 'HDFC Bank Ltd, Account: 50200088192031, IFSC: HDFC0000128, Branch: Anna Nagar, Chennai',
+          paymentMethod: 'Bank Transfer (NEFT/RTGS)',
+          bankAccountSelect: 'HDFC Bank - Current (Chennai)',
+          customerNotes: 'Standard 12 months comprehensive manufacturer warranty included with shipment.',
+          internalNotes: 'Dispatched through authorized fleet logistics. Client PO approved by management.',
+          reverseCharge: 'No',
+          eInvoiceReq: 'Yes',
+          irnNumber: '123456789012345',
+          ackNumber: 'E123456789012 &bull; 24/11/2026',
         }}
       >
-        {/* Row 1: Section A (Invoice Information) & Section B (Customer & Billing) */}
-        <Row gutter={[16, 16]}>
-          {/* Section A: Invoice Information */}
-          <Col xs={24} lg={12}>
-            <div
+        {/* Section 1: Invoice Header & References */}
+        <div
+          style={{
+            background: CARD_BG,
+            borderRadius: 12,
+            padding: '16px 20px',
+            border: `1px solid ${BORDER_COLOR}`,
+            marginBottom: 16,
+            boxShadow: '0 1px 3px rgba(0,0,0,0.02)',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14 }}>
+            <span
               style={{
-                backgroundColor: '#FFFFFF',
-                borderRadius: 18,
-                padding: '22px 24px',
-                border: '1px solid #EDE9FE',
-                boxShadow: '0 4px 16px rgba(68, 26, 135, 0.04)',
-                height: '100%',
+                width: 22,
+                height: 22,
+                borderRadius: '50%',
+                backgroundColor: THEME_PURPLE,
+                color: '#FFFFFF',
+                fontSize: 12,
+                fontWeight: 800,
                 display: 'flex',
-                flexDirection: 'column',
+                alignItems: 'center',
+                justifyContent: 'center',
               }}
             >
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 10,
-                  paddingBottom: 14,
-                  marginBottom: 18,
-                  borderBottom: '1px solid #F1F5F9',
-                }}
+              1
+            </span>
+            <span style={{ fontSize: 14.5, fontWeight: 800, color: TEXT_MAIN }}>
+              Invoice Header & References
+            </span>
+          </div>
+
+          {/* Row 1 */}
+          <Row gutter={12}>
+            <Col span={5}>
+              <Form.Item
+                label={<span style={{ fontSize: 11.5, fontWeight: 700, color: '#475569' }}>Invoice Number <span style={{ color: '#EF4444' }}>*</span></span>}
+                name="invoiceNumber"
+                rules={[{ required: true }]}
+                style={{ marginBottom: 12 }}
               >
-                <div
-                  style={{
-                    width: 34,
-                    height: 34,
-                    borderRadius: 10,
-                    backgroundColor: '#FAF5FF',
-                    border: '1px solid #E9D5FF',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    color: ROYAL_PURPLE,
+                <Input
+                  suffix={<Copy size={13} color="#94A3B8" style={{ cursor: 'pointer' }} onClick={() => message.info('Copied Invoice #')} />}
+                  style={{ height: 36, borderRadius: 8, fontWeight: 700, color: TEXT_MAIN }}
+                />
+              </Form.Item>
+            </Col>
+
+            <Col span={5}>
+              <Form.Item
+                label={<span style={{ fontSize: 11.5, fontWeight: 700, color: '#475569' }}>Invoice Type <span style={{ color: '#EF4444' }}>*</span></span>}
+                name="invoiceType"
+                rules={[{ required: true }]}
+                style={{ marginBottom: 12 }}
+              >
+                <Select
+                  style={{ height: 36 }}
+                  options={[
+                    { value: 'Sales Invoice (Regular GST)', label: 'Sales Invoice (Regular GST)' },
+                    { value: 'Credit Note', label: 'Credit Note' },
+                    { value: 'Debit Note', label: 'Debit Note' },
+                  ]}
+                />
+              </Form.Item>
+            </Col>
+
+            <Col span={5}>
+              <Form.Item
+                label={<span style={{ fontSize: 11.5, fontWeight: 700, color: '#475569' }}>Invoice Date <span style={{ color: '#EF4444' }}>*</span></span>}
+                name="invoiceDate"
+                rules={[{ required: true }]}
+                style={{ marginBottom: 12 }}
+              >
+                <DatePicker format="DD/MM/YYYY" style={{ width: '100%', height: 36, borderRadius: 8 }} />
+              </Form.Item>
+            </Col>
+
+            <Col span={4}>
+              <Form.Item
+                label={<span style={{ fontSize: 11.5, fontWeight: 700, color: '#475569' }}>Payment Due Date <span style={{ color: '#EF4444' }}>*</span></span>}
+                name="dueDate"
+                rules={[{ required: true }]}
+                style={{ marginBottom: 12 }}
+              >
+                <DatePicker format="DD/MM/YYYY" style={{ width: '100%', height: 36, borderRadius: 8 }} />
+              </Form.Item>
+            </Col>
+
+            <Col span={5}>
+              <Form.Item
+                label={<span style={{ fontSize: 11.5, fontWeight: 700, color: '#475569' }}>Branch / Billing Depot <span style={{ color: '#EF4444' }}>*</span></span>}
+                name="branch"
+                rules={[{ required: true }]}
+                style={{ marginBottom: 12 }}
+              >
+                <Select
+                  style={{ height: 36 }}
+                  options={[
+                    { value: 'Chennai HQ (33)', label: 'Chennai HQ (33)' },
+                    { value: 'Coimbatore Hub (33)', label: 'Coimbatore Hub (33)' },
+                    { value: 'Bengaluru Tech Hub (29)', label: 'Bengaluru Tech Hub (29)' },
+                  ]}
+                />
+              </Form.Item>
+            </Col>
+          </Row>
+
+          {/* Row 2 */}
+          <Row gutter={12}>
+            <Col span={5}>
+              <Form.Item
+                label={<span style={{ fontSize: 11.5, fontWeight: 700, color: '#475569' }}>Related Sales Order</span>}
+                name="salesOrderRef"
+                style={{ marginBottom: 0 }}
+              >
+                <Input style={{ height: 36, borderRadius: 8 }} />
+              </Form.Item>
+            </Col>
+
+            <Col span={5}>
+              <Form.Item
+                label={<span style={{ fontSize: 11.5, fontWeight: 700, color: '#475569' }}>Related Delivery Challan</span>}
+                name="deliveryChallanRef"
+                style={{ marginBottom: 0 }}
+              >
+                <Input style={{ height: 36, borderRadius: 8 }} />
+              </Form.Item>
+            </Col>
+
+            <Col span={5}>
+              <Form.Item
+                label={<span style={{ fontSize: 11.5, fontWeight: 700, color: '#475569' }}>Place of Supply <span style={{ color: '#EF4444' }}>*</span></span>}
+                name="placeOfSupply"
+                rules={[{ required: true }]}
+                style={{ marginBottom: 0 }}
+              >
+                <Select
+                  style={{ height: 36 }}
+                  onChange={(val) => {
+                    setSelectedPlaceOfSupply(val);
+                    const isInter = !val.includes('33');
+                    const tt = isInter ? 'IGST (Inter-State)' : 'CGST + SGST (Intra-State)';
+                    setSelectedTaxType(tt);
+                    form.setFieldsValue({ taxType: tt });
+                    recalculateTaxes(items);
                   }}
+                  options={[
+                    { value: 'Tamil Nadu (33)', label: 'Tamil Nadu (33)' },
+                    { value: 'Karnataka (29)', label: 'Karnataka (29)' },
+                    { value: 'Kerala (32)', label: 'Kerala (32)' },
+                    { value: 'Andhra Pradesh (37)', label: 'Andhra Pradesh (37)' },
+                    { value: 'Maharashtra (27)', label: 'Maharashtra (27)' },
+                  ]}
+                />
+              </Form.Item>
+            </Col>
+
+            <Col span={9}>
+              <Form.Item
+                label={<span style={{ fontSize: 11.5, fontWeight: 700, color: '#475569' }}>Tax Type <span style={{ color: '#EF4444' }}>*</span></span>}
+                name="taxType"
+                rules={[{ required: true }]}
+                style={{ marginBottom: 0 }}
+              >
+                <Select
+                  style={{ height: 36 }}
+                  value={selectedTaxType}
+                  onChange={(val) => {
+                    setSelectedTaxType(val);
+                    recalculateTaxes(items);
+                  }}
+                  options={[
+                    { value: 'CGST + SGST (Intra-State)', label: 'CGST + SGST (Intra-State)' },
+                    { value: 'IGST (Inter-State)', label: 'IGST (Inter-State)' },
+                  ]}
+                />
+              </Form.Item>
+            </Col>
+          </Row>
+        </div>
+
+        {/* Section 2 & 3: Customer Details (Left) + Payment & Terms (Right) */}
+        <Row gutter={16} style={{ marginBottom: 16 }}>
+          {/* Section 2: Customer & Billing Details */}
+          <Col span={14}>
+            <div
+              style={{
+                background: CARD_BG,
+                borderRadius: 12,
+                padding: '16px 20px',
+                border: `1px solid ${BORDER_COLOR}`,
+                height: '100%',
+                boxShadow: '0 1px 3px rgba(0,0,0,0.02)',
+              }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <span
+                    style={{
+                      width: 22,
+                      height: 22,
+                      borderRadius: '50%',
+                      backgroundColor: THEME_PURPLE,
+                      color: '#FFFFFF',
+                      fontSize: 12,
+                      fontWeight: 800,
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
+                    2
+                  </span>
+                  <span style={{ fontSize: 14.5, fontWeight: 800, color: TEXT_MAIN }}>
+                    Customer & Billing Details
+                  </span>
+                </div>
+
+                <Checkbox
+                  checked={sameAsBilling}
+                  onChange={(e) => {
+                    setSameAsBilling(e.target.checked);
+                    if (e.target.checked) {
+                      form.setFieldsValue({ shippingAddress: form.getFieldValue('billingAddress') });
+                    }
+                  }}
+                  style={{ color: THEME_PURPLE, fontWeight: 600, fontSize: 12 }}
                 >
-                  <FileText size={17} />
-                </div>
-                <div>
-                  <h3 style={{ margin: 0, fontSize: 15, fontWeight: 800, color: TEXT_DARK, letterSpacing: '-0.01em' }}>
-                    A. Invoice Information
-                  </h3>
-                  <div style={{ fontSize: 11.5, color: '#64748B' }}>Primary reference numbers, dates, and billing depot</div>
-                </div>
+                  Shipping address same as billing address
+                </Checkbox>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
-                <Form.Item label={<span style={{ fontSize: 12, fontWeight: 700, color: '#334155' }}>Invoice Number</span>} name="invoiceNumber" rules={[{ required: true }]}>
-                  <Input style={{ height: 40, borderRadius: 10, fontWeight: 800, color: ROYAL_PURPLE, backgroundColor: '#FAF5FF', borderColor: '#E9D5FF' }} />
-                </Form.Item>
+              <Row gutter={14}>
+                {/* Left col: customer fields */}
+                <Col span={12}>
+                  <Form.Item
+                    label={<span style={{ fontSize: 11.5, fontWeight: 700, color: '#475569' }}>Registered Customer <span style={{ color: '#EF4444' }}>*</span></span>}
+                    name="customerCode"
+                    rules={[{ required: true }]}
+                    style={{ marginBottom: 10 }}
+                  >
+                    <Select
+                      showSearch
+                      style={{ height: 36 }}
+                      onChange={handleCustomerSelect}
+                      options={CUSTOMER_OPTIONS.map((c) => ({
+                        value: c.code,
+                        label: `${c.name} (${c.code})`,
+                      }))}
+                    />
+                  </Form.Item>
 
-                <Form.Item label={<span style={{ fontSize: 12, fontWeight: 700, color: '#334155' }}>Invoice Type</span>} name="invoiceType" rules={[{ required: true }]}>
-                  <Select
-                    style={{ height: 40 }}
-                    options={[
-                      { value: 'Sales Invoice', label: 'Sales Invoice' },
-                      { value: 'Service Invoice', label: 'Service Invoice' },
-                      { value: 'Tax Invoice', label: 'Tax Invoice' },
-                      { value: 'Proforma Invoice', label: 'Proforma Invoice' },
-                    ]}
-                  />
-                </Form.Item>
-              </div>
+                  <Form.Item
+                    label={<span style={{ fontSize: 11.5, fontWeight: 700, color: '#475569' }}>Customer GSTIN / UIN</span>}
+                    name="gstin"
+                    style={{ marginBottom: 10 }}
+                  >
+                    <Input style={{ height: 36, borderRadius: 8, fontWeight: 600 }} />
+                  </Form.Item>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
-                <Form.Item label={<span style={{ fontSize: 12, fontWeight: 700, color: '#334155' }}>Invoice Date</span>} name="invoiceDate" rules={[{ required: true }]}>
-                  <DatePicker style={{ width: '100%', height: 40, borderRadius: 10, borderColor: '#CBD5E1' }} />
-                </Form.Item>
+                  <Form.Item
+                    label={<span style={{ fontSize: 11.5, fontWeight: 700, color: '#475569' }}>Contact Person</span>}
+                    name="contactPerson"
+                    style={{ marginBottom: 10 }}
+                  >
+                    <Input style={{ height: 36, borderRadius: 8 }} />
+                  </Form.Item>
 
-                <Form.Item label={<span style={{ fontSize: 12, fontWeight: 700, color: '#334155' }}>Payment Due Date</span>} name="dueDate" rules={[{ required: true }]}>
-                  <DatePicker style={{ width: '100%', height: 40, borderRadius: 10, borderColor: '#CBD5E1' }} />
-                </Form.Item>
-              </div>
+                  <Form.Item
+                    label={<span style={{ fontSize: 11.5, fontWeight: 700, color: '#475569' }}>Mobile / Phone</span>}
+                    name="customerPhone"
+                    style={{ marginBottom: 10 }}
+                  >
+                    <Input prefix={<span style={{ color: '#64748B', fontSize: 12 }}>📞</span>} style={{ height: 36, borderRadius: 8 }} />
+                  </Form.Item>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
-                <Form.Item label={<span style={{ fontSize: 12, fontWeight: 700, color: '#334155' }}>Branch / Billing Depot</span>} name="branch" rules={[{ required: true }]}>
-                  <Select
-                    style={{ height: 40 }}
-                    options={[
-                      { value: 'Chennai HQ', label: 'Chennai HQ' },
-                      { value: 'Coimbatore Hub', label: 'Coimbatore Hub' },
-                      { value: 'Bengaluru Tech Hub', label: 'Bengaluru Tech Hub' },
-                      { value: 'Madurai Hub', label: 'Madurai Hub' },
-                    ]}
-                  />
-                </Form.Item>
+                  <Form.Item
+                    label={<span style={{ fontSize: 11.5, fontWeight: 700, color: '#475569' }}>Email Address</span>}
+                    name="customerEmail"
+                    style={{ marginBottom: 0 }}
+                  >
+                    <Input prefix={<span style={{ color: '#64748B', fontSize: 12 }}>✉</span>} style={{ height: 36, borderRadius: 8 }} />
+                  </Form.Item>
+                </Col>
 
-                <Form.Item label={<span style={{ fontSize: 12, fontWeight: 700, color: '#334155' }}>Related Sales Order</span>} name="salesOrderRef">
-                  <Input placeholder="e.g. SO-2026-901" style={{ height: 40, borderRadius: 10, borderColor: '#CBD5E1' }} />
-                </Form.Item>
-              </div>
+                {/* Right col: addresses */}
+                <Col span={12}>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 12, height: '100%' }}>
+                    {/* Billing Address Card */}
+                    <div style={{ flex: 1, background: '#F8FAFC', borderRadius: 10, border: '1px solid #E2E8F0', padding: 12 }}>
+                      <div style={{ fontSize: 12, fontWeight: 800, color: '#334155', marginBottom: 6 }}>
+                        Billing Address
+                      </div>
+                      <div style={{ display: 'flex', alignItems: 'flex-start', gap: 6 }}>
+                        <MapPin size={15} color="#8B5CF6" style={{ marginTop: 2, flexShrink: 0 }} />
+                        <span style={{ fontSize: 12, color: '#475569', lineHeight: 1.5 }}>
+                          {form.getFieldValue('billingAddress')}
+                        </span>
+                      </div>
+                    </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
-                <Form.Item label={<span style={{ fontSize: 12, fontWeight: 700, color: '#334155' }}>Related Delivery Challan</span>} name="deliveryChallanRef">
-                  <Input placeholder="e.g. DC-2026-901" style={{ height: 40, borderRadius: 10, borderColor: '#CBD5E1' }} />
-                </Form.Item>
-
-                <Form.Item label={<span style={{ fontSize: 12, fontWeight: 700, color: '#334155' }}>Place of Supply</span>} name="placeOfSupply">
-                  <Input placeholder="e.g. Tamil Nadu (33)" style={{ height: 40, borderRadius: 10, borderColor: '#CBD5E1' }} />
-                </Form.Item>
-              </div>
+                    {/* Shipping Address Card */}
+                    <div style={{ flex: 1, background: '#F8FAFC', borderRadius: 10, border: '1px solid #E2E8F0', padding: 12 }}>
+                      <div style={{ fontSize: 12, fontWeight: 800, color: '#334155', marginBottom: 6 }}>
+                        Shipping Address
+                      </div>
+                      <div style={{ display: 'flex', alignItems: 'flex-start', gap: 6 }}>
+                        <MapPin size={15} color="#8B5CF6" style={{ marginTop: 2, flexShrink: 0 }} />
+                        <span style={{ fontSize: 12, color: '#475569', lineHeight: 1.5 }}>
+                          {form.getFieldValue('shippingAddress') || form.getFieldValue('billingAddress')}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </Col>
+              </Row>
             </div>
           </Col>
 
-          {/* Section B: Supplier & Customer Information */}
-          <Col xs={24} lg={12}>
+          {/* Section 3: Payment, Banking & Terms */}
+          <Col span={10}>
             <div
               style={{
-                backgroundColor: '#FFFFFF',
-                borderRadius: 18,
-                padding: '22px 24px',
-                border: '1px solid #EDE9FE',
-                boxShadow: '0 4px 16px rgba(68, 26, 135, 0.04)',
+                background: CARD_BG,
+                borderRadius: 12,
+                padding: '16px 20px',
+                border: `1px solid ${BORDER_COLOR}`,
                 height: '100%',
-                display: 'flex',
-                flexDirection: 'column',
+                boxShadow: '0 1px 3px rgba(0,0,0,0.02)',
               }}
             >
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14 }}>
+                <span
+                  style={{
+                    width: 22,
+                    height: 22,
+                    borderRadius: '50%',
+                    backgroundColor: THEME_PURPLE,
+                    color: '#FFFFFF',
+                    fontSize: 12,
+                    fontWeight: 800,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  3
+                </span>
+                <span style={{ fontSize: 14.5, fontWeight: 800, color: TEXT_MAIN }}>
+                  Payment, Banking & Terms
+                </span>
+              </div>
+
+              <Row gutter={12}>
+                <Col span={12}>
+                  <Form.Item
+                    label={<span style={{ fontSize: 11.5, fontWeight: 700, color: '#475569' }}>Payment Terms <span style={{ color: '#EF4444' }}>*</span></span>}
+                    name="paymentTerms"
+                    style={{ marginBottom: 10 }}
+                  >
+                    <Select
+                      style={{ height: 36 }}
+                      options={[
+                        { value: 'Net 15 Days', label: 'Net 15 Days' },
+                        { value: 'Net 30 Days', label: 'Net 30 Days' },
+                        { value: 'Due on Receipt', label: 'Due on Receipt' },
+                      ]}
+                    />
+                  </Form.Item>
+                </Col>
+
+                <Col span={12}>
+                  <Form.Item
+                    label={<span style={{ fontSize: 11.5, fontWeight: 700, color: '#475569' }}>Payment Method <span style={{ color: '#EF4444' }}>*</span></span>}
+                    name="paymentMethod"
+                    style={{ marginBottom: 10 }}
+                  >
+                    <Select
+                      style={{ height: 36 }}
+                      options={[
+                        { value: 'Bank Transfer (NEFT/RTGS)', label: 'Bank Transfer (NEFT/RTGS)' },
+                        { value: 'UPI Payment', label: 'UPI Payment' },
+                        { value: 'Cheque', label: 'Cheque' },
+                      ]}
+                    />
+                  </Form.Item>
+                </Col>
+
+                <Col span={24}>
+                  <Form.Item
+                    label={<span style={{ fontSize: 11.5, fontWeight: 700, color: '#475569' }}>Bank Account Selection <span style={{ color: '#EF4444' }}>*</span></span>}
+                    name="bankAccountSelect"
+                    style={{ marginBottom: 10 }}
+                  >
+                    <Select
+                      style={{ height: 36 }}
+                      value={selectedBankKey}
+                      onChange={(k) => setSelectedBankKey(k)}
+                      options={Object.keys(BANK_PRESETS).map((k) => ({ value: k, label: k }))}
+                    />
+                  </Form.Item>
+                </Col>
+              </Row>
+
+              {/* Bank Remittance Coordinates Box */}
               <div
                 style={{
+                  background: '#F5F3FF',
+                  border: '1px solid #DDD6FE',
+                  borderRadius: 8,
+                  padding: '10px 14px',
                   display: 'flex',
                   alignItems: 'center',
-                  gap: 10,
-                  paddingBottom: 14,
-                  marginBottom: 18,
-                  borderBottom: '1px solid #F1F5F9',
+                  gap: 12,
+                  marginBottom: 12,
                 }}
               >
                 <div
                   style={{
                     width: 34,
                     height: 34,
-                    borderRadius: 10,
-                    backgroundColor: '#FAF5FF',
-                    border: '1px solid #E9D5FF',
+                    borderRadius: 8,
+                    background: THEME_PURPLE,
+                    color: '#FFFFFF',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    color: ROYAL_PURPLE,
+                    flexShrink: 0,
                   }}
                 >
-                  <Building size={17} />
+                  <Landmark size={18} />
                 </div>
                 <div>
-                  <h3 style={{ margin: 0, fontSize: 15, fontWeight: 800, color: TEXT_DARK, letterSpacing: '-0.01em' }}>
-                    B. Customer & Billing Entity
-                  </h3>
-                  <div style={{ fontSize: 11.5, color: '#64748B' }}>Client identity, GSTIN registration, contact & destinations</div>
+                  <div style={{ fontSize: 11.5, fontWeight: 800, color: THEME_PURPLE }}>
+                    Bank Remittance Coordinates
+                  </div>
+                  <div style={{ fontSize: 11, color: '#475569', marginTop: 2 }}>
+                    {BANK_PRESETS[selectedBankKey]?.bankName || 'HDFC Bank Ltd'}, Account: <strong>{BANK_PRESETS[selectedBankKey]?.account || '50200088192031'}</strong>, IFSC: <strong>{BANK_PRESETS[selectedBankKey]?.ifsc || 'HDFC0000128'}</strong>, Branch: {BANK_PRESETS[selectedBankKey]?.branch || 'Anna Nagar, Chennai'}
+                  </div>
                 </div>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1.4fr 1fr', gap: 14 }}>
-                <Form.Item label={<span style={{ fontSize: 12, fontWeight: 700, color: '#334155' }}>Select Registered Customer</span>} name="customerCode" rules={[{ required: true }]}>
-                  <Select
-                    style={{ height: 40 }}
-                    onChange={handleCustomerSelect}
-                    options={CUSTOMER_OPTIONS.map((c) => ({
-                      value: c.code,
-                      label: `${c.name} (${c.code})`,
-                    }))}
-                  />
-                </Form.Item>
-
-                <Form.Item label={<span style={{ fontSize: 12, fontWeight: 700, color: '#334155' }}>Customer GSTIN / UIN</span>} name="gstin">
-                  <Input style={{ height: 40, borderRadius: 10, borderColor: '#CBD5E1', fontWeight: 600, letterSpacing: '0.04em' }} />
-                </Form.Item>
-              </div>
-
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
-                <Form.Item label={<span style={{ fontSize: 12, fontWeight: 700, color: '#334155' }}>Contact Person</span>} name="contactPerson">
-                  <Input style={{ height: 40, borderRadius: 10, borderColor: '#CBD5E1' }} />
-                </Form.Item>
-
-                <Form.Item label={<span style={{ fontSize: 12, fontWeight: 700, color: '#334155' }}>Mobile / Phone</span>} name="customerPhone">
-                  <Input style={{ height: 40, borderRadius: 10, borderColor: '#CBD5E1' }} />
-                </Form.Item>
-              </div>
-
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
-                <Form.Item label={<span style={{ fontSize: 12, fontWeight: 700, color: '#334155' }}>Billing Address</span>} name="billingAddress">
-                  <Input.TextArea rows={2} style={{ borderRadius: 10, borderColor: '#CBD5E1', resize: 'none' }} />
-                </Form.Item>
-
-                <Form.Item label={<span style={{ fontSize: 12, fontWeight: 700, color: '#334155' }}>Shipping Address</span>} name="shippingAddress">
-                  <Input.TextArea rows={2} style={{ borderRadius: 10, borderColor: '#CBD5E1', resize: 'none' }} />
-                </Form.Item>
-              </div>
+              {/* Customer Notes & Internal Notes */}
+              <Row gutter={10}>
+                <Col span={12}>
+                  <Form.Item
+                    label={<span style={{ fontSize: 11, fontWeight: 700, color: '#475569' }}>Customer Notes</span>}
+                    name="customerNotes"
+                    style={{ marginBottom: 0 }}
+                  >
+                    <Input.TextArea
+                      rows={3}
+                      style={{
+                        borderRadius: 8,
+                        fontSize: 11.5,
+                        lineHeight: 1.5,
+                        resize: 'vertical',
+                        minHeight: 68,
+                        maxHeight: 140,
+                        overflowY: 'auto',
+                        borderColor: '#E2E8F0',
+                      }}
+                      placeholder="Enter terms, payment instructions or delivery notes..."
+                    />
+                  </Form.Item>
+                </Col>
+                <Col span={12}>
+                  <Form.Item
+                    label={<span style={{ fontSize: 11, fontWeight: 700, color: '#475569' }}>Internal Notes</span>}
+                    name="internalNotes"
+                    style={{ marginBottom: 0 }}
+                  >
+                    <Input.TextArea
+                      rows={3}
+                      style={{
+                        borderRadius: 8,
+                        fontSize: 11.5,
+                        lineHeight: 1.5,
+                        resize: 'vertical',
+                        minHeight: 68,
+                        maxHeight: 140,
+                        overflowY: 'auto',
+                        borderColor: '#E2E8F0',
+                      }}
+                      placeholder="Internal PO approval or dispatch remarks..."
+                    />
+                  </Form.Item>
+                </Col>
+              </Row>
             </div>
           </Col>
         </Row>
 
-        {/* Section C: Product & Service Line Items */}
+        {/* Section 4: Product & Service Line Items Table */}
         <div
           style={{
-            backgroundColor: '#FFFFFF',
-            borderRadius: 18,
-            padding: '22px 24px',
-            border: '1px solid #EDE9FE',
-            boxShadow: '0 4px 16px rgba(68, 26, 135, 0.04)',
-            marginTop: 16,
+            background: CARD_BG,
+            borderRadius: 12,
+            border: `1px solid ${BORDER_COLOR}`,
+            overflow: 'hidden',
+            marginBottom: 16,
+            boxShadow: '0 1px 3px rgba(0,0,0,0.02)',
           }}
         >
           <div
             style={{
+              padding: '14px 20px',
               display: 'flex',
               justifyContent: 'space-between',
               alignItems: 'center',
-              paddingBottom: 14,
-              marginBottom: 16,
               borderBottom: '1px solid #F1F5F9',
-              flexWrap: 'wrap',
-              gap: 12,
             }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <div
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <span
                 style={{
-                  width: 34,
-                  height: 34,
-                  borderRadius: 10,
-                  backgroundColor: '#FAF5FF',
-                  border: '1px solid #E9D5FF',
+                  width: 22,
+                  height: 22,
+                  borderRadius: '50%',
+                  backgroundColor: THEME_PURPLE,
+                  color: '#FFFFFF',
+                  fontSize: 12,
+                  fontWeight: 800,
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  color: ROYAL_PURPLE,
                 }}
               >
-                <Package size={17} />
-              </div>
-              <div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <h3 style={{ margin: 0, fontSize: 15, fontWeight: 800, color: TEXT_DARK, letterSpacing: '-0.01em' }}>
-                    C. Product & Service Line Items
-                  </h3>
-                  <span
-                    style={{
-                      backgroundColor: '#FAF5FF',
-                      color: ROYAL_PURPLE,
-                      border: '1px solid #E9D5FF',
-                      fontSize: 11,
-                      fontWeight: 700,
-                      padding: '1px 8px',
-                      borderRadius: 12,
-                    }}
-                  >
-                    {items.length} {items.length === 1 ? 'Item' : 'Items'}
-                  </span>
-                </div>
-                <div style={{ fontSize: 11.5, color: '#64748B' }}>Add items, edit quantities, custom discounts and GST rates</div>
-              </div>
+                4
+              </span>
+              <span style={{ fontSize: 14.5, fontWeight: 800, color: TEXT_MAIN }}>
+                Product & Service Line Items
+              </span>
             </div>
 
             <Select
-              placeholder="+ Add Catalog Product / Service..."
-              style={{ width: 340, height: 40 }}
+              placeholder="+ Add Catalog Product / Service"
+              style={{ width: 280, height: 34 }}
               onChange={handleAddItem}
+              value={null}
               options={AVAILABLE_PRODUCTS.map((p) => ({
                 value: p.id,
                 label: `${p.name} (₹${p.price.toLocaleString('en-IN')})`,
@@ -662,218 +1018,106 @@ export const CreateInvoicePage: React.FC = () => {
             />
           </div>
 
-          <div>
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12.5, tableLayout: 'auto' }}>
-              <thead>
-                <tr style={{ background: '#FAF5FF', color: ROYAL_PURPLE, textAlign: 'left', borderBottom: '1px solid #EDE9FE' }}>
-                  <th style={{ padding: '12px 14px', fontWeight: 800, fontSize: 12, borderRadius: '10px 0 0 10px', whiteSpace: 'nowrap' }}>Product / Service Name</th>
-                  <th style={{ padding: '12px 10px', width: 95, fontWeight: 800, fontSize: 12, whiteSpace: 'nowrap' }}>HSN/SAC</th>
-                  <th style={{ padding: '12px 10px', width: 65, textAlign: 'right', fontWeight: 800, fontSize: 12, whiteSpace: 'nowrap' }}>Qty</th>
-                  <th style={{ padding: '12px 10px', width: 105, textAlign: 'right', fontWeight: 800, fontSize: 12, whiteSpace: 'nowrap' }}>Unit Price (₹)</th>
-                  <th style={{ padding: '12px 8px', width: 65, textAlign: 'right', fontWeight: 800, fontSize: 12, whiteSpace: 'nowrap' }}>Disc %</th>
-                  <th style={{ padding: '12px 8px', width: 75, textAlign: 'right', fontWeight: 800, fontSize: 12, whiteSpace: 'nowrap' }}>GST %</th>
-                  <th style={{ padding: '12px 10px', width: 100, textAlign: 'right', fontWeight: 800, fontSize: 12, whiteSpace: 'nowrap' }}>Tax (₹)</th>
-                  <th style={{ padding: '12px 12px', width: 110, textAlign: 'right', fontWeight: 800, fontSize: 12, whiteSpace: 'nowrap' }}>Total (₹)</th>
-                  <th style={{ padding: '12px 10px', width: 44, textAlign: 'center', borderRadius: '0 10px 10px 0' }}></th>
-                </tr>
-              </thead>
-              <tbody>
-                {items.map((item) => (
-                  <tr
-                    key={item.id}
-                    style={{
-                      borderBottom: '1px solid #F1F5F9',
-                      transition: 'background 0.2s ease',
-                    }}
-                  >
-                    <td style={{ padding: '14px 14px', verticalAlign: 'middle' }}>
-                      <div style={{ fontWeight: 700, color: '#0F172A', fontSize: 13, lineHeight: 1.3 }}>
+          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12.5 }}>
+            <thead>
+              <tr style={{ background: '#5B21B6', color: '#FFFFFF', textAlign: 'left' }}>
+                <th style={{ padding: '10px 14px', width: 40, textAlign: 'center' }}>#</th>
+                <th style={{ padding: '10px 12px', width: '30%' }}>Product / Service</th>
+                <th style={{ padding: '10px 10px', width: '9%' }}>HSN / SAC</th>
+                <th style={{ padding: '10px 8px', width: '7%', textAlign: 'center' }}>Unit</th>
+                <th style={{ padding: '10px 8px', width: '6%', textAlign: 'center' }}>Qty</th>
+                <th style={{ padding: '10px 10px', width: '12%', textAlign: 'right' }}>Unit Price (₹)</th>
+                <th style={{ padding: '10px 8px', width: '7%', textAlign: 'center' }}>Disc %</th>
+                <th style={{ padding: '10px 10px', width: '11%', textAlign: 'right' }}>Taxable (₹)</th>
+                <th style={{ padding: '10px 8px', width: '7%', textAlign: 'center' }}>GST %</th>
+                <th style={{ padding: '10px 12px', width: '12%', textAlign: 'right' }}>Total (₹)</th>
+                <th style={{ padding: '10px 8px', width: '6%', textAlign: 'center' }}>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {items.map((item, idx) => {
+                const base = (item.quantity || 0) * (item.unitPrice || 0);
+                const disc = (base * (item.discountPercent || 0)) / 100;
+                const lineTaxable = base - disc;
+
+                return (
+                  <tr key={item.id} style={{ borderBottom: '1px solid #F1F5F9', backgroundColor: idx % 2 === 0 ? '#FFFFFF' : '#FAFAFA' }}>
+                    <td style={{ padding: '10px 14px', textAlign: 'center', color: '#64748B', fontWeight: 600 }}>
+                      {idx + 1}
+                    </td>
+                    <td style={{ padding: '10px 12px' }}>
+                      <div style={{ fontWeight: 700, color: '#0F172A', fontSize: 13 }}>
                         {item.name}
                       </div>
-                      <div style={{ fontSize: 11, color: '#64748B', display: 'flex', alignItems: 'center', gap: 6, marginTop: 4 }}>
-                        <span style={{ color: ROYAL_PURPLE, fontWeight: 700, backgroundColor: '#FAF5FF', border: '1px solid #E9D5FF', padding: '1px 6px', borderRadius: 4, fontSize: 10.5 }}>
-                          SKU: {item.sku}
-                        </span>
-                        <span style={{ color: '#CBD5E1' }}>&bull;</span>
-                        <span style={{ color: '#64748B', fontWeight: 500 }}>{item.unit}</span>
+                      <div style={{ fontSize: 11, color: '#64748B', marginTop: 2 }}>
+                        SKU: {item.sku}
                       </div>
                     </td>
-                    <td style={{ padding: '14px 10px', verticalAlign: 'middle' }}>
-                      <Input
-                        size="small"
-                        value={item.hsnSac}
-                        onChange={(e) => updateItem(item.id, 'hsnSac', e.target.value)}
-                        style={{ borderRadius: 6, borderColor: '#CBD5E1', fontWeight: 600, width: 85, height: 32 }}
-                      />
+                    <td style={{ padding: '10px 10px', color: '#334155', fontWeight: 500 }}>
+                      {item.hsnSac}
                     </td>
-                    <td style={{ padding: '14px 10px', verticalAlign: 'middle', textAlign: 'right' }}>
-                      <InputNumber
-                        size="small"
-                        min={1}
-                        value={item.quantity}
-                        onChange={(v) => updateItem(item.id, 'quantity', v || 1)}
-                        style={{ width: 60, borderRadius: 6, borderColor: '#CBD5E1', fontWeight: 700, height: 32 }}
-                      />
+                    <td style={{ padding: '10px 8px', textAlign: 'center', color: '#334155' }}>
+                      {item.unit}
                     </td>
-                    <td style={{ padding: '14px 10px', verticalAlign: 'middle', textAlign: 'right' }}>
-                      <InputNumber
-                        size="small"
-                        min={0}
-                        value={item.unitPrice}
-                        onChange={(v) => updateItem(item.id, 'unitPrice', v || 0)}
-                        style={{ width: 95, borderRadius: 6, borderColor: '#CBD5E1', fontWeight: 600, height: 32 }}
-                      />
+                    <td style={{ padding: '10px 8px', textAlign: 'center', fontWeight: 700 }}>
+                      {item.quantity}
                     </td>
-                    <td style={{ padding: '14px 8px', verticalAlign: 'middle', textAlign: 'right' }}>
-                      <InputNumber
-                        size="small"
-                        min={0}
-                        max={100}
-                        value={item.discountPercent}
-                        onChange={(v) => updateItem(item.id, 'discountPercent', v || 0)}
-                        style={{ width: 55, borderRadius: 6, borderColor: item.discountPercent > 0 ? '#86EFAC' : '#CBD5E1', color: item.discountPercent > 0 ? '#16A34A' : 'inherit', fontWeight: 700, height: 32 }}
-                      />
+                    <td style={{ padding: '10px 10px', textAlign: 'right', fontWeight: 600 }}>
+                      {item.unitPrice.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
                     </td>
-                    <td style={{ padding: '14px 8px', verticalAlign: 'middle', textAlign: 'right' }}>
-                      <Select
-                        size="small"
-                        value={item.taxRate}
-                        onChange={(v) => updateItem(item.id, 'taxRate', v)}
-                        options={[
-                          { value: 0, label: '0%' },
-                          { value: 5, label: '5%' },
-                          { value: 12, label: '12%' },
-                          { value: 18, label: '18%' },
-                          { value: 28, label: '28%' },
-                        ]}
-                        style={{ width: 70, height: 32 }}
-                      />
+                    <td style={{ padding: '10px 8px', textAlign: 'center', color: item.discountPercent > 0 ? '#16A34A' : '#64748B', fontWeight: 700 }}>
+                      {item.discountPercent}%
                     </td>
-                    <td style={{ padding: '14px 10px', verticalAlign: 'middle', textAlign: 'right', fontWeight: 700, color: '#0284C7', fontVariantNumeric: 'tabular-nums', fontSize: 12.5, whiteSpace: 'nowrap' }}>
-                      ₹{item.taxAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                    <td style={{ padding: '10px 10px', textAlign: 'right', fontWeight: 600, color: '#334155' }}>
+                      {lineTaxable.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
                     </td>
-                    <td style={{ padding: '14px 12px', verticalAlign: 'middle', textAlign: 'right', fontWeight: 900, color: '#0F172A', fontSize: 13.5, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
-                      ₹{item.lineTotal.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                    <td style={{ padding: '10px 8px', textAlign: 'center', fontWeight: 600 }}>
+                      {item.taxRate}%
                     </td>
-                    <td style={{ padding: '14px 10px', verticalAlign: 'middle', textAlign: 'center' }}>
-                      <Button
-                        type="text"
-                        danger
-                        size="small"
-                        icon={<Trash2 size={14} />}
-                        onClick={() => removeItem(item.id)}
-                        style={{
-                          borderRadius: 6,
-                          width: 28,
-                          height: 28,
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          backgroundColor: '#FEF2F2',
-                          borderColor: '#FECACA',
-                        }}
-                      />
+                    <td style={{ padding: '10px 12px', textAlign: 'right', fontWeight: 800, color: '#0F172A' }}>
+                      {item.lineTotal.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                    </td>
+                    <td style={{ padding: '10px 8px', textAlign: 'center' }}>
+                      <Space size={4}>
+                        <Button
+                          type="text"
+                          size="small"
+                          icon={<Edit2 size={13} color="#64748B" />}
+                          onClick={() => {
+                            const newQty = prompt('Enter new quantity:', String(item.quantity));
+                            if (newQty && !isNaN(Number(newQty))) {
+                              updateItem(item.id, 'quantity', Number(newQty));
+                            }
+                          }}
+                          style={{ width: 26, height: 26, borderRadius: 6 }}
+                        />
+                        <Button
+                          type="text"
+                          size="small"
+                          icon={<Trash2 size={13} color="#EF4444" />}
+                          onClick={() => removeItem(item.id)}
+                          style={{ width: 26, height: 26, borderRadius: 6, backgroundColor: '#FEF2F2' }}
+                        />
+                      </Space>
                     </td>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                );
+              })}
+            </tbody>
+          </table>
         </div>
 
-        {/* Section D & E: Taxes, Charges Calculation, Terms & Payment Instructions */}
-        <Row gutter={[16, 16]} style={{ marginTop: 16 }}>
-          {/* Terms & Payment Instructions */}
-          <Col xs={24} lg={13}>
+        {/* Section 5 & 6: Product Service Totals (Left) + GST & Invoice Compliance (Right) */}
+        <Row gutter={16} style={{ marginBottom: 20 }}>
+          {/* Section 5: Product & Service Calculation */}
+          <Col span={14}>
             <div
               style={{
-                backgroundColor: '#FFFFFF',
-                borderRadius: 18,
-                padding: '22px 24px',
-                border: '1px solid #EDE9FE',
-                boxShadow: '0 4px 16px rgba(68, 26, 135, 0.04)',
-                height: '100%',
-                display: 'flex',
-                flexDirection: 'column',
-              }}
-            >
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 10,
-                  paddingBottom: 14,
-                  marginBottom: 18,
-                  borderBottom: '1px solid #F1F5F9',
-                }}
-              >
-                <div
-                  style={{
-                    width: 34,
-                    height: 34,
-                    borderRadius: 10,
-                    backgroundColor: '#FAF5FF',
-                    border: '1px solid #E9D5FF',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    color: ROYAL_PURPLE,
-                  }}
-                >
-                  <CreditCard size={17} />
-                </div>
-                <div>
-                  <h3 style={{ margin: 0, fontSize: 15, fontWeight: 800, color: TEXT_DARK, letterSpacing: '-0.01em' }}>
-                    E. Terms & Payment Instructions
-                  </h3>
-                  <div style={{ fontSize: 11.5, color: '#64748B' }}>Settlement credit terms, banking details, and clauses</div>
-                </div>
-              </div>
-
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
-                <Form.Item label={<span style={{ fontSize: 12, fontWeight: 700, color: '#334155' }}>Payment Terms</span>} name="paymentTerms">
-                  <Select
-                    style={{ height: 40 }}
-                    options={[
-                      { value: 'Net 15 Days', label: 'Net 15 Days' },
-                      { value: 'Net 30 Days', label: 'Net 30 Days' },
-                      { value: 'Immediate Payment', label: 'Immediate Payment' },
-                      { value: '50% Advance, 50% on Delivery', label: '50% Advance, 50% on Delivery' },
-                    ]}
-                  />
-                </Form.Item>
-
-                <Form.Item label={<span style={{ fontSize: 12, fontWeight: 700, color: '#334155' }}>Payment Method</span>} initialValue="NEFT / RTGS Transfer">
-                  <Select
-                    style={{ height: 40 }}
-                    options={[
-                      { value: 'NEFT / RTGS Transfer', label: 'NEFT / RTGS Transfer' },
-                      { value: 'Direct Bank Clearance', label: 'Direct Bank Clearance' },
-                      { value: 'Cheque Deposit', label: 'Cheque Deposit' },
-                    ]}
-                  />
-                </Form.Item>
-              </div>
-
-              <Form.Item label={<span style={{ fontSize: 12, fontWeight: 700, color: '#334155' }}>Bank Remittance Account Details</span>} name="bankDetails">
-                <Input.TextArea rows={2} style={{ borderRadius: 10, borderColor: '#CBD5E1', resize: 'none' }} />
-              </Form.Item>
-
-              <Form.Item label={<span style={{ fontSize: 12, fontWeight: 700, color: '#334155' }}>Terms & Conditions</span>} name="termsConditions">
-                <Input.TextArea rows={2} style={{ borderRadius: 10, borderColor: '#CBD5E1', resize: 'none' }} />
-              </Form.Item>
-            </div>
-          </Col>
-
-          {/* D. Tax & Charges Calculation Summary Card */}
-          <Col xs={24} lg={11}>
-            <div
-              style={{
-                backgroundColor: '#FFFFFF',
-                borderRadius: 18,
-                padding: '22px 24px',
-                border: '1px solid #EDE9FE',
-                boxShadow: '0 4px 16px rgba(68, 26, 135, 0.04)',
+                background: CARD_BG,
+                borderRadius: 12,
+                padding: '16px 20px',
+                border: `1px solid ${BORDER_COLOR}`,
+                boxShadow: '0 1px 3px rgba(0,0,0,0.02)',
                 height: '100%',
                 display: 'flex',
                 flexDirection: 'column',
@@ -881,150 +1125,309 @@ export const CreateInvoicePage: React.FC = () => {
               }}
             >
               <div>
-                <div
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 10,
-                    paddingBottom: 14,
-                    marginBottom: 16,
-                    borderBottom: '1px solid #F1F5F9',
-                  }}
-                >
-                  <div
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14 }}>
+                  <span
                     style={{
-                      width: 34,
-                      height: 34,
-                      borderRadius: 10,
-                      backgroundColor: '#FAF5FF',
-                      border: '1px solid #E9D5FF',
+                      width: 22,
+                      height: 22,
+                      borderRadius: '50%',
+                      backgroundColor: THEME_PURPLE,
+                      color: '#FFFFFF',
+                      fontSize: 12,
+                      fontWeight: 800,
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
-                      color: ROYAL_PURPLE,
                     }}
                   >
-                    <ShieldCheck size={17} />
-                  </div>
-                  <div>
-                    <h3 style={{ margin: 0, fontSize: 15, fontWeight: 800, color: TEXT_DARK, letterSpacing: '-0.01em' }}>
-                      D. Tax & Charges Summary
-                    </h3>
-                    <div style={{ fontSize: 11.5, color: '#64748B' }}>Automated GST calculation breakdown & invoice total</div>
-                  </div>
+                    5
+                  </span>
+                  <span style={{ fontSize: 14.5, fontWeight: 800, color: TEXT_MAIN }}>
+                    Product & Service Totals
+                  </span>
                 </div>
 
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 10, fontSize: 13 }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', color: '#64748B' }}>
-                    <span>Gross Item Subtotal:</span>
-                    <span style={{ fontWeight: 700, color: '#0F172A', fontVariantNumeric: 'tabular-nums' }}>₹{subtotal.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
-                  </div>
-
-                  <div style={{ display: 'flex', justifyContent: 'space-between', color: '#16A34A' }}>
-                    <span>Item Discounts:</span>
-                    <span style={{ fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>- ₹{itemDiscounts.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
-                  </div>
-
-                  <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 800, color: '#0F172A' }}>
-                    <span>Taxable Amount:</span>
-                    <span style={{ fontVariantNumeric: 'tabular-nums' }}>₹{taxableAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
-                  </div>
-
-                  <div style={{ margin: '4px 0', borderBottom: '1px dashed #E2E8F0' }} />
-
-                  {isInterState ? (
-                    <div style={{ display: 'flex', justifyContent: 'space-between', color: '#475569' }}>
-                      <span>IGST (Inter-State 18%):</span>
-                      <span style={{ fontWeight: 700, color: '#0F172A', fontVariantNumeric: 'tabular-nums' }}>₹{igst.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
+                <Row gutter={20}>
+                  {/* Left sub-column */}
+                  <Col span={12}>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 8, fontSize: 12.5 }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                        <span style={{ color: '#475569' }}>Subtotal (Before Discount)</span>
+                        <strong style={{ color: '#0F172A' }}>₹{grossSubtotal.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</strong>
+                      </div>
+                      <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                        <span style={{ color: '#475569' }}>Total Discount</span>
+                        <strong style={{ color: '#16A34A' }}>₹{totalItemDiscounts.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</strong>
+                      </div>
+                      <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                        <span style={{ color: '#475569' }}>Taxable Amount</span>
+                        <strong style={{ color: '#0F172A' }}>₹{taxableAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</strong>
+                      </div>
                     </div>
-                  ) : (
-                    <>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', color: '#475569' }}>
-                        <span>CGST (Intra-State 9%):</span>
-                        <span style={{ fontWeight: 700, color: '#0F172A', fontVariantNumeric: 'tabular-nums' }}>₹{cgst.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
+                  </Col>
+
+                  {/* Right sub-column */}
+                  <Col span={12}>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 8, fontSize: 12.5 }}>
+                      {isInterState ? (
+                        <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                          <span style={{ color: '#475569' }}>IGST (18%)</span>
+                          <strong style={{ color: '#0F172A' }}>₹{igst.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</strong>
+                        </div>
+                      ) : (
+                        <>
+                          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                            <span style={{ color: '#475569' }}>CGST (9%)</span>
+                            <strong style={{ color: '#0F172A' }}>₹{cgst.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</strong>
+                          </div>
+                          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                            <span style={{ color: '#475569' }}>SGST (9%)</span>
+                            <strong style={{ color: '#0F172A' }}>₹{sgst.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</strong>
+                          </div>
+                        </>
+                      )}
+
+                      {/* Grand Total Bar */}
+                      <div
+                        style={{
+                          background: '#EDE9FE',
+                          borderRadius: 8,
+                          padding: '8px 14px',
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          alignItems: 'center',
+                          marginTop: 4,
+                        }}
+                      >
+                        <span style={{ fontSize: 13, fontWeight: 800, color: THEME_PURPLE }}>Grand Total</span>
+                        <span style={{ fontSize: 16, fontWeight: 900, color: THEME_PURPLE }}>
+                          ₹{grandTotal.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                        </span>
                       </div>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', color: '#475569' }}>
-                        <span>SGST (Intra-State 9%):</span>
-                        <span style={{ fontWeight: 700, color: '#0F172A', fontVariantNumeric: 'tabular-nums' }}>₹{sgst.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
-                      </div>
-                    </>
-                  )}
-
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <span style={{ color: '#475569', fontWeight: 500 }}>Shipping & Freight:</span>
-                    <InputNumber
-                      size="middle"
-                      min={0}
-                      value={shippingCharges}
-                      onChange={(v) => setShippingCharges(v || 0)}
-                      style={{ width: 120, borderRadius: 8, borderColor: '#CBD5E1' }}
-                    />
-                  </div>
-
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <span style={{ color: '#475569', fontWeight: 500 }}>Other Charges:</span>
-                    <InputNumber
-                      size="middle"
-                      min={0}
-                      value={otherCharges}
-                      onChange={(v) => setOtherCharges(v || 0)}
-                      style={{ width: 120, borderRadius: 8, borderColor: '#CBD5E1' }}
-                    />
-                  </div>
-
-                  <div style={{ display: 'flex', justifyContent: 'space-between', color: '#94A3B8', fontSize: 12 }}>
-                    <span>Round Off:</span>
-                    <span style={{ fontVariantNumeric: 'tabular-nums' }}>₹{roundOff}</span>
-                  </div>
-                </div>
+                    </div>
+                  </Col>
+                </Row>
               </div>
 
-              {/* Grand Total Hero Gradient Card */}
-              <div
-                style={{
-                  marginTop: 18,
-                  padding: '16px 20px',
-                  background: 'linear-gradient(135deg, #441A87 0%, #311068 100%)',
-                  borderRadius: 14,
-                  boxShadow: '0 6px 18px rgba(68, 26, 135, 0.28)',
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                }}
-              >
-                <div>
-                  <span style={{ fontSize: 12, fontWeight: 700, color: '#D8B4FE', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-                    Grand Total
-                  </span>
-                  <div style={{ fontSize: 11, color: '#E9D5FF' }}>Inclusive of applicable GST</div>
-                </div>
-                <div style={{ fontSize: 26, fontWeight: 900, color: '#FFFFFF', letterSpacing: '-0.02em', fontVariantNumeric: 'tabular-nums' }}>
-                  ₹{grandTotal.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-                </div>
+              <div style={{ marginTop: 14, fontSize: 11, color: '#64748B', fontStyle: 'italic', textAlign: 'center' }}>
+                Amount in words: One Lakh Nineteen Thousand Three Hundred Fifty-Seven Rupees Only.
               </div>
             </div>
           </Col>
+
+          {/* Section 6: GST & Invoice Compliance */}
+          <Col span={10}>
+            <div
+              style={{
+                background: CARD_BG,
+                borderRadius: 12,
+                padding: '16px 20px',
+                border: `1px solid ${BORDER_COLOR}`,
+                boxShadow: '0 1px 3px rgba(0,0,0,0.02)',
+                height: '100%',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14 }}>
+                <span
+                  style={{
+                    width: 22,
+                    height: 22,
+                    borderRadius: '50%',
+                    backgroundColor: THEME_PURPLE,
+                    color: '#FFFFFF',
+                    fontSize: 12,
+                    fontWeight: 800,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  6
+                </span>
+                <span style={{ fontSize: 14.5, fontWeight: 800, color: TEXT_MAIN }}>
+                  GST & Invoice Compliance
+                </span>
+              </div>
+
+              <Row gutter={12}>
+                <Col span={16}>
+                  <Row gutter={10}>
+                    <Col span={12}>
+                      <Form.Item
+                        label={<span style={{ fontSize: 11.5, fontWeight: 700, color: '#475569' }}>Reverse Charge ⓘ</span>}
+                        name="reverseCharge"
+                        style={{ marginBottom: 10 }}
+                      >
+                        <Select
+                          style={{ height: 34 }}
+                          options={[
+                            { value: 'No', label: 'No' },
+                            { value: 'Yes', label: 'Yes' },
+                          ]}
+                        />
+                      </Form.Item>
+                    </Col>
+                    <Col span={12}>
+                      <Form.Item
+                        label={<span style={{ fontSize: 11.5, fontWeight: 700, color: '#475569' }}>GST E-Invoice Required</span>}
+                        name="eInvoiceReq"
+                        style={{ marginBottom: 10 }}
+                      >
+                        <Select
+                          style={{ height: 34 }}
+                          options={[
+                            { value: 'Yes', label: 'Yes' },
+                            { value: 'No', label: 'No' },
+                          ]}
+                        />
+                      </Form.Item>
+                    </Col>
+                    <Col span={12}>
+                      <Form.Item
+                        label={<span style={{ fontSize: 11, fontWeight: 700, color: '#475569' }}>IRN Number</span>}
+                        name="irnNumber"
+                        style={{ marginBottom: 0 }}
+                      >
+                        <Input style={{ height: 34, borderRadius: 6, fontSize: 11 }} />
+                      </Form.Item>
+                    </Col>
+                    <Col span={12}>
+                      <Form.Item
+                        label={<span style={{ fontSize: 11, fontWeight: 700, color: '#475569' }}>Ack. No. & Date</span>}
+                        name="ackNumber"
+                        style={{ marginBottom: 0 }}
+                      >
+                        <Input style={{ height: 34, borderRadius: 6, fontSize: 11 }} />
+                      </Form.Item>
+                    </Col>
+                  </Row>
+                </Col>
+
+                {/* E-Invoice QR Code placeholder from screenshot */}
+                <Col span={8} style={{ textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
+                  <div style={{ fontSize: 11, fontWeight: 700, color: '#64748B', marginBottom: 4 }}>
+                    E-Invoice QR Code
+                  </div>
+                  <div
+                    style={{
+                      width: 82,
+                      height: 82,
+                      border: '1px solid #CBD5E1',
+                      borderRadius: 8,
+                      padding: 4,
+                      background: '#FFFFFF',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
+                    <QrCode size={70} color="#0F172A" />
+                  </div>
+                </Col>
+              </Row>
+            </div>
+          </Col>
         </Row>
+
+        {/* Bottom Sticky Action Bar */}
+        <div
+          style={{
+            position: 'sticky',
+            bottom: 12,
+            background: '#FFFFFF',
+            borderRadius: 12,
+            padding: '12px 20px',
+            border: `1px solid ${BORDER_COLOR}`,
+            boxShadow: '0 4px 18px rgba(0,0,0,0.06)',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            zIndex: 10,
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+            <span
+              style={{
+                width: 18,
+                height: 18,
+                borderRadius: '50%',
+                backgroundColor: '#10B981',
+                color: '#FFFFFF',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                fontSize: 11,
+              }}
+            >
+              ✓
+            </span>
+            <span style={{ fontSize: 13, fontWeight: 700, color: '#059669' }}>Ready to Create</span>
+          </div>
+
+          <Space size={10}>
+            <Button
+              icon={<Save size={15} />}
+              onClick={() => handleSaveInvoice('Draft')}
+              style={{ height: 38, borderRadius: 8, fontWeight: 600 }}
+            >
+              Save as Draft
+            </Button>
+            <Button
+              icon={<FileCheck size={15} />}
+              onClick={() => setIsPreviewOpen(true)}
+              style={{ height: 38, borderRadius: 8, fontWeight: 600 }}
+            >
+              Preview Invoice
+            </Button>
+            <Button
+              icon={<Download size={15} />}
+              onClick={() => {
+                message.loading('Generating Tax Invoice PDF...', 1).then(() => {
+                  message.success('Invoice INV-2026-8866.pdf downloaded!');
+                });
+              }}
+              style={{ height: 38, borderRadius: 8, fontWeight: 600 }}
+            >
+              Download PDF
+            </Button>
+            <Button
+              type="primary"
+              icon={<Check size={15} />}
+              onClick={() => handleSaveInvoice('Sent')}
+              style={{
+                height: 38,
+                borderRadius: 8,
+                fontWeight: 700,
+                backgroundColor: THEME_PURPLE,
+                borderColor: THEME_PURPLE,
+                boxShadow: '0 2px 8px rgba(91,33,182,0.25)',
+              }}
+            >
+              Create Invoice
+            </Button>
+          </Space>
+        </div>
       </Form>
 
-      {/* Invoice Preview Modal - Luxury Corporate Redesign */}
+      {/* Tax Invoice Preview Modal */}
       <Modal
         open={isPreviewOpen}
         title={
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, color: ROYAL_PURPLE, fontWeight: 800 }}>
-            <FileText size={20} />
-            <span style={{ fontSize: 16 }}>Tax Invoice Preview (GST Compliant)</span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: THEME_PURPLE, fontWeight: 800 }}>
+            <FileText size={18} />
+            <span>Tax Invoice Preview (GST Compliant)</span>
           </div>
         }
         onCancel={() => setIsPreviewOpen(false)}
         footer={[
-          <Button key="close" onClick={() => setIsPreviewOpen(false)} style={{ borderRadius: 8, height: 38, fontWeight: 600 }}>
-            Close Preview
+          <Button key="close" onClick={() => setIsPreviewOpen(false)}>
+            Close
           </Button>,
           <Button
             key="print"
             type="primary"
-            style={{ backgroundColor: ROYAL_PURPLE, borderColor: ROYAL_PURPLE, borderRadius: 8, height: 38, fontWeight: 700 }}
+            icon={<Printer size={15} />}
+            style={{ background: THEME_PURPLE, borderColor: THEME_PURPLE }}
             onClick={() => {
               window.print();
               setIsPreviewOpen(false);
@@ -1033,118 +1436,52 @@ export const CreateInvoicePage: React.FC = () => {
             Print Tax Invoice
           </Button>,
         ]}
-        width={820}
+        width={850}
       >
-        <div style={{ padding: '28px 32px', background: '#FFFFFF', border: '1px solid #E2E8F0', borderRadius: 12, boxShadow: '0 4px 20px rgba(0, 0, 0, 0.04)' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', borderBottom: `3px solid ${ROYAL_PURPLE}`, paddingBottom: 16 }}>
+        <div style={{ padding: '16px 20px', background: '#FFFFFF', border: '1px solid #E2E8F0', borderRadius: 8 }}>
+          <div style={{ borderBottom: `2.5px solid ${THEME_PURPLE}`, paddingBottom: 14, display: 'flex', justifyContent: 'space-between' }}>
             <div>
-              <h2 style={{ margin: 0, color: ROYAL_PURPLE, fontWeight: 900, fontSize: 19, letterSpacing: '-0.02em' }}>
-                BHARAT INDUSTRIAL DYNAMICS LTD
-              </h2>
-              <div style={{ fontSize: 11.5, color: '#475569', marginTop: 4, lineHeight: 1.5 }}>
-                Anna Salai, Guindy Industrial Estate, Chennai, TN 600032<br />
-                <span style={{ fontWeight: 700, color: '#1E293B' }}>GSTIN:</span> 33AAAAA0000A1Z5 &bull; <span style={{ fontWeight: 700, color: '#1E293B' }}>PAN:</span> AAAAA0000A<br />
-                billing@bharatdynamics.com &bull; +91 44 2234 5678
+              <div style={{ fontSize: 18, fontWeight: 900, color: THEME_PURPLE }}>UNIVERSAL ERP ENTERPRISES PVT LTD</div>
+              <div style={{ fontSize: 11.5, color: '#64748B', marginTop: 2 }}>
+                42 Tech Corridor, Guindy Industrial Estate, Chennai, Tamil Nadu - 600032
+              </div>
+              <div style={{ fontSize: 11.5, color: '#64748B' }}>
+                GSTIN: <strong>33AAAAU9981B1ZO</strong> &bull; PAN: AAAAU9981B
               </div>
             </div>
-            <div style={{ textAlign: 'right', minWidth: 200 }}>
-              <div style={{ fontWeight: 900, fontSize: 18, color: '#0F172A', letterSpacing: '0.04em' }}>TAX INVOICE</div>
-              <div style={{ fontSize: 11.5, color: '#475569', marginTop: 4, lineHeight: 1.6 }}>
-                <div>Invoice #: <strong style={{ color: '#0F172A', fontFamily: 'monospace' }}>{form.getFieldValue('invoiceNumber') || 'INV-2026-1049'}</strong></div>
-                <div>Date: <strong style={{ color: '#0F172A' }}>{dayjs().format('DD-MMM-YYYY')}</strong></div>
-                <div>Place of Supply: <strong style={{ color: '#0F172A' }}>{form.getFieldValue('placeOfSupply') || 'Tamil Nadu (33)'}</strong></div>
+            <div style={{ textAlign: 'right' }}>
+              <Tag color="purple" style={{ fontSize: 12, fontWeight: 800, padding: '2px 10px' }}>
+                TAX INVOICE
+              </Tag>
+              <div style={{ fontSize: 13, fontWeight: 800, color: '#0F172A', marginTop: 4 }}>
+                {form.getFieldValue('invoiceNumber')}
               </div>
-            </div>
-          </div>
-
-          <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr', gap: 20, margin: '18px 0', fontSize: 12 }}>
-            <div style={{ background: '#F8FAFC', padding: '12px 16px', borderRadius: 8, border: '1px solid #EDF2F7' }}>
-              <div style={{ color: '#64748B', textTransform: 'uppercase', fontSize: 10.5, fontWeight: 800, letterSpacing: '0.04em' }}>
-                Billed To (Customer):
-              </div>
-              <div style={{ fontWeight: 800, color: '#0F172A', fontSize: 13.5, marginTop: 4 }}>
-                {form.getFieldValue('customerName') || 'Apex Precision Tools Ltd'}
-              </div>
-              <div style={{ color: '#475569', marginTop: 2, lineHeight: 1.45 }}>
-                {form.getFieldValue('billingAddress') || 'SIDCO Industrial Estate, Coimbatore, TN 641021'}
-              </div>
-              <div style={{ color: '#334155', marginTop: 4 }}>
-                GSTIN: <strong style={{ fontFamily: 'monospace', color: '#0F172A' }}>{form.getFieldValue('gstin') || '33AAICA9012B1Z1'}</strong>
-              </div>
-            </div>
-
-            <div style={{ background: '#F8FAFC', padding: '12px 16px', borderRadius: 8, border: '1px solid #EDF2F7' }}>
-              <div style={{ color: '#64748B', textTransform: 'uppercase', fontSize: 10.5, fontWeight: 800, letterSpacing: '0.04em' }}>
-                Order & Dispatch Details:
-              </div>
-              <div style={{ color: '#334155', marginTop: 4, lineHeight: 1.6, fontSize: 12 }}>
-                <div>Sales Order: <strong style={{ color: '#0F172A' }}>{form.getFieldValue('salesOrderRef') || 'SO-2026-088'}</strong></div>
-                <div>Payment Terms: <strong style={{ color: '#0F172A' }}>Net 30 Days</strong></div>
-                <div>Due Date: <strong style={{ color: '#0F172A' }}>{dayjs().add(30, 'day').format('DD-MMM-YYYY')}</strong></div>
+              <div style={{ fontSize: 11, color: '#64748B' }}>
+                Place of Supply: <strong>{selectedPlaceOfSupply}</strong>
               </div>
             </div>
           </div>
 
-          <Table
-            dataSource={items}
-            rowKey="id"
-            pagination={false}
-            size="middle"
-            columns={[
-              {
-                title: 'Item & Description',
-                dataIndex: 'name',
-                key: 'name',
-                render: (text) => <span style={{ fontWeight: 700, color: '#0F172A', fontSize: 12.5 }}>{text}</span>,
-              },
-              {
-                title: 'Qty',
-                dataIndex: 'quantity',
-                key: 'quantity',
-                align: 'center',
-                render: (v) => <span style={{ fontWeight: 600 }}>{v}</span>,
-              },
-              {
-                title: 'Rate (₹)',
-                dataIndex: 'unitPrice',
-                key: 'unitPrice',
-                align: 'right',
-                render: (v) => <span style={{ fontFamily: 'monospace' }}>{v.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>,
-              },
-              {
-                title: 'Total (₹)',
-                dataIndex: 'lineTotal',
-                key: 'lineTotal',
-                align: 'right',
-                render: (v) => <span style={{ fontWeight: 700, color: '#0F172A', fontFamily: 'monospace' }}>{v.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>,
-              },
-            ]}
-          />
+          <div style={{ margin: '16px 0', fontSize: 12 }}>
+            <div style={{ background: '#F8FAFC', padding: 12, borderRadius: 6, border: '1px solid #E2E8F0' }}>
+              <div>Billed To: <strong>{form.getFieldValue('customerName')}</strong> ({form.getFieldValue('gstin')})</div>
+              <div>Address: {form.getFieldValue('billingAddress')}</div>
+            </div>
+          </div>
 
-          <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 16 }}>
-            <div style={{ width: 280, background: '#F8FAFC', padding: '14px 18px', borderRadius: 8, border: '1px solid #E2E8F0', display: 'flex', flexDirection: 'column', gap: 6, fontSize: 12 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', color: '#475569' }}>
+          <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 14 }}>
+            <div style={{ width: 260, fontSize: 12.5, display: 'flex', flexDirection: 'column', gap: 6, background: '#F5F3FF', padding: 12, borderRadius: 6, border: '1px solid #DDD6FE' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                 <span>Taxable Amount:</span>
-                <span style={{ fontWeight: 700, color: '#0F172A', fontFamily: 'monospace' }}>₹{subtotal.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
+                <strong>₹{taxableAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</strong>
               </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', color: '#475569' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                 <span>Total GST:</span>
-                <span style={{ fontFamily: 'monospace' }}>₹{totalTax.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
+                <strong>₹{combinedTotalTax.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</strong>
               </div>
-              <div
-                style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  fontSize: 15,
-                  fontWeight: 900,
-                  color: ROYAL_PURPLE,
-                  borderTop: `2px solid ${ROYAL_PURPLE}`,
-                  paddingTop: 8,
-                  marginTop: 4,
-                }}
-              >
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 15, fontWeight: 900, color: THEME_PURPLE, borderTop: '1px solid #C4B5FD', paddingTop: 6 }}>
                 <span>Grand Total:</span>
-                <span style={{ fontFamily: 'monospace' }}>₹{grandTotal.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
+                <span>₹{grandTotal.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
               </div>
             </div>
           </div>

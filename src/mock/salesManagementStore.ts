@@ -19,6 +19,7 @@ export interface DetailedQuotation {
   customerName: string;
   customerEmail: string;
   customerPhone: string;
+  customerGstin?: string;
   issueDate: string;
   validUntil: string;
   salesExecutive: string;
@@ -27,10 +28,14 @@ export interface DetailedQuotation {
   discountAmount: number;
   taxAmount: number;
   grandTotal: number;
-  status: 'Draft' | 'Sent' | 'Approved' | 'Rejected' | 'Expired' | 'Converted to Order';
+  status: 'Draft' | 'Pending Approval' | 'Approved' | 'Sent' | 'Viewed' | 'Accepted' | 'Rejected' | 'Expired' | 'Converted to Order';
   convertedOrderNumber?: string;
   notes?: string;
   termsAndConditions?: string;
+  sentDate?: string;
+  recipientEmail?: string;
+  recipientPhone?: string;
+  channel?: 'Email' | 'WhatsApp' | 'Manual';
 }
 
 export interface QuotationTemplate {

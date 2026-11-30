@@ -29,16 +29,65 @@ import {
   Eye,
   Calendar,
   FileCheck,
+  Plus,
+  BookOpen,
 } from 'lucide-react';
 import dayjs from 'dayjs';
 import { PayableBillRecord } from './billingData';
 import { INITIAL_PAYABLES } from './billingMockData';
+import { usePurchaseStore, SupplierRecord, PurchaseBillRecord, PaymentMadeVoucher } from '../../mock/purchaseManagementStore';
+import { SupplierBillPaymentModal } from '../../components/SupplierBillPaymentModal';
+import { SupplierLedgerDrawer, LedgerEntry } from '../../components/SupplierLedgerDrawer';
+import { PaymentVoucherPrintModal, PaymentVoucherDoc } from '../../components/PaymentVoucherPrintModal';
 
 const BRAND_NAVY = '#1E3A8A';
 const BRAND_PURPLE = '#5421A8';
 
 export const OutstandingPayablesPage: React.FC = () => {
-  const [bills, setBills] = useState<PayableBillRecord[]>(INITIAL_PAYABLES);
+  const { suppliers, bills: storeBills, setBills: setStoreBills, payments: storePayments, setPayments: setStorePayments, returns } = usePurchaseStore();
+  const [isMultiPaymentModalOpen, setIsMultiPaymentModalOpen] = useState(false);
+  const [isLedgerDrawerOpen, setIsLedgerDrawerOpen] = useState(false);
+  const [selectedLedgerSupplier, setSelectedLedgerSupplier] = useState<SupplierRecord | null>(null);
+
+  const [bills, setBills] = useState<PayableBillRecord[]>(() => {
+    // 1. Sync live records from erp_purchase_bills_list if available
+    const rawBills = localStorage.getItem('erp_purchase_bills_list');
+    if (rawBills) {
+      try {
+        const parsed = JSON.parse(rawBills);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          const synced: PayableBillRecord[] = parsed.map((pb: any) => {
+            const dueDateObj = dayjs(pb.dueDate);
+            const today = dayjs();
+            const daysOver = dueDateObj.isValid() ? Math.max(0, today.diff(dueDateObj, 'day')) : 0;
+            return {
+              id: pb.id || `pb-${Math.random()}`,
+              billNumber: pb.billNumber,
+              supplierName: pb.supplierName,
+              supplierCode: pb.supplierCode || 'SUP-IND',
+              poReference: pb.poNumber || 'PO-2026-GEN',
+              billDate: pb.billDate || dayjs().format('YYYY-MM-DD'),
+              dueDate: pb.dueDate || dayjs().add(30, 'day').format('YYYY-MM-DD'),
+              billAmount: pb.totalBillAmount || pb.taxableAmount || 50000,
+              amountPaid: pb.amountPaid || 0,
+              creditNoteAdjustment: 0,
+              outstandingBalance: pb.outstandingBalance !== undefined ? pb.outstandingBalance : pb.totalBillAmount || 50000,
+              daysOverdue: daysOver,
+              paymentStatus: (pb.status === 'Paid' ? 'Paid' : daysOver > 0 ? 'Overdue' : pb.amountPaid > 0 ? 'Partially Paid' : 'Unpaid') as any,
+              branch: pb.branch || 'Chennai Central Depot',
+            };
+          });
+          // Merge with initial payables preventing duplicate billNumbers
+          const existingNos = new Set(synced.map((s) => s.billNumber));
+          const rest = INITIAL_PAYABLES.filter((ip) => !existingNos.has(ip.billNumber));
+          return [...synced, ...rest];
+        }
+      } catch (e) {
+        console.warn('Error reading erp_purchase_bills_list', e);
+      }
+    }
+    return INITIAL_PAYABLES;
+  });
   const [searchTerm, setSearchTerm] = useState('');
   const [branchFilter, setBranchFilter] = useState('ALL');
   const [statusFilter, setStatusFilter] = useState('ALL');
@@ -156,7 +205,50 @@ export const OutstandingPayablesPage: React.FC = () => {
       )
     );
 
-    message.success(`Supplier disbursement of ₹${payAmt.toLocaleString('en-IN')} completed for ${selectedBill.billNumber}!`);
+    // Sync to erp_purchase_bills_list in localStorage
+    try {
+      const rawBills = localStorage.getItem('erp_purchase_bills_list');
+      if (rawBills) {
+        const parsedBills = JSON.parse(rawBills);
+        const updatedBills = parsedBills.map((pb: any) => {
+          if (pb.billNumber === selectedBill.billNumber) {
+            return {
+              ...pb,
+              amountPaid: newPaid,
+              outstandingBalance: newBal,
+              status: newStatus,
+            };
+          }
+          return pb;
+        });
+        localStorage.setItem('erp_purchase_bills_list', JSON.stringify(updatedBills));
+      }
+    } catch (e) {
+      console.warn('Could not sync payment to erp_purchase_bills_list', e);
+    }
+
+    // Record Payment Voucher into General Ledger / Journal Voucher
+    try {
+      const rawLedger = localStorage.getItem('erp_finance_journal_entries');
+      const listLedger = rawLedger ? JSON.parse(rawLedger) : [];
+      const paymentVoucher = {
+        id: `JV-${Date.now()}`,
+        voucherNumber: `JV-${dayjs().format('YYYY')}-${Math.floor(1000 + Math.random() * 9000)}`,
+        date: dayjs().format('YYYY-MM-DD'),
+        reference: values.referenceNo,
+        narration: `Payment disbursed to ${selectedBill.supplierName} against Bill ${selectedBill.billNumber} (PO: ${selectedBill.poReference}). Mode: ${values.paymentMethod}.`,
+        debitAccount: 'Accounts Payable - Sundry Creditors',
+        creditAccount: values.paymentMethod.includes('Cash') ? 'Cash in Hand Account' : 'HDFC Bank Operative A/C',
+        amount: payAmt,
+        status: 'Posted',
+        postedBy: 'Finance & Accounts Officer',
+      };
+      localStorage.setItem('erp_finance_journal_entries', JSON.stringify([paymentVoucher, ...listLedger]));
+    } catch (e) {
+      console.warn('Could not post journal entry', e);
+    }
+
+    message.success(`Supplier disbursement of ₹${payAmt.toLocaleString('en-IN')} completed for ${selectedBill.billNumber}! Accounts Payable & General Ledger updated.`);
     setIsPaymentModalOpen(false);
   };
 
@@ -311,6 +403,31 @@ export const OutstandingPayablesPage: React.FC = () => {
         </div>
 
         <Space>
+          <Button
+            icon={<BookOpen size={15} />}
+            onClick={() => {
+              if (suppliers[0]) {
+                setSelectedLedgerSupplier(suppliers[0]);
+                setIsLedgerDrawerOpen(true);
+              }
+            }}
+            style={{ borderRadius: 10, fontWeight: 600 }}
+          >
+            Supplier Ledger
+          </Button>
+          <Button
+            type="primary"
+            icon={<CreditCard size={15} />}
+            onClick={() => setIsMultiPaymentModalOpen(true)}
+            style={{
+              borderRadius: 10,
+              fontWeight: 700,
+              background: 'linear-gradient(135deg, #1E3A8A 0%, #2563EB 100%)',
+              borderColor: '#1E3A8A',
+            }}
+          >
+            Supplier Bill Payment & Discount Settlement
+          </Button>
           <Button
             icon={<Download size={15} />}
             onClick={() => message.success('Exporting Payables Aging Report to Excel...')}
@@ -669,6 +786,48 @@ export const OutstandingPayablesPage: React.FC = () => {
           </div>
         </Form>
       </Modal>
+
+      {/* Complete Multi-Bill Settlement Modal */}
+      <SupplierBillPaymentModal
+        open={isMultiPaymentModalOpen}
+        onClose={() => setIsMultiPaymentModalOpen(false)}
+        suppliers={suppliers}
+        allBills={storeBills}
+        onOpenLedger={(sup) => {
+          setSelectedLedgerSupplier(sup);
+          setIsLedgerDrawerOpen(true);
+        }}
+        onPaymentSuccess={(newVoucher, updatedBills) => {
+          setStorePayments([newVoucher, ...storePayments]);
+          setStoreBills(updatedBills);
+          message.success(`Disbursement completed for ${newVoucher.voucherNumber}`);
+        }}
+      />
+
+      {/* Supplier Ledger Drawer */}
+      <SupplierLedgerDrawer
+        open={isLedgerDrawerOpen}
+        onClose={() => setIsLedgerDrawerOpen(false)}
+        supplier={selectedLedgerSupplier}
+        ledgerEntries={
+          selectedLedgerSupplier
+            ? storeBills
+                .filter((b) => b.supplierId === selectedLedgerSupplier.id || b.supplierName === selectedLedgerSupplier.supplierName)
+                .map((b) => ({
+                  id: `led-${b.id}`,
+                  date: b.billDate,
+                  transactionType: 'Purchase Bill' as const,
+                  refNumber: b.billNumber,
+                  poNumber: b.poNumber,
+                  grnNumber: b.grnNumber,
+                  narration: `Purchase invoice booked. Gross: ₹${b.grossAmount.toLocaleString('en-IN')}`,
+                  debit: 0,
+                  credit: b.grossAmount,
+                  runningBalance: 0,
+                }))
+            : []
+        }
+      />
     </div>
   );
 };

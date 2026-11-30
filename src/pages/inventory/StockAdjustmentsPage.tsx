@@ -26,11 +26,12 @@ import {
 } from 'lucide-react';
 import { SalesModuleHeader } from '../sales/SalesPages';
 import { SalesKpiCardsRow } from '../../components/dashboard/SalesKpiCardsRow';
+import { useInventory } from '../../context/InventoryContext';
 import { INITIAL_ADJUSTMENTS, INITIAL_PRODUCTS, INITIAL_WAREHOUSES } from './inventoryMockData';
 import type { StockAdjustmentTransaction } from './inventoryData';
 
 export const StockAdjustmentsPage: React.FC = () => {
-  const [adjustments, setAdjustments] = useState<StockAdjustmentTransaction[]>(INITIAL_ADJUSTMENTS);
+  const { adjustments, createStockAdjustment, approveStockAdjustment, warehouses, products } = useInventory();
   const [search, setSearch] = useState('');
   const [typeFilter, setTypeFilter] = useState('ALL');
 
@@ -41,36 +42,34 @@ export const StockAdjustmentsPage: React.FC = () => {
   const [form] = Form.useForm();
 
   const handleSaveAdjustment = (values: any) => {
-    const variance = Number(values.physicalQty) - Number(values.systemQty);
-    const newAdj: StockAdjustmentTransaction = {
-      id: `adj-${Date.now()}`,
-      adjNumber: `ADJ-2026-${Math.floor(100 + Math.random() * 900)}`,
+    const selectedProd = products.find((p) => p.sku === values.sku);
+    const systemQty = selectedProd?.availableStock || Number(values.systemQty) || 0;
+    const physicalQty = Number(values.physicalQty);
+    const variance = physicalQty - systemQty;
+    const unitCost = Number(values.unitCost) || selectedProd?.unitCost || 5000;
+
+    createStockAdjustment({
       warehouseName: values.warehouseName,
       adjustmentType: values.adjustmentType,
-      productName: values.productName,
+      productName: selectedProd?.name || values.productName || 'Industrial Product',
       sku: values.sku,
-      systemQty: Number(values.systemQty),
-      physicalQty: Number(values.physicalQty),
+      systemQty: systemQty,
+      physicalQty: physicalQty,
       varianceQty: variance,
-      varianceAmount: variance * (Number(values.unitCost) || 5000),
+      varianceAmount: variance * unitCost,
       reason: values.reason,
       date: new Date().toISOString().split('T')[0],
       requestedBy: values.requestedBy || 'Cycle Count Auditor',
       approvedBy: 'Pending Store Head',
       status: 'Pending Approval',
-    };
+    });
 
-    setAdjustments([newAdj, ...adjustments]);
     setIsNewModalOpen(false);
     form.resetFields();
-    message.success(`Stock Adjustment ${newAdj.adjNumber} submitted for approval!`);
   };
 
   const handleApprove = (id: string) => {
-    setAdjustments(
-      adjustments.map((a) => (a.id === id ? { ...a, status: 'Approved', approvedBy: 'Store Head Approved' } : a))
-    );
-    message.success('Stock adjustment approved! Product physical count reconciled in ledger.');
+    approveStockAdjustment(id);
   };
 
   const filtered = adjustments.filter((a) => {

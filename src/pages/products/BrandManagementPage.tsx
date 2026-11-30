@@ -545,7 +545,7 @@ export const BrandManagementPage: React.FC = () => {
       render: (_, r) => (
         <div
           onClick={() => handleOpenWorkspace(r, 'overview')}
-          style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 10 }}
+          style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 10, whiteSpace: 'nowrap' }}
         >
           <div
             style={{
@@ -566,13 +566,13 @@ export const BrandManagementPage: React.FC = () => {
           >
             {r.logoText}
           </div>
-          <div>
-            <div style={{ fontWeight: 800, color: '#111827', fontSize: 13.5 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, whiteSpace: 'nowrap' }}>
+            <span style={{ fontWeight: 800, color: '#111827', fontSize: 13.5 }}>
               {r.name}
-            </div>
-            <div style={{ fontSize: 11, color: '#64748B', fontFamily: 'monospace' }}>
-              {r.code}
-            </div>
+            </span>
+            <span style={{ fontSize: 11, color: '#64748B', fontFamily: 'monospace' }}>
+              ({r.code})
+            </span>
           </div>
         </div>
       ),
@@ -581,13 +581,14 @@ export const BrandManagementPage: React.FC = () => {
       title: 'Manufacturer Entity',
       key: 'manufacturer',
       render: (_, r) => (
-        <div>
-          <div style={{ fontWeight: 600, color: '#1E293B', fontSize: 12.5 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, whiteSpace: 'nowrap' }}>
+          <span style={{ fontWeight: 600, color: '#1E293B', fontSize: 12.5 }}>
             {r.manufacturer}
-          </div>
-          <div style={{ fontSize: 11, color: '#64748B' }}>
+          </span>
+          <span style={{ color: '#CBD5E1' }}>•</span>
+          <span style={{ fontSize: 11, color: '#64748B' }}>
             GSTIN: <span style={{ fontFamily: 'monospace' }}>{r.gstin}</span>
-          </div>
+          </span>
         </div>
       ),
     },
@@ -626,11 +627,12 @@ export const BrandManagementPage: React.FC = () => {
       title: 'Key Representative',
       key: 'representative',
       render: (_, r) => (
-        <div>
-          <div style={{ fontWeight: 600, color: '#1E293B', fontSize: 12 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, whiteSpace: 'nowrap' }}>
+          <span style={{ fontWeight: 600, color: '#1E293B', fontSize: 12 }}>
             {r.contactPerson}
-          </div>
-          <div style={{ fontSize: 11, color: '#64748B' }}>{r.email}</div>
+          </span>
+          <span style={{ color: '#CBD5E1' }}>•</span>
+          <span style={{ fontSize: 11, color: '#64748B' }}>{r.email}</span>
         </div>
       ),
     },
@@ -1107,10 +1109,12 @@ export const BrandManagementPage: React.FC = () => {
           padding: '14px 18px',
           border: '1px solid #E5E7EB',
           display: 'flex',
-          flexWrap: 'wrap',
-          gap: 12,
+          flexWrap: 'nowrap',
+          gap: 10,
           alignItems: 'center',
+          overflowX: 'auto',
           boxShadow: '0 1px 3px rgba(0, 0, 0, 0.04)',
+          width: '100%',
         }}
       >
         <Input
@@ -1119,11 +1123,11 @@ export const BrandManagementPage: React.FC = () => {
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           allowClear
-          style={{ flex: '1 1 320px', minWidth: 260, height: 38, borderRadius: 8 }}
+          style={{ flex: '1 1 240px', minWidth: 200, height: 38, borderRadius: 8 }}
         />
 
         <Select
-          style={{ width: 140, height: 38 }}
+          style={{ width: 120, height: 38, flexShrink: 0 }}
           value={statusFilter}
           onChange={setStatusFilter}
           options={[
@@ -1134,7 +1138,7 @@ export const BrandManagementPage: React.FC = () => {
         />
 
         <Select
-          style={{ width: 180, height: 38 }}
+          style={{ width: 160, height: 38, flexShrink: 0 }}
           value={manufacturerFilter}
           onChange={setManufacturerFilter}
           options={[
@@ -1144,7 +1148,7 @@ export const BrandManagementPage: React.FC = () => {
         />
 
         <Select
-          style={{ width: 180, height: 38 }}
+          style={{ width: 150, height: 38, flexShrink: 0 }}
           value={categoryFilter}
           onChange={setCategoryFilter}
           options={[
@@ -1154,7 +1158,7 @@ export const BrandManagementPage: React.FC = () => {
         />
 
         <Select
-          style={{ width: 150, height: 38 }}
+          style={{ width: 130, height: 38, flexShrink: 0 }}
           value={originFilter}
           onChange={setOriginFilter}
           options={[

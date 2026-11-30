@@ -982,7 +982,7 @@ export const SalesProformaInvoicesPage: React.FC = () => {
             boxShadow: '0 2px 6px rgba(68, 26, 135, 0.25)',
           }}
         >
-          + Create Proforma Invoice
+          Create Proforma Invoice
         </Button>
       </div>
 
@@ -1340,48 +1340,76 @@ export const SalesProformaInvoicesPage: React.FC = () => {
           </Button>,
         ]}
       >
-        <Form form={form} layout="vertical" style={{ marginTop: 12 }}>
+        <Form form={form} layout="vertical" style={{ marginTop: 8 }}>
           {/* Section 1: Customer & Order Details */}
-          <div style={{ fontSize: 13, fontWeight: 700, color: '#441A87', marginBottom: 12, borderBottom: '1px solid #F3F4F6', paddingBottom: 6 }}>
+          <div
+            style={{
+              fontSize: 12,
+              fontWeight: 800,
+              textTransform: 'uppercase',
+              letterSpacing: '0.04em',
+              color: '#441A87',
+              background: '#FAF5FF',
+              padding: '6px 12px',
+              borderRadius: 6,
+              marginBottom: 14,
+              border: '1px solid #E9D5FF',
+            }}
+          >
             1. Customer & Sales Order Details
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '0 16px' }}>
             <Form.Item name="customerName" label="Customer Name" rules={[{ required: true, message: 'Please enter customer name' }]}>
-              <Input placeholder="e.g. Bharat Bio Labs Ltd" />
+              <Input placeholder="e.g. Bharat Bio Labs Ltd" style={{ borderRadius: 8, height: 36 }} />
             </Form.Item>
             <Form.Item name="customerGst" label="Customer GSTIN" rules={[{ required: true, message: 'Please enter GSTIN' }]}>
-              <Input placeholder="e.g. 33AABCB1234F1Z8" />
+              <Input placeholder="e.g. 33AABCB1234F1Z8" style={{ borderRadius: 8, height: 36 }} />
             </Form.Item>
             <Form.Item name="orderReference" label="Sales Order Reference">
-              <Input placeholder="e.g. SO-2026-398" />
+              <Input placeholder="e.g. SO-2026-398" style={{ borderRadius: 8, height: 36 }} />
             </Form.Item>
             <Form.Item name="orderDate" label="Order Date">
-              <DatePicker style={{ width: '100%' }} />
+              <DatePicker style={{ width: '100%', borderRadius: 8, height: 36 }} />
             </Form.Item>
             <Form.Item name="billingAddress" label="Billing Address" style={{ gridColumn: 'span 2' }}>
-              <Input.TextArea rows={2} placeholder="Complete billing address" />
+              <Input.TextArea rows={2} placeholder="Complete billing address" style={{ borderRadius: 8 }} />
             </Form.Item>
           </div>
 
           {/* Section 2: Product & Commercial Item */}
-          <div style={{ fontSize: 13, fontWeight: 700, color: '#441A87', marginBottom: 12, marginTop: 8, borderBottom: '1px solid #F3F4F6', paddingBottom: 6 }}>
+          <div
+            style={{
+              fontSize: 12,
+              fontWeight: 800,
+              textTransform: 'uppercase',
+              letterSpacing: '0.04em',
+              color: '#441A87',
+              background: '#FAF5FF',
+              padding: '6px 12px',
+              borderRadius: 6,
+              marginBottom: 14,
+              marginTop: 6,
+              border: '1px solid #E9D5FF',
+            }}
+          >
             2. Product / Service Item & Taxation
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr', gap: '0 16px' }}>
             <Form.Item name="sampleProduct" label="Product / Description" rules={[{ required: true, message: 'Item required' }]}>
-              <Input placeholder="e.g. Cleanroom HVAC System 20TR" />
+              <Input placeholder="e.g. Cleanroom HVAC System 20TR" style={{ borderRadius: 8, height: 36 }} />
             </Form.Item>
             <Form.Item name="sampleQty" label="Quantity" initialValue={1}>
-              <InputNumber min={1} style={{ width: '100%' }} />
+              <InputNumber min={1} style={{ width: '100%', borderRadius: 8, height: 36 }} />
             </Form.Item>
             <Form.Item name="samplePrice" label="Unit Price (Excl. Tax)" initialValue={100000}>
-              <InputNumber min={0} prefix="₹" style={{ width: '100%' }} />
+              <InputNumber min={0} prefix="₹" style={{ width: '100%', borderRadius: 8, height: 36 }} />
             </Form.Item>
           </div>
 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '0 16px' }}>
             <Form.Item name="isInterState" label="GST Supply Type" initialValue={false}>
               <Select
+                style={{ height: 36 }}
                 options={[
                   { label: 'Intra-State Supply (CGST 9% + SGST 9%)', value: false },
                   { label: 'Inter-State Supply (IGST 18%)', value: true },
@@ -1389,17 +1417,32 @@ export const SalesProformaInvoicesPage: React.FC = () => {
               />
             </Form.Item>
             <Form.Item name="salesExecutive" label="Sales Executive" initialValue="Vikram Seth">
-              <Input />
+              <Input style={{ borderRadius: 8, height: 36 }} />
             </Form.Item>
           </div>
 
           {/* Section 3: Payment & Advance Tracking */}
-          <div style={{ fontSize: 13, fontWeight: 700, color: '#441A87', marginBottom: 12, marginTop: 8, borderBottom: '1px solid #F3F4F6', paddingBottom: 6 }}>
+          <div
+            style={{
+              fontSize: 12,
+              fontWeight: 800,
+              textTransform: 'uppercase',
+              letterSpacing: '0.04em',
+              color: '#441A87',
+              background: '#FAF5FF',
+              padding: '6px 12px',
+              borderRadius: 6,
+              marginBottom: 14,
+              marginTop: 6,
+              border: '1px solid #E9D5FF',
+            }}
+          >
             3. Payment Terms & Advance Tracking
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0 16px' }}>
             <Form.Item name="paymentTerms" label="Payment Terms" initialValue="50% Advance with Order">
               <Select
+                style={{ height: 36 }}
                 options={[
                   { label: '100% Advance Clearance', value: '100% Advance Prior to Dispatch' },
                   { label: '50% Advance, Balance on Dispatch', value: '50% Advance, Balance on Dispatch' },
@@ -1409,22 +1452,23 @@ export const SalesProformaInvoicesPage: React.FC = () => {
               />
             </Form.Item>
             <Form.Item name="advancePercentage" label="Advance Req (%)" initialValue={50}>
-              <InputNumber min={0} max={100} addonAfter="%" style={{ width: '100%' }} />
+              <InputNumber min={0} max={100} addonAfter="%" style={{ width: '100%', borderRadius: 8, height: 36 }} />
             </Form.Item>
             <Form.Item name="advancePaid" label="Initial Advance Paid (₹)" initialValue={0}>
-              <InputNumber min={0} prefix="₹" style={{ width: '100%' }} />
+              <InputNumber min={0} prefix="₹" style={{ width: '100%', borderRadius: 8, height: 36 }} />
             </Form.Item>
             <Form.Item name="piDate" label="PI Issue Date" initialValue={dayjs()}>
-              <DatePicker style={{ width: '100%' }} />
+              <DatePicker style={{ width: '100%', borderRadius: 8, height: 36 }} />
             </Form.Item>
             <Form.Item name="validUntil" label="Valid Until" initialValue={dayjs().add(30, 'day')}>
-              <DatePicker style={{ width: '100%' }} />
+              <DatePicker style={{ width: '100%', borderRadius: 8, height: 36 }} />
             </Form.Item>
           </div>
 
           <Form.Item name="termsAndNotes" label="Terms & Notes">
             <Input.TextArea
               rows={2}
+              style={{ borderRadius: 8 }}
               placeholder="Terms of supply, freight charges, warranty conditions, payment bank details"
               defaultValue="This proforma invoice is issued for advance payment authorization. Final statutory Tax Invoice will be issued upon dispatch."
             />

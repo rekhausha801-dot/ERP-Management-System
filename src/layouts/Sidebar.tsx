@@ -131,11 +131,26 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const navigate = useNavigate();
   const location = useLocation();
   const { logout, user, selectedCompany } = useAuth();
+  const [navVersion, setNavVersion] = React.useState(0);
 
   // Always determine active package directly from company state or props
   const packageType: ErpPackageId = (selectedCompany?.packageType as ErpPackageId) || propPackageType || 'COMPLETE';
 
-  const menuGroups = getMenuGroupsForPackage(packageType, user?.role);
+  React.useEffect(() => {
+    const handleConfigUpdate = () => setNavVersion((v) => v + 1);
+    window.addEventListener('erp_gst_config_updated', handleConfigUpdate);
+    window.addEventListener('erp_business_type_updated', handleConfigUpdate);
+    window.addEventListener('storage', handleConfigUpdate);
+    return () => {
+      window.removeEventListener('erp_gst_config_updated', handleConfigUpdate);
+      window.removeEventListener('erp_business_type_updated', handleConfigUpdate);
+      window.removeEventListener('storage', handleConfigUpdate);
+    };
+  }, []);
+
+  const menuGroups = React.useMemo(() => {
+    return getMenuGroupsForPackage(packageType, user?.role);
+  }, [packageType, user?.role, navVersion]);
   const pkgMeta = ERP_PACKAGES[packageType] || ERP_PACKAGES.COMPLETE;
 
   const buildAntMenuItem = (item: any): any => {
@@ -191,7 +206,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         }
       }
     }
-    return menuGroups[0]?.key;
+    return menuGroups[0]?.key || 'dash-overview';
   };
 
   const [openKeys, setOpenKeys] = React.useState<string[]>([findActiveGroupKey()]);
