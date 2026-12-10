@@ -26,7 +26,7 @@ export const MOCK_USERS: User[] = [
   },
   {
     id: 'usr-abc',
-    name: 'Rekha (Admin)',
+    name: 'Janani',
     email: 'admin@abctraders.com',
     role: 'company_admin',
     companyId: 'comp-abc',

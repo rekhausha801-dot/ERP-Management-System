@@ -8,6 +8,9 @@ import { AuthLayout } from '../layouts/AuthLayout';
 import { SuperAdminLayout } from '../layouts/SuperAdminLayout';
 
 // Public & Auth Pages
+import { SalesErpRegisterPage } from '../pages/auth/SalesErpRegisterPage';
+import { SalesErpLoginPage } from '../pages/auth/SalesErpLoginPage';
+import { SalesSuperAdminRegisterPage } from '../pages/auth/SalesSuperAdminRegisterPage';
 import { Login } from '../pages/auth/Login';
 import { ForgotPassword } from '../pages/auth/ForgotPassword';
 import { ResetPassword } from '../pages/auth/ResetPassword';
@@ -96,6 +99,7 @@ import { CreditNotesPage } from '../pages/billing/CreditNotesPage';
 import { DebitNotesPage } from '../pages/billing/DebitNotesPage';
 import { UnifiedNotesPage } from '../pages/billing/UnifiedNotesPage';
 import { PaymentsReceivedPage } from '../pages/billing/PaymentsReceivedPage';
+import { PaymentsHubPage } from '../pages/billing/PaymentsHubPage';
 import { PurchaseInvoicesBillsPage } from '../pages/purchases/PurchaseInvoicesBillsPage';
 import { PaymentsMadePage } from '../pages/purchases/PaymentsMadePage';
 import { ChartOfAccountsPage } from '../pages/finance/ChartOfAccountsPage';
@@ -275,6 +279,19 @@ const SuperAdminRoute: React.FC<{ children: React.ReactNode }> = ({ children }) 
 export const AppRoutes: React.FC = () => {
   return (
     <Routes>
+      {/* 0. Default Root & Sales Super Admin Login (Removed)
+      <Route path="/" element={<Navigate to="/sales/login" replace />} />
+      <Route path="/sales/login" element={<SalesSuperAdminLoginPage />} />
+      <Route path="/sales/register" element={<SalesSuperAdminRegisterPage />} />
+      <Route path="/sales/dashboard" element={<SuperAdminRoute><SuperAdminLayout /></SuperAdminRoute>}>
+        <Route index element={<SuperAdminDashboard />} />
+      </Route>
+      */}
+      <Route path="/" element={<Navigate to="/app/dashboard" replace />} />
+      <Route path="/sales/register" element={<SalesErpRegisterPage />} />
+      <Route path="/sales/login" element={<SalesErpLoginPage />} />
+      <Route path="/dashboard" element={<Navigate to="/app/dashboard" replace />} />
+
       {/* 1. Public Auth Routes */}
       <Route element={<AuthLayout />}>
         <Route path="/login" element={<Login />} />
@@ -384,6 +401,9 @@ export const AppRoutes: React.FC = () => {
         <Route path="sales/order-approvals" element={<ModuleAccessRoute><SalesOrdersPage /></ModuleAccessRoute>} />
         <Route path="sales/order-tracking" element={<ModuleAccessRoute><SalesOrderTrackingPage /></ModuleAccessRoute>} />
         <Route path="sales/customers-mgmt" element={<ModuleAccessRoute><CustomerManagementPage /></ModuleAccessRoute>} />
+        <Route path="payments/dashboard" element={<PaymentsHubPage defaultSection="dashboard" />} />
+        <Route path="payments/receivable" element={<PaymentsHubPage defaultSection="receivable" />} />
+        <Route path="payments/payable" element={<PaymentsHubPage defaultSection="payable" />} />
         <Route path="sales/payments-received" element={<ModuleAccessRoute><PaymentsReceivedPage /></ModuleAccessRoute>} />
         <Route path="sales/delivery-management" element={<ModuleAccessRoute><GenericModuleView title="Delivery Management" /></ModuleAccessRoute>} />
         <Route path="sales/returns" element={<ModuleAccessRoute><SalesReturnsPage /></ModuleAccessRoute>} />
@@ -683,6 +703,7 @@ export const AppRoutes: React.FC = () => {
         <Route path="hr/employees" element={<EmployeeManagementPage />} />
         <Route path="hr/recruitment" element={<HrRecruitmentPage />} />
         <Route path="hr/attendance" element={<AttendanceManagementPage />} />
+        <Route path="hr/employee-attendance" element={<AttendanceManagementPage defaultViewRole="employee" />} />
         <Route path="hr/leave" element={<LeaveManagementPage />} />
         <Route path="hr/payroll" element={<HrPayrollManagementPage />} />
         <Route path="hr/salary-advance" element={<Navigate to="/app/hr/payroll?tab=loans" replace />} />
@@ -802,6 +823,8 @@ export const AppRoutes: React.FC = () => {
 
       {/* Redirects & 404 */}
       <Route path="/" element={<Navigate to="/app/dashboard" replace />} />
+      <Route path="/sales/register" element={<SalesErpRegisterPage />} />
+      <Route path="/sales/login" element={<SalesErpLoginPage />} />
       <Route path="*" element={<NotFoundPage />} />
     </Routes>
   );

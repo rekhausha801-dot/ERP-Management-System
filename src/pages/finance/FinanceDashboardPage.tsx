@@ -294,7 +294,7 @@ export const FinanceDashboardPage: React.FC = () => {
       <div
         style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))',
+          gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
           gap: 16,
         }}
       >
@@ -304,18 +304,18 @@ export const FinanceDashboardPage: React.FC = () => {
             backgroundColor: '#FAF5FF',
             borderRadius: 20,
             border: '1px solid #E9D8FD',
-            padding: '18px 20px',
+            padding: '14px 14px',
             boxShadow: '0 2px 10px rgba(75, 0, 130, 0.03)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <div
               style={{
-                width: 46,
-                height: 46,
+                width: 40, flexShrink: 0,
+                height: 40,
                 borderRadius: 14,
                 backgroundColor: '#7B2CDE',
                 color: '#FFFFFF',
@@ -329,13 +329,13 @@ export const FinanceDashboardPage: React.FC = () => {
             </div>
             <div>
               <div style={{ fontSize: 11.5, color: '#6B7280', fontWeight: 700 }}>Total Invoiced</div>
-              <div style={{ fontSize: 24, fontWeight: 900, color: '#1E1B4B', lineHeight: 1.2 }}>₹10.21L</div>
-              <div style={{ fontSize: 11, color: '#059669', fontWeight: 700, marginTop: 2 }}>
+              <div style={{ fontSize: 21, fontWeight: 900, color: '#1E1B4B', lineHeight: 1.2 }}>₹10.21L</div>
+              <div style={{ fontSize: 10.5, color: '#059669', fontWeight: 700, marginTop: 2 }}>
                 ↑ +16.4% • 5 Invoices
               </div>
             </div>
           </div>
-          <div style={{ width: 26, height: 26, borderRadius: '50%', backgroundColor: '#EDE3FE', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <div style={{ width: 24, height: 24, flexShrink: 0, borderRadius: '50%', backgroundColor: '#EDE3FE', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <ChevronRight size={14} color="#7B2CDE" />
           </div>
         </div>
@@ -346,18 +346,18 @@ export const FinanceDashboardPage: React.FC = () => {
             backgroundColor: '#F0FDF4',
             borderRadius: 20,
             border: '1px solid #DCFCE7',
-            padding: '18px 20px',
+            padding: '14px 14px',
             boxShadow: '0 2px 10px rgba(5, 150, 105, 0.03)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <div
               style={{
-                width: 46,
-                height: 46,
+                width: 40, flexShrink: 0,
+                height: 40,
                 borderRadius: 14,
                 backgroundColor: '#10B981',
                 color: '#FFFFFF',
@@ -371,13 +371,13 @@ export const FinanceDashboardPage: React.FC = () => {
             </div>
             <div>
               <div style={{ fontSize: 11.5, color: '#6B7280', fontWeight: 700 }}>Paid Collections</div>
-              <div style={{ fontSize: 24, fontWeight: 900, color: '#1E1B4B', lineHeight: 1.2 }}>₹3.63L</div>
-              <div style={{ fontSize: 11, color: '#059669', fontWeight: 700, marginTop: 2 }}>
+              <div style={{ fontSize: 21, fontWeight: 900, color: '#1E1B4B', lineHeight: 1.2 }}>₹3.63L</div>
+              <div style={{ fontSize: 10.5, color: '#059669', fontWeight: 700, marginTop: 2 }}>
                 ↑ +36% • Cleared
               </div>
             </div>
           </div>
-          <div style={{ width: 26, height: 26, borderRadius: '50%', backgroundColor: '#DCFCE7', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <div style={{ width: 24, height: 24, flexShrink: 0, borderRadius: '50%', backgroundColor: '#DCFCE7', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <ChevronRight size={14} color="#10B981" />
           </div>
         </div>
@@ -388,18 +388,18 @@ export const FinanceDashboardPage: React.FC = () => {
             backgroundColor: '#FFFBEB',
             borderRadius: 20,
             border: '1px solid #FEF3C7',
-            padding: '18px 20px',
+            padding: '14px 14px',
             boxShadow: '0 2px 10px rgba(217, 119, 6, 0.03)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <div
               style={{
-                width: 46,
-                height: 46,
+                width: 40, flexShrink: 0,
+                height: 40,
                 borderRadius: 14,
                 backgroundColor: '#F59E0B',
                 color: '#FFFFFF',
@@ -413,13 +413,13 @@ export const FinanceDashboardPage: React.FC = () => {
             </div>
             <div>
               <div style={{ fontSize: 11.5, color: '#6B7280', fontWeight: 700 }}>Receivables</div>
-              <div style={{ fontSize: 24, fontWeight: 900, color: '#1E1B4B', lineHeight: 1.2 }}>₹6.58L</div>
-              <div style={{ fontSize: 11, color: '#D97706', fontWeight: 700, marginTop: 2 }}>
+              <div style={{ fontSize: 21, fontWeight: 900, color: '#1E1B4B', lineHeight: 1.2 }}>₹6.58L</div>
+              <div style={{ fontSize: 10.5, color: '#D97706', fontWeight: 700, marginTop: 2 }}>
                 ↑ +30 Days • Active Due
               </div>
             </div>
           </div>
-          <div style={{ width: 26, height: 26, borderRadius: '50%', backgroundColor: '#FEF3C7', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <div style={{ width: 24, height: 24, flexShrink: 0, borderRadius: '50%', backgroundColor: '#FEF3C7', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <ChevronRight size={14} color="#F59E0B" />
           </div>
         </div>
@@ -430,18 +430,18 @@ export const FinanceDashboardPage: React.FC = () => {
             backgroundColor: '#EFF6FF',
             borderRadius: 20,
             border: '1px solid #DBEAFE',
-            padding: '18px 20px',
+            padding: '14px 14px',
             boxShadow: '0 2px 10px rgba(37, 99, 235, 0.03)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <div
               style={{
-                width: 46,
-                height: 46,
+                width: 40, flexShrink: 0,
+                height: 40,
                 borderRadius: 14,
                 backgroundColor: '#3B82F6',
                 color: '#FFFFFF',
@@ -455,13 +455,13 @@ export const FinanceDashboardPage: React.FC = () => {
             </div>
             <div>
               <div style={{ fontSize: 11.5, color: '#6B7280', fontWeight: 700 }}>Overdue Dues</div>
-              <div style={{ fontSize: 24, fontWeight: 900, color: '#1E1B4B', lineHeight: 1.2 }}>1 Critical</div>
-              <div style={{ fontSize: 11, color: '#EF4444', fontWeight: 700, marginTop: 2 }}>
+              <div style={{ fontSize: 21, fontWeight: 900, color: '#1E1B4B', lineHeight: 1.2 }}>1 Critical</div>
+              <div style={{ fontSize: 10.5, color: '#EF4444', fontWeight: 700, marginTop: 2 }}>
                 ↓ -5.2% • Immediate Action
               </div>
             </div>
           </div>
-          <div style={{ width: 26, height: 26, borderRadius: '50%', backgroundColor: '#DBEAFE', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <div style={{ width: 24, height: 24, flexShrink: 0, borderRadius: '50%', backgroundColor: '#DBEAFE', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <ChevronRight size={14} color="#3B82F6" />
           </div>
         </div>
@@ -551,7 +551,7 @@ export const FinanceDashboardPage: React.FC = () => {
             overflow: 'hidden',
           }}
         >
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, marginBottom: 14 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
               <div
                 style={{
@@ -568,13 +568,13 @@ export const FinanceDashboardPage: React.FC = () => {
               >
                 <TrendingUp size={16} color="#7B2CDE" />
               </div>
-              <span style={{ fontWeight: 800, color: '#1E1B4B', fontSize: 15, whiteSpace: 'nowrap' }}>Revenue Overview</span>
+              <span style={{ fontWeight: 800, color: '#1E1B4B', fontSize: 14.5, whiteSpace: 'nowrap' }}>Revenue Overview</span>
             </div>
             <Select
               size="small"
               value={revenuePeriod}
               onChange={setRevenuePeriod}
-              style={{ width: 110, flexShrink: 0 }}
+              style={{ width: 118, flexShrink: 0 }}
               options={[{ value: 'This Month', label: 'This Month' }, { value: 'Last Month', label: 'Last Month' }, { value: 'This Year', label: 'This Year' }]}
             />
           </div>
@@ -680,13 +680,13 @@ export const FinanceDashboardPage: React.FC = () => {
               >
                 <Wallet size={16} color="#7B2CDE" />
               </div>
-              <span style={{ fontWeight: 800, color: '#1E1B4B', fontSize: 15, whiteSpace: 'nowrap' }}>Expense Category</span>
+              <span style={{ fontWeight: 800, color: '#1E1B4B', fontSize: 14.5, whiteSpace: 'nowrap' }}>Expense Category</span>
             </div>
             <Select
               size="small"
               value={expensePeriod}
               onChange={setExpensePeriod}
-              style={{ width: 105, flexShrink: 0 }}
+              style={{ width: 118, flexShrink: 0 }}
               options={[{ value: 'This Month', label: 'This Month' }, { value: 'Quarterly', label: 'Quarterly' }]}
             />
           </div>
@@ -768,117 +768,125 @@ export const FinanceDashboardPage: React.FC = () => {
             <span style={{ fontWeight: 800, color: '#1E1B4B', fontSize: 15 }}>Quick Actions</span>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, flex: 1, width: '100%', boxSizing: 'border-box' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, flex: 1, width: '100%', boxSizing: 'border-box' }}>
             {/* Action 1: Generate Invoice */}
             <div
               onClick={() => navigate('/app/services/billing')}
               style={{
-                backgroundColor: '#FAF5FF',
-                borderRadius: 14,
+                background: 'linear-gradient(135deg, #FAF5FF 0%, #F5EEFF 100%)',
+                borderRadius: 16,
                 border: '1px solid #E9D8FD',
-                padding: '8px 10px',
+                padding: '12px 12px',
                 cursor: 'pointer',
                 display: 'flex',
-                alignItems: 'center',
+                flexDirection: 'column',
                 justifyContent: 'space-between',
+                gap: 8,
+                boxShadow: '0 2px 8px rgba(123, 44, 222, 0.06)',
                 transition: 'all 0.15s ease',
                 minWidth: 0,
                 boxSizing: 'border-box',
               }}
             >
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
-                <div style={{ width: 28, height: 28, borderRadius: 8, backgroundColor: '#EDE3FE', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                  <Receipt size={14} color="#7B2CDE" />
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
+                <div style={{ width: 30, height: 30, borderRadius: 9, backgroundColor: '#EDE3FE', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                  <Receipt size={15} color="#7B2CDE" />
                 </div>
-                <div style={{ fontSize: 11, fontWeight: 800, color: '#1E1B4B', lineHeight: 1.2 }}>
-                  Generate<br />Invoice
-                </div>
+                <ChevronRight size={14} color="#7B2CDE" style={{ flexShrink: 0 }} />
               </div>
-              <ChevronRight size={13} color="#7B2CDE" style={{ flexShrink: 0 }} />
+              <div style={{ fontSize: 12, fontWeight: 700, color: '#1E1B4B', lineHeight: 1.25 }}>
+                Generate Invoice
+              </div>
             </div>
 
             {/* Action 2: Record Expense */}
             <div
               onClick={() => navigate('/app/finance/expenses')}
               style={{
-                backgroundColor: '#F0FDF4',
-                borderRadius: 14,
+                background: 'linear-gradient(135deg, #F0FDF4 0%, #E7FCEE 100%)',
+                borderRadius: 16,
                 border: '1px solid #DCFCE7',
-                padding: '8px 10px',
+                padding: '12px 12px',
                 cursor: 'pointer',
                 display: 'flex',
-                alignItems: 'center',
+                flexDirection: 'column',
                 justifyContent: 'space-between',
+                gap: 8,
+                boxShadow: '0 2px 8px rgba(16, 185, 129, 0.06)',
                 transition: 'all 0.15s ease',
                 minWidth: 0,
                 boxSizing: 'border-box',
               }}
             >
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
-                <div style={{ width: 28, height: 28, borderRadius: 8, backgroundColor: '#DCFCE7', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                  <Wallet size={14} color="#10B981" />
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
+                <div style={{ width: 30, height: 30, borderRadius: 9, backgroundColor: '#DCFCE7', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                  <Wallet size={15} color="#10B981" />
                 </div>
-                <div style={{ fontSize: 11, fontWeight: 800, color: '#1E1B4B', lineHeight: 1.2 }}>
-                  Record<br />Expense
-                </div>
+                <ChevronRight size={14} color="#10B981" style={{ flexShrink: 0 }} />
               </div>
-              <ChevronRight size={13} color="#10B981" style={{ flexShrink: 0 }} />
+              <div style={{ fontSize: 12, fontWeight: 700, color: '#1E1B4B', lineHeight: 1.25 }}>
+                Record Expense
+              </div>
             </div>
 
             {/* Action 3: Make Payment */}
             <div
               onClick={() => navigate('/app/billing/payments-received')}
               style={{
-                backgroundColor: '#FFFBEB',
-                borderRadius: 14,
+                background: 'linear-gradient(135deg, #FFFBEB 0%, #FEF6D8 100%)',
+                borderRadius: 16,
                 border: '1px solid #FEF3C7',
-                padding: '8px 10px',
+                padding: '12px 12px',
                 cursor: 'pointer',
                 display: 'flex',
-                alignItems: 'center',
+                flexDirection: 'column',
                 justifyContent: 'space-between',
+                gap: 8,
+                boxShadow: '0 2px 8px rgba(245, 158, 11, 0.06)',
                 transition: 'all 0.15s ease',
                 minWidth: 0,
                 boxSizing: 'border-box',
               }}
             >
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
-                <div style={{ width: 28, height: 28, borderRadius: 8, backgroundColor: '#FEF3C7', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                  <CreditCard size={14} color="#F59E0B" />
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
+                <div style={{ width: 30, height: 30, borderRadius: 9, backgroundColor: '#FEF3C7', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                  <CreditCard size={15} color="#F59E0B" />
                 </div>
-                <div style={{ fontSize: 11, fontWeight: 800, color: '#1E1B4B', lineHeight: 1.2 }}>
-                  Make<br />Payment
-                </div>
+                <ChevronRight size={14} color="#F59E0B" style={{ flexShrink: 0 }} />
               </div>
-              <ChevronRight size={13} color="#F59E0B" style={{ flexShrink: 0 }} />
+              <div style={{ fontSize: 12, fontWeight: 700, color: '#1E1B4B', lineHeight: 1.25 }}>
+                Make Payment
+              </div>
             </div>
 
             {/* Action 4: View Reports */}
             <div
               onClick={() => navigate('/app/reports/financial')}
               style={{
-                backgroundColor: '#EFF6FF',
-                borderRadius: 14,
+                background: 'linear-gradient(135deg, #EFF6FF 0%, #E5F0FF 100%)',
+                borderRadius: 16,
                 border: '1px solid #DBEAFE',
-                padding: '8px 10px',
+                padding: '12px 12px',
                 cursor: 'pointer',
                 display: 'flex',
-                alignItems: 'center',
+                flexDirection: 'column',
                 justifyContent: 'space-between',
+                gap: 8,
+                boxShadow: '0 2px 8px rgba(59, 130, 246, 0.06)',
                 transition: 'all 0.15s ease',
                 minWidth: 0,
                 boxSizing: 'border-box',
               }}
             >
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
-                <div style={{ width: 28, height: 28, borderRadius: 8, backgroundColor: '#DBEAFE', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                  <FileSpreadsheet size={14} color="#3B82F6" />
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
+                <div style={{ width: 30, height: 30, borderRadius: 9, backgroundColor: '#DBEAFE', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                  <FileSpreadsheet size={15} color="#3B82F6" />
                 </div>
-                <div style={{ fontSize: 11, fontWeight: 800, color: '#1E1B4B', lineHeight: 1.2 }}>
-                  View<br />Reports
-                </div>
+                <ChevronRight size={14} color="#3B82F6" style={{ flexShrink: 0 }} />
               </div>
-              <ChevronRight size={13} color="#3B82F6" style={{ flexShrink: 0 }} />
+              <div style={{ fontSize: 12, fontWeight: 700, color: '#1E1B4B', lineHeight: 1.25 }}>
+                View Reports
+              </div>
             </div>
           </div>
         </div>

@@ -77,6 +77,52 @@ export const Login: React.FC = () => {
         return;
       }
     } catch (err) {
+      // Backend request error, fallback to standard auth/login
+    }
+
+    try {
+      // 2. Attempt Standard User / Admin Login via Backend REST API
+      const loginRes = await fetch('http://localhost:5000/api/v1/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password }),
+      });
+
+      const loginData = await loginRes.json();
+      const accessToken = loginData.data?.tokens?.accessToken || loginData.tokens?.accessToken;
+
+      if (loginRes.ok && accessToken) {
+        localStorage.setItem('access_token', accessToken);
+        localStorage.setItem('universal_erp_token', accessToken);
+
+        const authData = loginData.data || loginData;
+        const role = authData.user?.role?.toLowerCase() || 'company_admin';
+        const compId = authData.user?.companyId || selectedCompId;
+        selectCompany(compId);
+        login(authData.user?.email || email, role as any, compId);
+
+        const getRoleDashboardPath = (r: string) => {
+          switch (r.toUpperCase()) {
+            case 'SUPER_ADMIN':
+              return '/super-admin/dashboard';
+            case 'SUPERVISOR':
+              return '/app/sales/dashboard';
+            case 'ADMIN':
+            case 'HR':
+            case 'ACCOUNTANT':
+            case 'STORE_MANAGER':
+            case 'EMPLOYEE':
+              return '/app/dashboard';
+            default:
+              return '/unauthorized';
+          }
+        };
+
+        message.success(`Welcome ${authData.user?.firstName || email}! Logged in successfully.`);
+        navigate(getRoleDashboardPath(role));
+        return;
+      }
+    } catch (err) {
       // Backend request error, fallback to local accounts if needed
     }
 
@@ -134,9 +180,10 @@ export const Login: React.FC = () => {
       });
       if (res.ok) {
         const data = await res.json();
-        if (data.tokens?.accessToken) {
-          localStorage.setItem('access_token', data.tokens.accessToken);
-          localStorage.setItem('universal_erp_token', data.tokens.accessToken);
+        const accessToken = data.data?.tokens?.accessToken || data.tokens?.accessToken;
+        if (accessToken) {
+          localStorage.setItem('access_token', accessToken);
+          localStorage.setItem('universal_erp_token', accessToken);
         }
       }
     } catch {

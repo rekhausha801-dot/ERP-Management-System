@@ -687,7 +687,7 @@ export const BranchManagementPage: React.FC = () => {
             }}
           >
             <Plus size={16} />
-            + Add Branch
+            Add Branch
           </button>
         </div>
       </div>

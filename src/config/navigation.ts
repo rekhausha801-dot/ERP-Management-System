@@ -1,5 +1,7 @@
 import {
   LayoutDashboard,
+  ArrowDownLeft,
+  ArrowUpRight,
   Calendar,
   Clock,
   ShoppingCart,
@@ -161,7 +163,7 @@ export const SIDEBAR_NAVIGATION_CONFIG: NavSectionConfig[] = [
       { key: 'products-brands', label: 'Brand Management', route: '/app/sales/brands', icon: Award, permissionKey: 'products.brands' },
       { key: 'products-categories', label: 'Product Categories', route: '/app/sales/product-categories', icon: Boxes, permissionKey: 'products.categories' },
       { key: 'products-pricing-rules', label: 'Price Lists & Discount Rules', route: '/app/sales/price-lists', icon: Receipt, permissionKey: 'products.pricing' },
-      { key: 'products-hsn-tax', label: 'HSN & Tax Mapping', route: '/app/settings/tax', icon: Percent, permissionKey: 'products.hsn' },
+      { key: 'products-hsn-tax', label: 'HSN & Tax Mapping', route: '/app/settings/tax?tab=hsn', icon: Percent, permissionKey: 'products.hsn' },
     ],
   },
 
@@ -180,7 +182,7 @@ export const SIDEBAR_NAVIGATION_CONFIG: NavSectionConfig[] = [
       { key: 'sales-orders', label: 'Sales Orders', route: '/app/sales/orders', icon: ShoppingBag, permissionKey: 'sales.orders' },
       { key: 'sales-delivery', label: 'Delivery Challans', route: '/app/delivery/overview', icon: Truck, permissionKey: 'sales.delivery' },
       { key: 'sales-returns', label: 'Sales Returns', route: '/app/sales/returns', icon: Undo2, permissionKey: 'sales.returns' },
-      { key: 'sales-credit-limits', label: 'Customer Credit Limits', route: '/app/customers', icon: CreditCard, permissionKey: 'customers.credit' },
+      { key: 'sales-credit-limits', label: 'Customer Credit Limits', route: '/app/customers?tab=credit', icon: CreditCard, permissionKey: 'customers.credit' },
       { key: 'sales-targets', label: 'Sales Targets & Analytics', route: '/app/sales/targets', icon: Target, permissionKey: 'sales.targets' },
     ],
   },
@@ -211,7 +213,7 @@ export const SIDEBAR_NAVIGATION_CONFIG: NavSectionConfig[] = [
     iconName: 'Users',
     permissionKey: 'customers.view',
     children: [
-      { key: 'cust-overview', label: 'Customer Overview', route: '/app/customers', icon: BarChart3, permissionKey: 'customers.view' },
+      { key: 'cust-overview', label: 'Customer Overview', route: '/app/customers?tab=overview', icon: BarChart3, permissionKey: 'customers.view' },
       { key: 'cust-list', label: 'Customer Master', route: '/app/customers', icon: Users, permissionKey: 'customers.view' },
       { key: 'cust-ledger', label: 'Customer Ledger', route: '/app/customers/activities', icon: BookOpen, permissionKey: 'customers.history' },
       { key: 'cust-follow-ups', label: 'Customer Follow-ups', route: '/app/customers/follow-ups', icon: Clock, permissionKey: 'customers.view' },
@@ -235,18 +237,19 @@ export const SIDEBAR_NAVIGATION_CONFIG: NavSectionConfig[] = [
     ],
   },
 
-  // 9. Payments & Banking
+  // 9. Payments (Dashboard, Money Receivable, Money Payable, Cash & Bank)
   {
     key: 'payments-banking',
-    label: 'Payments & Banking',
+    label: 'Payments',
     icon: CreditCard,
     iconName: 'CreditCard',
     permissionKey: 'sales.receipts',
     children: [
-      { key: 'pay-receipts', label: 'Customer Receipts', route: '/app/sales/payments-received', icon: CreditCard, permissionKey: 'sales.receipts' },
+      { key: 'pay-dashboard', label: 'Payments Dashboard', route: '/app/payments/dashboard', icon: LayoutDashboard, permissionKey: 'sales.receipts' },
+      { key: 'pay-receivable', label: 'Money Receivable', route: '/app/payments/receivable', icon: ArrowDownLeft, permissionKey: 'sales.receipts' },
+      { key: 'pay-payable', label: 'Money Payable', route: '/app/payments/payable', icon: ArrowUpRight, permissionKey: 'purchases.payments' },
       { key: 'pay-cash-bank', label: 'Cash & Bank Balances', route: '/app/finance/bank-cash', icon: Landmark, permissionKey: 'finance.cash_bank' },
       { key: 'pay-bank-recon', label: 'Bank Reconciliation', route: '/app/finance/bank-reconciliation', icon: CheckCircle, permissionKey: 'finance.bank_recon' },
-      { key: 'pay-reminders', label: 'Payment Reminders', route: '/app/finance/payment-reminders', icon: Bell, permissionKey: 'finance.reminders' },
     ],
   },
 
@@ -260,11 +263,12 @@ export const SIDEBAR_NAVIGATION_CONFIG: NavSectionConfig[] = [
     children: [
       { key: 'hr-employees', label: 'Employees Master', route: '/app/hr/employees', icon: Users, permissionKey: 'hr.employees' },
       { key: 'hr-attendance', label: 'Attendance, Shifts & Holidays', route: '/app/hr/attendance', icon: CheckCircle, permissionKey: 'hr.attendance' },
-      { key: 'hr-leave', label: 'Leave Management', route: '/app/hr/leave', icon: Calendar, permissionKey: 'hr.leave' },
+      { key: 'hr-employee-attendance', label: 'Employee Attendance', route: '/app/hr/employee-attendance', icon: UserCheck, permissionKey: 'hr.attendance' },
       { key: 'hr-payroll', label: 'Payroll Management', route: '/app/hr/payroll', icon: CreditCard, permissionKey: 'hr.payroll' },
       { key: 'hr-recruitment', label: 'Recruitment & Onboarding', route: '/app/hr/recruitment', icon: Briefcase, permissionKey: 'hr.recruitment' },
       { key: 'hr-expenses', label: 'Expense Claims & Advances', route: '/app/hr/expenses', icon: Receipt, permissionKey: 'hr.expenses' },
       { key: 'hr-performance', label: 'Performance & KPI', route: '/app/hr/performance', icon: Target, permissionKey: 'hr.performance' },
+      { key: 'hr-tasks', label: 'Task Management', route: '/app/hr/tasks', icon: CheckSquare, permissionKey: 'hr.employees' },
     ],
   },
 
@@ -351,8 +355,6 @@ export const SIDEBAR_NAVIGATION_CONFIG: NavSectionConfig[] = [
       { key: 'dash-calendar', label: 'Company Calendar', route: '/app/calendar', icon: Calendar, permissionKey: 'calendar.view' },
       { key: 'op-approvals', label: 'Approval Workflows', route: '/app/approvals', icon: ShieldCheck, permissionKey: 'operations.approvals' },
       { key: 'op-documents', label: 'Document Vault', route: '/app/documents', icon: FolderLock, permissionKey: 'operations.documents' },
-      { key: 'op-communication', label: 'Communication & Tasks', route: '/app/communication', icon: MessageSquare, permissionKey: 'operations.tasks' },
-      { key: 'op-reminders', label: 'Notifications & Reminders', route: '/app/operations/notifications', icon: Bell, permissionKey: 'operations.reminders' },
     ],
   },
 

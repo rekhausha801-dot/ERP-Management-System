@@ -48,7 +48,7 @@ export const UniversalBarcodeScannerModal: React.FC<UniversalBarcodeScannerModal
       onCancel={onClose}
       footer={null}
       width={520}
-      destroyOnClose
+      destroyOnHidden
       centered
       title={
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '4px 0 8px' }}>

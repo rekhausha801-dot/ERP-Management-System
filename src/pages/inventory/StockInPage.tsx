@@ -826,7 +826,7 @@ export const StockInPage: React.FC = () => {
         title={<div style={{ fontWeight: 800 }}>Stock Inward Details: {selectedEntry?.grnNumber}</div>}
         open={Boolean(selectedEntry)}
         onClose={() => setSelectedEntry(null)}
-        width={500}
+        size={500}
       >
         {selectedEntry && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>

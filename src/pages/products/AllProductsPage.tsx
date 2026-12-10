@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import apiClient from '../../services/apiClient';
 import {
   Table,
   Button,
@@ -114,9 +115,32 @@ export const AllProductsPage: React.FC = () => {
   const { user } = useAuth();
   const { suppliers } = useSupplierPurchase();
 
-  // Load department mappings
-  const reloadMappings = () => {
+  // Load department mappings & real departments from backend
+  const reloadMappings = async () => {
     setProductDeptMappings(purchaserDeskService.getMappings());
+    try {
+      const res = await apiClient.get('/products/departments');
+      const deptList = res.data?.data || res.data;
+      if (Array.isArray(deptList) && deptList.length > 0) {
+        setDepartments(
+          deptList.map((d: any) => ({
+            id: d.id,
+            name: d.name,
+            code: d.code || d.name.slice(0, 3).toUpperCase(),
+            headId: d.manager?.id || d.managerId || '',
+            headName: d.manager
+              ? `${d.manager.firstName || ''} ${d.manager.lastName || ''}`.trim()
+              : 'Not Assigned',
+            allocatedBudgetMinor: Number(d.monthlyBudget || 0),
+            usedBudgetMinor: 0,
+            active: d.isActive ?? true,
+          })),
+        );
+        return;
+      }
+    } catch {
+      // Fallback to local service if backend is unavailable
+    }
     setDepartments(purchaserDeskService.getDepartments());
   };
 
@@ -479,11 +503,64 @@ export const AllProductsPage: React.FC = () => {
       const currentDate = new Date().toISOString().slice(0, 10);
       let targetProductId = '';
 
+      const apiPayload = {
+        name: values.name,
+        sku: values.sku,
+        brandName: values.brand,
+        categoryName: values.category,
+        subcategoryName: values.subcategory,
+        productType: values.productType || 'Goods',
+        status: values.status || 'Active',
+        description: values.description,
+        modelNumber: values.modelNumber,
+        manufacturer: values.manufacturer,
+        size: values.size,
+        color: values.color,
+        material: values.material,
+        weightKg: values.weightKg !== undefined ? Number(values.weightKg) : undefined,
+        dimensions: values.dimensions,
+        uom: values.uom || 'PCS',
+        warrantyMonths: values.warrantyMonths !== undefined ? Number(values.warrantyMonths) : 0,
+        costPrice: Number(values.costPrice || 0),
+        sellingPrice: Number(values.sellingPrice || 0),
+        mrp: Number(values.mrp || 0),
+        wholesalePrice: values.wholesalePrice !== undefined ? Number(values.wholesalePrice) : undefined,
+        retailPrice: values.retailPrice !== undefined ? Number(values.retailPrice) : undefined,
+        dealerPrice: values.dealerPrice !== undefined ? Number(values.dealerPrice) : undefined,
+        minSellingPrice: values.minSellingPrice !== undefined ? Number(values.minSellingPrice) : undefined,
+        discountPercent: Number(values.discountPercent || 0),
+        hsnCode: values.hsnCode,
+        gstRate: Number(values.taxPercent ?? 18),
+        taxInclusive: Boolean(values.taxInclusive),
+        barcode: values.barcode,
+        mpn: values.mpn,
+        alternateCode: values.alternateCode,
+        imageUrl: values.image,
+        isCommon: isProductCommonFlag,
+        variants: formVariants.map((v) => ({
+          variantSku: v.sku,
+          size: v.size,
+          color: v.color,
+          sellingPrice: Number(v.price || 0),
+          barcode: v.barcode,
+        })),
+        departmentMappings: editingDeptMappings.map((m) => ({
+          departmentId: m.departmentId,
+          usualOrderQty: m.usualOrderQty,
+          minQty: m.minQty,
+          preferredSupplierId: m.preferredSupplierId,
+          isActive: m.active,
+        })),
+      };
+
       if (isEditing && editingProduct) {
-        targetProductId = editingProduct.id;
+        const res = await apiClient.patch(`/products/${editingProduct.id}`, apiPayload);
+        const saved = res.data?.data || res.data;
+        targetProductId = saved?.id || editingProduct.id;
         const updated: ProductItem = {
           ...editingProduct,
           ...values,
+          id: targetProductId,
           isCommon: isProductCommonFlag,
           variants: formVariants,
           updatedAt: currentDate,
@@ -494,11 +571,14 @@ export const AllProductsPage: React.FC = () => {
         }
         message.success('Product updated successfully!');
       } else {
-        targetProductId = `p-${Date.now()}`;
+        const res = await apiClient.post('/products', apiPayload);
+        const saved = res.data?.data || res.data;
+        targetProductId = saved?.id || `p-${Date.now()}`;
         const newProd: ProductItem = {
           ...values,
           id: targetProductId,
-          code: `PRD-${Math.floor(1000 + Math.random() * 9000)}`,
+          code: saved?.sku || values.sku || `PRD-${Math.floor(1000 + Math.random() * 9000)}`,
+          barcode: saved?.barcode || values.barcode,
           availableStock: values.availableStock !== undefined ? values.availableStock : 10,
           totalSold: 0,
           isCommon: isProductCommonFlag,
@@ -839,39 +919,55 @@ export const AllProductsPage: React.FC = () => {
       ),
     },
     {
-      title: 'Departments',
+      title: 'Department, ID & Head',
       key: 'departments',
-      width: 170,
+      width: 230,
       render: (_, record) => {
         const isCommon = purchaserDeskService.isProductCommon(record.id);
         const mapped = productDeptMappings.filter((m) => m.productId === record.id && m.active);
         if (isCommon) {
           return (
-            <Tag color="cyan" className="font-semibold text-[11px] m-0">
+            <Tag color="cyan" style={{ fontWeight: 600, fontSize: 11, margin: 0 }}>
               Universal / Common
             </Tag>
           );
         }
         if (mapped.length === 0) {
           return (
-            <Tag color="orange" className="font-semibold text-[11px] m-0">
+            <Tag color="orange" style={{ fontWeight: 600, fontSize: 11, margin: 0 }}>
               Unassigned
             </Tag>
           );
         }
         return (
-          <div className="flex flex-wrap gap-1">
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
             {mapped.slice(0, 2).map((m) => {
               const d = departments.find((dept) => dept.id === m.departmentId);
               return (
-                <Tag key={m.departmentId} color="purple" className="text-[10px] m-0 px-1 py-0">
-                  {d?.code || m.departmentId}
-                </Tag>
+                <div
+                  key={m.departmentId}
+                  style={{
+                    background: '#F7F4FF',
+                    border: '1px solid #E4DCF8',
+                    borderRadius: 8,
+                    padding: '4px 8px',
+                    fontSize: 11,
+                    lineHeight: 1.35,
+                  }}
+                >
+                  <div style={{ fontWeight: 700, color: '#0F172A' }}>{d?.name || m.departmentId}</div>
+                  <div style={{ color: '#6E56CF', fontFamily: 'monospace', fontSize: 10.5 }}>
+                    ID: {d?.id || m.departmentId} {d?.code ? `• ${d.code}` : ''}
+                  </div>
+                  <div style={{ color: '#64748B', fontSize: 10.5 }}>
+                    Head: <strong>{d?.headName || 'Not Assigned'}</strong>
+                  </div>
+                </div>
               );
             })}
             {mapped.length > 2 && (
-              <Tag className="text-[10px] m-0 px-1 py-0 bg-slate-100 text-slate-600">
-                +{mapped.length - 2}
+              <Tag style={{ fontSize: 10, margin: 0, width: 'fit-content' }}>
+                +{mapped.length - 2} more
               </Tag>
             )}
           </div>
@@ -1235,11 +1331,13 @@ export const AllProductsPage: React.FC = () => {
         {/* Card 1: Total Products - Royal Purple Gradient */}
         <div
           style={{
-            background: 'linear-gradient(135deg, #19153B 0%, #30266A 50%, #583EC7 100%)',
-            borderRadius: 16,
-            padding: '18px 20px',
+            background: 'linear-gradient(135deg, #151136 0%, #2B2163 55%, #5B3FD1 100%)',
+            borderRadius: 18,
+            padding: '20px 22px',
+            minHeight: 112,
             color: '#FFFFFF',
-            boxShadow: '0 4px 16px rgba(88, 62, 199, 0.18)',
+            border: '1px solid rgba(255, 255, 255, 0.12)',
+            boxShadow: '0 10px 28px -6px rgba(88, 62, 199, 0.35)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
@@ -1248,22 +1346,24 @@ export const AllProductsPage: React.FC = () => {
           }}
         >
           <div>
-            <div style={{ fontSize: 11.5, fontWeight: 700, color: '#C4B5FD', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+            <div style={{ fontSize: 11, fontWeight: 700, color: '#C4B5FD', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
               Total Products
             </div>
-            <div style={{ fontSize: 26, fontWeight: 800, color: '#FFFFFF', marginTop: 4, letterSpacing: '-0.02em' }}>
+            <div style={{ fontSize: 28, fontWeight: 800, color: '#FFFFFF', marginTop: 6, lineHeight: 1.1, letterSpacing: '-0.02em' }}>
               {summaryMetrics.totalProducts}
             </div>
-            <div style={{ fontSize: 11.5, color: 'rgba(255, 255, 255, 0.75)', marginTop: 4 }}>
+            <div style={{ fontSize: 11.5, color: 'rgba(255, 255, 255, 0.78)', marginTop: 6, fontWeight: 500 }}>
               Catalog SKUs
             </div>
           </div>
           <div
             style={{
-              width: 44,
-              height: 44,
-              borderRadius: 12,
-              background: 'rgba(255, 255, 255, 0.15)',
+              width: 46,
+              height: 46,
+              borderRadius: 14,
+              background: 'rgba(255, 255, 255, 0.14)',
+              backdropFilter: 'blur(8px)',
+              border: '1px solid rgba(255, 255, 255, 0.18)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -1279,32 +1379,34 @@ export const AllProductsPage: React.FC = () => {
         <div
           style={{
             background: '#FFFFFF',
-            borderRadius: 16,
-            padding: '18px 20px',
-            border: '1px solid #E2E8F0',
-            boxShadow: '0 2px 10px rgba(110, 86, 207, 0.04)',
+            borderRadius: 18,
+            padding: '20px 22px',
+            minHeight: 112,
+            border: '1px solid rgba(226, 232, 240, 0.9)',
+            boxShadow: '0 6px 20px -4px rgba(15, 23, 42, 0.05), 0 2px 6px -1px rgba(110, 86, 207, 0.04)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
           }}
         >
           <div>
-            <div style={{ fontSize: 11.5, fontWeight: 700, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+            <div style={{ fontSize: 11, fontWeight: 700, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
               Active Products
             </div>
-            <div style={{ fontSize: 26, fontWeight: 800, color: '#059669', marginTop: 4, letterSpacing: '-0.02em' }}>
+            <div style={{ fontSize: 28, fontWeight: 800, color: '#059669', marginTop: 6, lineHeight: 1.1, letterSpacing: '-0.02em' }}>
               {summaryMetrics.activeProducts}
             </div>
-            <div style={{ fontSize: 11.5, color: '#047857', marginTop: 4 }}>
+            <div style={{ fontSize: 11.5, color: '#047857', marginTop: 6, fontWeight: 500 }}>
               Ready for Order & POS
             </div>
           </div>
           <div
             style={{
-              width: 44,
-              height: 44,
-              borderRadius: 12,
-              background: '#D1FAE5',
+              width: 46,
+              height: 46,
+              borderRadius: 14,
+              background: '#ECFDF5',
+              border: '1px solid #A7F3D0',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -1320,32 +1422,34 @@ export const AllProductsPage: React.FC = () => {
         <div
           style={{
             background: '#FFFFFF',
-            borderRadius: 16,
-            padding: '18px 20px',
-            border: '1px solid #E2E8F0',
-            boxShadow: '0 2px 10px rgba(110, 86, 207, 0.04)',
+            borderRadius: 18,
+            padding: '20px 22px',
+            minHeight: 112,
+            border: '1px solid rgba(226, 232, 240, 0.9)',
+            boxShadow: '0 6px 20px -4px rgba(15, 23, 42, 0.05), 0 2px 6px -1px rgba(110, 86, 207, 0.04)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
           }}
         >
           <div>
-            <div style={{ fontSize: 11.5, fontWeight: 700, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+            <div style={{ fontSize: 11, fontWeight: 700, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
               Inactive Products
             </div>
-            <div style={{ fontSize: 26, fontWeight: 800, color: '#E11D48', marginTop: 4, letterSpacing: '-0.02em' }}>
+            <div style={{ fontSize: 28, fontWeight: 800, color: '#E11D48', marginTop: 6, lineHeight: 1.1, letterSpacing: '-0.02em' }}>
               {summaryMetrics.inactiveProducts}
             </div>
-            <div style={{ fontSize: 11.5, color: '#BE123C', marginTop: 4 }}>
+            <div style={{ fontSize: 11.5, color: '#BE123C', marginTop: 6, fontWeight: 500 }}>
               Disabled or Discontinued
             </div>
           </div>
           <div
             style={{
-              width: 44,
-              height: 44,
-              borderRadius: 12,
-              background: '#FFE4E6',
+              width: 46,
+              height: 46,
+              borderRadius: 14,
+              background: '#FFF1F2',
+              border: '1px solid #FECDD3',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -1361,32 +1465,34 @@ export const AllProductsPage: React.FC = () => {
         <div
           style={{
             background: '#FFFFFF',
-            borderRadius: 16,
-            padding: '18px 20px',
-            border: '1px solid #E2E8F0',
-            boxShadow: '0 2px 10px rgba(110, 86, 207, 0.04)',
+            borderRadius: 18,
+            padding: '20px 22px',
+            minHeight: 112,
+            border: '1px solid rgba(226, 232, 240, 0.9)',
+            boxShadow: '0 6px 20px -4px rgba(15, 23, 42, 0.05), 0 2px 6px -1px rgba(110, 86, 207, 0.04)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
           }}
         >
           <div>
-            <div style={{ fontSize: 11.5, fontWeight: 700, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+            <div style={{ fontSize: 11, fontWeight: 700, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
               Product Variants
             </div>
-            <div style={{ fontSize: 26, fontWeight: 800, color: '#2563EB', marginTop: 4, letterSpacing: '-0.02em' }}>
+            <div style={{ fontSize: 28, fontWeight: 800, color: '#2563EB', marginTop: 6, lineHeight: 1.1, letterSpacing: '-0.02em' }}>
               {summaryMetrics.productVariants}
             </div>
-            <div style={{ fontSize: 11.5, color: '#1D4ED8', marginTop: 4 }}>
+            <div style={{ fontSize: 11.5, color: '#1D4ED8', marginTop: 6, fontWeight: 500 }}>
               Sizes & Colors matrix
             </div>
           </div>
           <div
             style={{
-              width: 44,
-              height: 44,
-              borderRadius: 12,
-              background: '#DBEAFE',
+              width: 46,
+              height: 46,
+              borderRadius: 14,
+              background: '#EFF6FF',
+              border: '1px solid #BFDBFE',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -1401,11 +1507,13 @@ export const AllProductsPage: React.FC = () => {
         {/* Card 5: Low Stock Products - Royal Purple Gradient */}
         <div
           style={{
-            background: 'linear-gradient(135deg, #19153B 0%, #30266A 50%, #583EC7 100%)',
-            borderRadius: 16,
-            padding: '18px 20px',
+            background: 'linear-gradient(135deg, #151136 0%, #2B2163 55%, #5B3FD1 100%)',
+            borderRadius: 18,
+            padding: '20px 22px',
+            minHeight: 112,
             color: '#FFFFFF',
-            boxShadow: '0 4px 16px rgba(88, 62, 199, 0.18)',
+            border: '1px solid rgba(255, 255, 255, 0.12)',
+            boxShadow: '0 10px 28px -6px rgba(88, 62, 199, 0.35)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
@@ -1414,13 +1522,13 @@ export const AllProductsPage: React.FC = () => {
           }}
         >
           <div>
-            <div style={{ fontSize: 11.5, fontWeight: 700, color: '#FDE68A', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+            <div style={{ fontSize: 11, fontWeight: 700, color: '#FDE68A', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
               Low Stock Products
             </div>
-            <div style={{ fontSize: 26, fontWeight: 800, color: '#FFFFFF', marginTop: 4, letterSpacing: '-0.02em' }}>
+            <div style={{ fontSize: 28, fontWeight: 800, color: '#FFFFFF', marginTop: 6, lineHeight: 1.1, letterSpacing: '-0.02em' }}>
               {summaryMetrics.lowStockProducts}
             </div>
-            <div style={{ fontSize: 11.5, color: '#FCD34D', marginTop: 4 }}>
+            <div style={{ fontSize: 11.5, color: '#FCD34D', marginTop: 6, fontWeight: 500 }}>
               &lt; 10 units in warehouse
             </div>
           </div>
@@ -1445,65 +1553,81 @@ export const AllProductsPage: React.FC = () => {
       {/* 3. Advanced Global Search & Multi-Filter Bar (2 Structured Clean Rows) */}
       <div
         style={{
-          background: 'linear-gradient(135deg, rgba(255, 255, 255, 0.95), rgba(248, 250, 252, 0.9))',
-          backdropFilter: 'blur(12px)',
-          borderRadius: 16,
-          padding: '16px 20px',
-          border: '1px solid #E2E8F0',
-          boxShadow: '0 2px 10px rgba(110, 86, 207, 0.03)',
+          background: '#FFFFFF',
+          borderRadius: 20,
+          padding: '20px 24px',
+          border: '1px solid rgba(110, 86, 207, 0.14)',
+          boxShadow: '0 12px 36px -8px rgba(15, 23, 42, 0.07), 0 4px 12px -2px rgba(110, 86, 207, 0.06)',
           display: 'flex',
           flexDirection: 'column',
-          gap: 12,
+          gap: 16,
         }}
       >
         {/* Row 1: Global Search & Sort */}
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
-          <div style={{ flex: '1 1 320px', minWidth: 280 }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 14, flexWrap: 'wrap' }}>
+          <div style={{ flex: '1 1 340px', minWidth: 280 }}>
             <Input
-              prefix={<Search size={16} style={{ color: '#94A3B8', marginRight: 8 }} />}
+              prefix={<Search size={16} style={{ color: '#6E56CF', marginRight: 8 }} />}
               placeholder="Search by Product Name, SKU, Brand, Category, Size, Color, Model #, Barcode, HSN..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               allowClear
               style={{
-                height: 42,
-                borderRadius: 10,
+                height: 44,
+                borderRadius: 12,
                 borderColor: '#E2E8F0',
-                fontSize: 13,
+                background: '#F8FAFC',
+                fontSize: 13.5,
+                boxShadow: 'inset 0 1px 2px rgba(15, 23, 42, 0.03)',
               }}
             />
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', flexShrink: 0 }}>
-            <span style={{ fontSize: 12, color: '#64748B', fontWeight: 600 }}>Sort by:</span>
-            <Select
-              value={sortBy}
-              onChange={setSortBy}
-              style={{ width: 175, height: 40 }}
-              options={[
-                { value: 'RECENT', label: 'Recently Added' },
-                { value: 'NAME_ASC', label: 'Product Name (A-Z)' },
-                { value: 'PRICE_LOW_HIGH', label: 'Price: Low to High' },
-                { value: 'PRICE_HIGH_LOW', label: 'Price: High to Low' },
-                { value: 'BRAND_ASC', label: 'Brand Name (A-Z)' },
-              ]}
-            />
+            <div
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 6,
+                background: '#F8FAFC',
+                border: '1px solid #E2E8F0',
+                borderRadius: 12,
+                padding: '2px 6px 2px 12px',
+                height: 42,
+              }}
+            >
+              <span style={{ fontSize: 12, color: '#64748B', fontWeight: 600 }}>Sort by:</span>
+              <Select
+                value={sortBy}
+                onChange={setSortBy}
+                variant="borderless"
+                style={{ width: 165, fontWeight: 600 }}
+                options={[
+                  { value: 'RECENT', label: 'Recently Added' },
+                  { value: 'NAME_ASC', label: 'Product Name (A-Z)' },
+                  { value: 'PRICE_LOW_HIGH', label: 'Price: Low to High' },
+                  { value: 'PRICE_HIGH_LOW', label: 'Price: High to Low' },
+                  { value: 'BRAND_ASC', label: 'Brand Name (A-Z)' },
+                ]}
+              />
+            </div>
 
             <Button
               icon={<RotateCcw size={14} />}
               onClick={handleClearFilters}
               style={{
-                height: 40,
-                borderRadius: 10,
+                height: 42,
+                borderRadius: 12,
                 fontSize: 13,
                 fontWeight: 600,
-                color: '#6E56CF',
-                borderColor: '#E9E4F5',
-                background: '#F3F0F9',
+                color: '#475569',
+                borderColor: '#E2E8F0',
+                background: '#FFFFFF',
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: 6,
                 padding: '0 16px',
+                boxShadow: '0 1px 2px rgba(15, 23, 42, 0.04)',
               }}
             >
               Clear All Filters
@@ -1511,14 +1635,15 @@ export const AllProductsPage: React.FC = () => {
 
             <span
               style={{
-                fontSize: 12,
+                fontSize: 12.5,
                 fontWeight: 700,
-                color: '#6E56CF',
-                background: '#F3F0F9',
-                border: '1px solid #E9E4F5',
-                padding: '8px 14px',
-                borderRadius: 10,
+                color: '#FFFFFF',
+                background: 'linear-gradient(135deg, #6E56CF 0%, #7C3AED 100%)',
+                boxShadow: '0 6px 16px -4px rgba(110, 86, 207, 0.4)',
+                padding: '10px 18px',
+                borderRadius: 999,
                 whiteSpace: 'nowrap',
+                letterSpacing: '0.01em',
               }}
             >
               Matching: {filteredProducts.length} Products
@@ -1527,10 +1652,19 @@ export const AllProductsPage: React.FC = () => {
         </div>
 
         {/* Row 2: Advanced Independent & Combined Filters */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', width: '100%', paddingTop: 10, borderTop: '1px solid #F1F5F9' }}>
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
+            gap: 14,
+            width: '100%',
+            paddingTop: 14,
+            borderTop: '1px solid #F1F5F9',
+          }}
+        >
           {/* Department Filter */}
           <div style={{ flex: '1 1 150px', minWidth: 140 }}>
-            <label style={{ fontSize: 11, fontWeight: 700, color: '#6E56CF', display: 'block', marginBottom: 4 }}>Department</label>
+            <label style={{ fontSize: 11, fontWeight: 700, color: '#6E56CF', display: 'block', marginBottom: 5, letterSpacing: '0.03em', textTransform: 'uppercase' }}>Department</label>
             <Select
               value={departmentFilter}
               onChange={setDepartmentFilter}
@@ -1730,13 +1864,28 @@ export const AllProductsPage: React.FC = () => {
       {/* ADD / EDIT PRODUCT MODAL (7 Comprehensive Tabs) */}
       <Modal
         title={
-          <div className="flex items-center gap-2 text-slate-900">
-            <div className="w-8 h-8 rounded-lg bg-purple-100 flex items-center justify-center text-purple-700">
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, color: '#0F172A' }}>
+            <div
+              style={{
+                width: 40,
+                height: 40,
+                borderRadius: 12,
+                background: 'linear-gradient(135deg, #6E56CF 0%, #7C3AED 100%)',
+                boxShadow: '0 6px 14px -3px rgba(110, 86, 207, 0.35)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                color: '#FFFFFF',
+                flexShrink: 0,
+              }}
+            >
               {isEditing ? <Edit2 size={18} /> : <Plus size={18} />}
             </div>
             <div>
-              <div className="font-bold text-base">{isEditing ? 'Edit Product Master' : 'Add New Industrial Product'}</div>
-              <div className="text-xs text-slate-500 font-normal">
+              <div style={{ fontWeight: 700, fontSize: 17, lineHeight: 1.25, color: '#0F172A' }}>
+                {isEditing ? 'Edit Product Master' : 'Add New Industrial Product'}
+              </div>
+              <div style={{ fontSize: 12.5, color: '#64748B', fontWeight: 500, marginTop: 2 }}>
                 {isEditing ? `Modifying: ${editingProduct?.name} (${editingProduct?.sku})` : 'Catalog entry for Sri Thillai Traders ERP'}
               </div>
             </div>
@@ -1745,14 +1894,45 @@ export const AllProductsPage: React.FC = () => {
         open={isAddModalOpen}
         onOk={handleSaveProduct}
         onCancel={() => setIsAddModalOpen(false)}
-        width={950}
+        width={980}
         okText={isEditing ? 'Update Product' : 'Save & Publish Product'}
-        okButtonProps={{ style: { backgroundColor: BRAND_PURPLE, borderColor: BRAND_PURPLE } }}
-        destroyOnClose
+        okButtonProps={{
+          style: {
+            background: 'linear-gradient(135deg, #6E56CF 0%, #7C3AED 100%)',
+            borderColor: 'transparent',
+            height: 40,
+            borderRadius: 10,
+            fontWeight: 600,
+            padding: '0 20px',
+            boxShadow: '0 4px 12px rgba(110, 86, 207, 0.3)',
+          },
+        }}
+        cancelButtonProps={{
+          style: {
+            height: 40,
+            borderRadius: 10,
+            fontWeight: 600,
+            padding: '0 18px',
+          },
+        }}
+        styles={{
+          header: {
+            paddingBottom: 16,
+            borderBottom: '1px solid #F1F5F9',
+            marginBottom: 12,
+          },
+          footer: {
+            paddingTop: 16,
+            borderTop: '1px solid #F1F5F9',
+            marginTop: 16,
+          },
+        }}
+        destroyOnHidden
       >
-        <Form form={form} layout="vertical" className="mt-3">
+        <Form form={form} layout="vertical" style={{ marginTop: 8 }}>
           <Tabs
             defaultActiveKey="basic"
+            tabBarStyle={{ marginBottom: 18, borderBottom: '1px solid #F1EEF9', fontWeight: 600 }}
             items={[
               {
                 key: 'basic',
@@ -1762,7 +1942,11 @@ export const AllProductsPage: React.FC = () => {
                     <Form.Item
                       label="Product Name"
                       name="name"
-                      rules={[{ required: true, message: 'Product Name is mandatory' }]}
+                      rules={[
+                        { required: true, message: 'Product Name is mandatory' },
+                        { min: 2, message: 'Product Name must be at least 2 characters' },
+                        { max: 150, message: 'Product Name cannot exceed 150 characters' },
+                      ]}
                       className="col-span-full"
                     >
                       <Input placeholder="e.g. Deep Groove Ball Bearing 6205-2RS C3" />
@@ -1774,6 +1958,52 @@ export const AllProductsPage: React.FC = () => {
                       rules={[{ required: true, message: 'SKU is mandatory' }]}
                     >
                       <Input placeholder="e.g. BRG-6205-2RS" />
+                    </Form.Item>
+
+                    <Form.Item
+                      label="Department"
+                      name="primaryDepartment"
+                    >
+                      <Select
+                        showSearch
+                        optionFilterProp="label"
+                        placeholder="Select Department"
+                        allowClear
+                        onChange={(deptId) => {
+                          const dept = departments.find((d) => d.id === deptId);
+                          form.setFieldsValue({
+                            primaryDepartmentId: dept?.id || '',
+                            primaryDepartmentHead: dept?.headName || 'Not Assigned',
+                          });
+                          if (deptId) {
+                            setEditingDeptMappings((prev) => {
+                              if (prev.some((m) => m.departmentId === deptId)) return prev;
+                              return [
+                                ...prev,
+                                {
+                                  departmentId: deptId,
+                                  usualOrderQty: 10,
+                                  minQty: 1,
+                                  preferredSupplierId: 'SUP-001',
+                                  active: true,
+                                },
+                              ];
+                            });
+                          }
+                        }}
+                        options={departments.map((d) => ({
+                          value: d.id,
+                          label: `${d.name} (${d.code})`,
+                        }))}
+                      />
+                    </Form.Item>
+
+                    <Form.Item label="Department ID" name="primaryDepartmentId">
+                      <Input readOnly placeholder="Auto-filled on department select" style={{ background: '#F8FAFC', color: '#6E56CF', fontFamily: 'monospace' }} />
+                    </Form.Item>
+
+                    <Form.Item label="Department Head Name" name="primaryDepartmentHead">
+                      <Input readOnly placeholder="Auto-filled on department select" style={{ background: '#F8FAFC', color: '#334155', fontWeight: 600 }} />
                     </Form.Item>
 
                     <Form.Item
@@ -1900,16 +2130,39 @@ export const AllProductsPage: React.FC = () => {
                 key: 'variants',
                 label: `C. Product Variants (${formVariants.length})`,
                 children: (
-                  <div className="space-y-3 pt-2">
-                    <div className="bg-purple-50 p-3 rounded-lg border border-purple-200 flex items-center justify-between text-xs text-purple-900">
-                      <div>
-                        <span className="font-semibold">Manage Product Variants:</span> Add multiple sizes, colors, and specific prices under this master product. Each variant must have a unique SKU.
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 16, paddingTop: 6 }}>
+                    <div
+                      style={{
+                        background: 'linear-gradient(135deg, #F7F4FF 0%, #F1ECFF 100%)',
+                        padding: '14px 18px',
+                        borderRadius: 14,
+                        border: '1px solid #E4DCF8',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: 16,
+                        flexWrap: 'wrap',
+                        fontSize: 13,
+                        color: '#3B2878',
+                      }}
+                    >
+                      <div style={{ lineHeight: 1.5 }}>
+                        <span style={{ fontWeight: 700, color: '#6E56CF' }}>Manage Product Variants:</span>{' '}
+                        Add multiple sizes, colors, and specific prices under this master product. Each variant must have a unique SKU.
                       </div>
                       <Button
-                        size="small"
                         type="primary"
                         icon={<Plus size={14} />}
-                        style={{ backgroundColor: ACCENT_PURPLE, borderColor: ACCENT_PURPLE }}
+                        style={{
+                          background: 'linear-gradient(135deg, #6E56CF 0%, #7C3AED 100%)',
+                          borderColor: 'transparent',
+                          height: 36,
+                          borderRadius: 10,
+                          fontWeight: 600,
+                          padding: '0 16px',
+                          boxShadow: '0 4px 12px rgba(110, 86, 207, 0.3)',
+                          flexShrink: 0,
+                        }}
                         onClick={() => {
                           const newVar: ProductVariant = {
                             id: `v-${Date.now()}`,
@@ -1928,26 +2181,54 @@ export const AllProductsPage: React.FC = () => {
                     </div>
 
                     {formVariants.length === 0 ? (
-                      <div className="text-center py-6 border border-dashed rounded-lg text-slate-400 text-xs">
+                      <div
+                        style={{
+                          textAlign: 'center',
+                          padding: '32px 20px',
+                          border: '1.5px dashed #CBD5E1',
+                          borderRadius: 14,
+                          background: '#F8FAFC',
+                          color: '#64748B',
+                          fontSize: 13,
+                        }}
+                      >
                         No variants added yet. Click &quot;Add Variant&quot; above to create sizes (S, M, L, XL) or color variants.
                       </div>
                     ) : (
-                      <div className="border border-slate-200 rounded-lg overflow-hidden">
-                        <table className="w-full text-xs text-left">
-                          <thead className="bg-slate-100 text-slate-700 font-semibold border-b">
+                      <div
+                        style={{
+                          border: '1px solid #E2E8F0',
+                          borderRadius: 14,
+                          overflow: 'hidden',
+                          background: '#FFFFFF',
+                          boxShadow: '0 4px 16px rgba(15, 23, 42, 0.04)',
+                        }}
+                      >
+                        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12.5, textAlign: 'left' }}>
+                          <thead
+                            style={{
+                              background: '#F8FAFC',
+                              color: '#475569',
+                              fontWeight: 700,
+                              fontSize: 11.5,
+                              textTransform: 'uppercase',
+                              letterSpacing: '0.03em',
+                              borderBottom: '1px solid #E2E8F0',
+                            }}
+                          >
                             <tr>
-                              <th className="p-2">Variant SKU (Unique)</th>
-                              <th className="p-2">Size</th>
-                              <th className="p-2">Color</th>
-                              <th className="p-2">Selling Price (₹)</th>
-                              <th className="p-2">Barcode</th>
-                              <th className="p-2 text-center">Action</th>
+                              <th style={{ padding: '12px 14px' }}>Variant SKU (Unique)</th>
+                              <th style={{ padding: '12px 14px' }}>Size</th>
+                              <th style={{ padding: '12px 14px' }}>Color</th>
+                              <th style={{ padding: '12px 14px' }}>Selling Price (₹)</th>
+                              <th style={{ padding: '12px 14px' }}>Barcode</th>
+                              <th style={{ padding: '12px 14px', textAlign: 'center' }}>Action</th>
                             </tr>
                           </thead>
                           <tbody>
                             {formVariants.map((v, idx) => (
-                              <tr key={v.id} className="border-b last:border-b-0">
-                                <td className="p-2">
+                              <tr key={v.id} style={{ borderBottom: idx === formVariants.length - 1 ? 'none' : '1px solid #F1F5F9' }}>
+                                <td style={{ padding: '10px 12px' }}>
                                   <Input
                                     size="small"
                                     value={v.sku}
@@ -2070,29 +2351,67 @@ export const AllProductsPage: React.FC = () => {
                     </div>
 
                     {/* Real-time automated calculations box */}
-                    <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
-                      <div className="bg-white p-3 rounded-lg border border-slate-200">
-                        <div className="text-slate-500 font-medium">Profit Margin (Standard)</div>
-                        <div className="text-base font-bold text-emerald-600 mt-1">
+                    <div
+                      style={{
+                        background: '#F8FAFC',
+                        padding: 18,
+                        borderRadius: 16,
+                        border: '1px solid #E2E8F0',
+                        display: 'grid',
+                        gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+                        gap: 14,
+                        marginTop: 8,
+                      }}
+                    >
+                      <div
+                        style={{
+                          background: '#FFFFFF',
+                          padding: '14px 16px',
+                          borderRadius: 12,
+                          border: '1px solid #E2E8F0',
+                          borderLeft: '4px solid #10B981',
+                          boxShadow: '0 2px 8px rgba(15, 23, 42, 0.03)',
+                        }}
+                      >
+                        <div style={{ fontSize: 12, color: '#64748B', fontWeight: 600 }}>Profit Margin (Standard)</div>
+                        <div style={{ fontSize: 18, fontWeight: 700, color: '#059669', marginTop: 4 }}>
                           ₹{profitAmount.toLocaleString('en-IN')} ({profitMarginPercent}%)
                         </div>
-                        <div className="text-[11px] text-slate-400">Selling Price minus Cost</div>
+                        <div style={{ fontSize: 11, color: '#94A3B8', marginTop: 2 }}>Selling Price minus Cost</div>
                       </div>
 
-                      <div className="bg-white p-3 rounded-lg border border-slate-200">
-                        <div className="text-slate-500 font-medium">Discounted Net Selling Price</div>
-                        <div className="text-base font-bold text-purple-700 mt-1">
+                      <div
+                        style={{
+                          background: '#FFFFFF',
+                          padding: '14px 16px',
+                          borderRadius: 12,
+                          border: '1px solid #E2E8F0',
+                          borderLeft: '4px solid #6E56CF',
+                          boxShadow: '0 2px 8px rgba(15, 23, 42, 0.03)',
+                        }}
+                      >
+                        <div style={{ fontSize: 12, color: '#64748B', fontWeight: 600 }}>Discounted Net Selling Price</div>
+                        <div style={{ fontSize: 18, fontWeight: 700, color: '#6E56CF', marginTop: 4 }}>
                           ₹{discountedSellingPrice.toLocaleString('en-IN', { maximumFractionDigits: 2 })}
                         </div>
-                        <div className="text-[11px] text-slate-400">After applying {formDiscountPercent}% discount</div>
+                        <div style={{ fontSize: 11, color: '#94A3B8', marginTop: 2 }}>After applying {formDiscountPercent}% discount</div>
                       </div>
 
-                      <div className="bg-white p-3 rounded-lg border border-slate-200">
-                        <div className="text-slate-500 font-medium">Applicable GST ({formGstPercent}%)</div>
-                        <div className="text-base font-bold text-blue-700 mt-1">
+                      <div
+                        style={{
+                          background: '#FFFFFF',
+                          padding: '14px 16px',
+                          borderRadius: 12,
+                          border: '1px solid #E2E8F0',
+                          borderLeft: '4px solid #3B82F6',
+                          boxShadow: '0 2px 8px rgba(15, 23, 42, 0.03)',
+                        }}
+                      >
+                        <div style={{ fontSize: 12, color: '#64748B', fontWeight: 600 }}>Applicable GST ({formGstPercent}%)</div>
+                        <div style={{ fontSize: 18, fontWeight: 700, color: '#2563EB', marginTop: 4 }}>
                           ₹{taxAmount.toLocaleString('en-IN', { maximumFractionDigits: 2 })}
                         </div>
-                        <div className="text-[11px] text-slate-400">
+                        <div style={{ fontSize: 11, color: '#94A3B8', marginTop: 2 }}>
                           CGST: ₹{halfTaxAmount} | SGST: ₹{halfTaxAmount}
                         </div>
                       </div>
@@ -2136,15 +2455,29 @@ export const AllProductsPage: React.FC = () => {
                       </div>
                     </Form.Item>
 
-                    <div className="col-span-full bg-blue-50/70 p-3 rounded-lg border border-blue-200 text-xs text-blue-900 space-y-1">
-                      <div className="font-semibold flex items-center gap-1.5">
-                        <Info size={14} className="text-blue-600" />
+                    <div
+                      style={{
+                        gridColumn: '1 / -1',
+                        background: 'linear-gradient(135deg, #EFF6FF 0%, #F0F9FF 100%)',
+                        padding: '14px 18px',
+                        borderRadius: 14,
+                        border: '1px solid #BFDBFE',
+                        fontSize: 12.5,
+                        color: '#1E3A8A',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: 6,
+                        marginTop: 6,
+                      }}
+                    >
+                      <div style={{ fontWeight: 700, display: 'flex', alignItems: 'center', gap: 6, color: '#1D4ED8' }}>
+                        <Info size={15} />
                         Automated GST Tax Breakup:
                       </div>
-                      <div>
+                      <div style={{ paddingLeft: 2 }}>
                         • <strong>Intra-State (Tamil Nadu):</strong> CGST: {formGstPercent / 2}% + SGST: {formGstPercent / 2}%
                       </div>
-                      <div>
+                      <div style={{ paddingLeft: 2 }}>
                         • <strong>Inter-State (Outside TN):</strong> IGST: {formGstPercent}%
                       </div>
                     </div>
@@ -2172,26 +2505,57 @@ export const AllProductsPage: React.FC = () => {
                       <Input placeholder="e.g. SIE-1LE7-15K" />
                     </Form.Item>
 
-                    <div className="col-span-full p-4 bg-slate-50 border border-slate-200 rounded-xl flex items-center justify-between">
-                      <div className="flex items-center gap-3">
-                        <div className="bg-white p-2 rounded border border-slate-300">
-                          <Barcode size={32} className="text-slate-800" />
+                    <div
+                      style={{
+                        gridColumn: '1 / -1',
+                        padding: '16px 20px',
+                        background: '#F8FAFC',
+                        border: '1px solid #E2E8F0',
+                        borderRadius: 14,
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: 16,
+                        flexWrap: 'wrap',
+                        marginTop: 6,
+                      }}
+                    >
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+                        <div
+                          style={{
+                            background: '#FFFFFF',
+                            padding: 10,
+                            borderRadius: 10,
+                            border: '1px solid #E2E8F0',
+                            boxShadow: '0 2px 6px rgba(15, 23, 42, 0.04)',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            color: '#1E293B',
+                          }}
+                        >
+                          <Barcode size={30} />
                         </div>
                         <div>
-                          <div className="font-semibold text-xs text-slate-800">Barcode Print & Label Generation</div>
-                          <div className="text-[11px] text-slate-500">Thermal barcode labels can be printed directly from the actions menu.</div>
+                          <div style={{ fontWeight: 700, fontSize: 13, color: '#0F172A' }}>Barcode Print & Label Generation</div>
+                          <div style={{ fontSize: 12, color: '#64748B', marginTop: 2 }}>
+                            Thermal barcode labels can be printed directly from the actions menu.
+                          </div>
                         </div>
                       </div>
                       <Button
-                        size="small"
                         icon={<Printer size={14} />}
                         onClick={handleTriggerTestPrint}
                         style={{
+                          height: 36,
+                          borderRadius: 10,
+                          padding: '0 16px',
                           fontWeight: 700,
-                          fontSize: 12,
+                          fontSize: 12.5,
                           color: '#583EC7',
                           borderColor: '#DDD6FE',
                           background: '#F5F3FF',
+                          boxShadow: '0 2px 6px rgba(110, 86, 207, 0.12)',
                         }}
                       >
                         Test Print
@@ -2209,14 +2573,90 @@ export const AllProductsPage: React.FC = () => {
                       <Input placeholder="/pos/products/bearing-6205.png" />
                     </Form.Item>
 
-                    <div className="p-4 border-2 border-dashed border-purple-200 rounded-xl bg-purple-50/30 text-center">
-                      <ImageIcon size={32} className="mx-auto text-purple-400 mb-2" />
-                      <div className="text-xs font-semibold text-slate-800">Drag & drop product images or technical datasheets</div>
-                      <div className="text-[11px] text-slate-500 mt-1">Supports PNG, JPG, WEBP, and PDF documents up to 10MB</div>
-                      <Button size="small" className="mt-3" icon={<UploadIcon size={14} />}>
-                        Select File
-                      </Button>
-                    </div>
+                    <Upload.Dragger
+                      multiple
+                      accept=".png,.jpg,.jpeg,.webp,.pdf"
+                      beforeUpload={(file) => {
+                        const isAllowed =
+                          ['image/png', 'image/jpeg', 'image/webp', 'application/pdf'].includes(file.type) ||
+                          /\.(png|jpe?g|webp|pdf)$/i.test(file.name);
+                        if (!isAllowed) {
+                          message.error('Only PNG, JPG, WEBP, and PDF files are supported.');
+                          return Upload.LIST_IGNORE;
+                        }
+                        if (file.size > 10 * 1024 * 1024) {
+                          message.error('File size must be under 10MB.');
+                          return Upload.LIST_IGNORE;
+                        }
+                        if (file.type.startsWith('image/')) {
+                          const reader = new FileReader();
+                          reader.onload = () => {
+                            form.setFieldValue('image', reader.result as string);
+                            message.success(`${file.name} attached as product image.`);
+                          };
+                          reader.readAsDataURL(file);
+                        } else {
+                          message.success(`${file.name} attached.`);
+                        }
+                        return false;
+                      }}
+                      style={{
+                        padding: '24px 16px',
+                        border: '1.5px dashed #C4B5FD',
+                        borderRadius: 16,
+                        background: 'linear-gradient(180deg, #FAF8FF 0%, #F5F2FF 100%)',
+                        marginTop: 4,
+                      }}
+                    >
+                      <div
+                        style={{
+                          display: 'flex',
+                          flexDirection: 'column',
+                          alignItems: 'center',
+                          gap: 8,
+                        }}
+                      >
+                        <div
+                          style={{
+                            width: 52,
+                            height: 52,
+                            borderRadius: 14,
+                            background: '#FFFFFF',
+                            border: '1px solid #E4DCF8',
+                            boxShadow: '0 4px 12px rgba(110, 86, 207, 0.1)',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            color: '#6E56CF',
+                            marginBottom: 4,
+                          }}
+                        >
+                          <ImageIcon size={26} />
+                        </div>
+                        <div style={{ fontSize: 13.5, fontWeight: 700, color: '#1E293B' }}>
+                          Drag &amp; drop product images or technical datasheets
+                        </div>
+                        <div style={{ fontSize: 12, color: '#64748B' }}>
+                          Supports PNG, JPG, WEBP, and PDF documents up to 10MB
+                        </div>
+                        <Button
+                          icon={<UploadIcon size={14} />}
+                          style={{
+                            marginTop: 8,
+                            height: 36,
+                            borderRadius: 10,
+                            padding: '0 18px',
+                            fontWeight: 600,
+                            color: '#6E56CF',
+                            borderColor: '#DDD6FE',
+                            background: '#FFFFFF',
+                            boxShadow: '0 2px 6px rgba(110, 86, 207, 0.1)',
+                          }}
+                        >
+                          Select File
+                        </Button>
+                      </div>
+                    </Upload.Dragger>
                   </div>
                 ),
               },
@@ -2270,7 +2710,7 @@ export const AllProductsPage: React.FC = () => {
                           }}
                           options={departments.map((d) => ({
                             value: d.id,
-                            label: `${d.name} (${d.code})`,
+                            label: `${d.name} (${d.code}) — Head: ${d.headName || 'N/A'}`,
                           }))}
                         />
                       </div>
@@ -2287,14 +2727,19 @@ export const AllProductsPage: React.FC = () => {
                           rowKey="departmentId"
                           columns={[
                             {
-                              title: 'Department',
+                              title: 'Department, ID & Head',
                               key: 'department',
                               render: (_, r) => {
                                 const d = departments.find((dept) => dept.id === r.departmentId);
                                 return (
                                   <div>
-                                    <div className="font-semibold text-xs text-slate-800">{d?.name || r.departmentId}</div>
-                                    <div className="text-[11px] text-purple-700 font-mono">{d?.code}</div>
+                                    <div style={{ fontWeight: 700, fontSize: 12.5, color: '#0F172A' }}>{d?.name || r.departmentId}</div>
+                                    <div style={{ fontSize: 11, color: '#6E56CF', fontFamily: 'monospace' }}>
+                                      ID: {d?.id || r.departmentId} {d?.code ? `• ${d.code}` : ''}
+                                    </div>
+                                    <div style={{ fontSize: 11, color: '#64748B', marginTop: 1 }}>
+                                      Head: <strong>{d?.headName || 'Not Assigned'}</strong>
+                                    </div>
                                   </div>
                                 );
                               },

@@ -1,4 +1,6 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
+import { Spin } from 'antd';
+import apiClient from '../services/apiClient';
 import type { Company } from '../mocks/companies.mock';
 import type { User } from '../mocks/users.mock';
 import { SAMPLE_COMPANIES } from '../mocks/companies.mock';
@@ -17,6 +19,8 @@ interface AuthContextType {
   addCompany: (newCompany: Omit<Company, 'id'>) => Company;
   isAuthenticated: boolean;
   isSuperAdmin: boolean;
+  allowedModules: string[];
+  authLoading: boolean;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -33,7 +37,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       try {
         const parsed = JSON.parse(saved);
         if (parsed && typeof parsed.name === 'string') {
-          parsed.name = parsed.name.replace(/ramesh/gi, '').trim();
+          parsed.name = parsed.name.replace(/ramesh|rekha/gi, '').replace(/\(.*?\)/g, '').trim();
           if (!parsed.name) parsed.name = 'Janani';
         }
         return parsed;
@@ -44,6 +48,62 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return MOCK_USERS[1]; // Default to ABC Traders admin
   });
 
+  const [allowedModules, setAllowedModules] = useState<string[]>([]);
+  const [authLoading, setAuthLoading] = useState<boolean>(() =>
+    Boolean(localStorage.getItem('access_token') || localStorage.getItem('universal_erp_token')),
+  );
+
+  useEffect(() => {
+    const publicAuthPaths = ['/login', '/sales/login', '/register', '/sales/register'];
+    if (publicAuthPaths.includes(window.location.pathname)) {
+      setAuthLoading(false);
+      return;
+    }
+    const token = localStorage.getItem('access_token') || localStorage.getItem('universal_erp_token');
+    if (!token) {
+      setAuthLoading(false);
+      return;
+    }
+    let mounted = true;
+    apiClient
+      .get('/auth/me')
+      .then((res) => {
+        const data = res.data?.data || res.data;
+        if (mounted && data?.user) {
+          const u = data.user;
+          setUser({
+            id: u.id,
+            name: `${u.firstName || ''} ${u.lastName || ''}`.trim() || u.email,
+            email: u.email,
+            role: String(u.role || 'EMPLOYEE').toLowerCase() as User['role'],
+            companyId: u.companyId,
+            status: 'active',
+          });
+          if (Array.isArray(data.allowedModules)) {
+            setAllowedModules(data.allowedModules);
+          }
+          if (u.companyId) {
+            selectCompany(u.companyId);
+          }
+        }
+      })
+      .catch(() => {
+        if (mounted) {
+          setUser(null);
+          setAllowedModules([]);
+          localStorage.removeItem('access_token');
+          localStorage.removeItem('universal_erp_token');
+          localStorage.removeItem('refresh_token');
+          localStorage.removeItem('universal_erp_user_v2');
+        }
+      })
+      .finally(() => {
+        if (mounted) setAuthLoading(false);
+      });
+    return () => {
+      mounted = false;
+    };
+  }, []);
   const [selectedCompany, setSelectedCompany] = useState<Company | null>(() => {
     const savedId = localStorage.getItem('universal_erp_company_id_v2');
     const found = companies.find((c) => c.id === savedId);
@@ -89,7 +149,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       (u) => u.email.toLowerCase() === normalizedInput || u.name.toLowerCase().includes(normalizedInput)
     );
 
-    let displayName = 'Rekha';
+    let displayName = 'Janani';
     if (matchedUser) {
       // Use clean proper name
       displayName = matchedUser.name.replace(/\s*\(.*?\)\s*/g, '').trim();
@@ -119,6 +179,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const logout = () => {
     setUser(null);
     localStorage.removeItem('universal_erp_user_v2');
+    localStorage.removeItem('access_token');
+    localStorage.removeItem('universal_erp_token');
+    localStorage.removeItem('refresh_token');
   };
 
   const updateCompanyPackage = (companyId: string, newPackage: ErpPackageId) => {
@@ -179,10 +242,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         updateCompanyBusinessType,
         addCompany,
         isAuthenticated: !!user,
-        isSuperAdmin: user?.role === 'superadmin',
+        isSuperAdmin: user?.role === 'superadmin' || user?.role === ('SUPER_ADMIN' as any),
+        allowedModules,
+        authLoading,
       }}
     >
-      {children}
+      {authLoading ? (
+        <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#F8FAFC' }}>
+          <Spin size="large" />
+        </div>
+      ) : (
+        children
+      )}
     </AuthContext.Provider>
   );
 };

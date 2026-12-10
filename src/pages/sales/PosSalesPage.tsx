@@ -827,11 +827,11 @@ export const PosSalesPage: React.FC = () => {
               <Package size={22} />
             </div>
 
-            <div style={{ display: 'flex', flexDirection: 'column' }}>
-              <span style={{ fontSize: 16, fontWeight: 800, color: '#FFFFFF', letterSpacing: '-0.01em', lineHeight: 1.15 }}>
+            <div style={{ display: 'flex', flexDirection: 'column', flexShrink: 0 }}>
+              <span style={{ fontSize: 15, fontWeight: 800, color: '#FFFFFF', letterSpacing: '-0.01em', lineHeight: 1.15, whiteSpace: 'nowrap' }}>
                 {companyName}
               </span>
-              <span style={{ fontSize: 11, color: '#D8B4FE', fontWeight: 500, marginTop: 1 }}>
+              <span style={{ fontSize: 11, color: '#D8B4FE', fontWeight: 500, marginTop: 2, whiteSpace: 'nowrap' }}>
                 {companyTagline}
               </span>
             </div>
@@ -1037,62 +1037,83 @@ export const PosSalesPage: React.FC = () => {
             );
           })}
 
-          <button
-            type="button"
-            style={{
-              border: '1px solid #E2E8F0',
-              backgroundColor: '#FFFFFF',
-              color: '#475569',
-              padding: '6px 14px',
-              borderRadius: 20,
-              fontSize: 12.5,
-              fontWeight: 600,
-              cursor: 'pointer',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 4,
-              boxShadow: '0 1px 2px rgba(0, 0, 0, 0.02)',
+          <Dropdown
+            trigger={['click']}
+            menu={{
+              items: [
+                { key: 'All', label: 'All Products', onClick: () => setSelectedCategory('All') },
+                { key: 'Hydraulics', label: 'Hydraulics', onClick: () => setSelectedCategory('Hydraulics') },
+                { key: 'Lubricants', label: 'Lubricants', onClick: () => setSelectedCategory('Lubricants') },
+                { key: 'Pneumatics', label: 'Pneumatics', onClick: () => setSelectedCategory('Pneumatics') },
+                { key: 'Bearings', label: 'Bearings', onClick: () => setSelectedCategory('Bearings') },
+                { key: 'Belts', label: 'Belts & Drives', onClick: () => setSelectedCategory('Belts') },
+              ],
             }}
           >
-            <span>More</span>
-            <ChevronDown size={13} />
-          </button>
+            <button
+              type="button"
+              style={{
+                border: '1px solid #E2E8F0',
+                backgroundColor: '#FFFFFF',
+                color: '#475569',
+                padding: '6px 14px',
+                borderRadius: 20,
+                fontSize: 12.5,
+                fontWeight: 600,
+                cursor: 'pointer',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 4,
+                boxShadow: '0 1px 2px rgba(0, 0, 0, 0.02)',
+              }}
+            >
+              <span>More</span>
+              <ChevronDown size={13} />
+            </button>
+          </Dropdown>
         </div>
 
         {/* Right Action Chips: Regular Customer Verification, History, Offers */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          {/* REGULAR CUSTOMER CHECK OPTION (Directly on Bar) */}
-          <Tooltip title="Check Regular Customer & Auto-apply Loyalty Discount (F2)">
+          <Dropdown
+            trigger={['click']}
+            menu={{
+              items: [
+                {
+                  key: 'regular-customer',
+                  label: activeCustomer ? `${activeCustomer.name.split(' ')[0]} (-${loyaltyDiscountPercent}%)` : 'Regular Customer',
+                  icon: <BadgeCheck size={15} style={{ color: activeCustomer ? '#16A34A' : BRAND_PURPLE }} />,
+                  onClick: () => setIsCustomerVerifyModalOpen(true),
+                },
+                {
+                  key: 'receipts',
+                  label: 'Receipts',
+                  icon: <FileText size={15} style={{ color: BRAND_PURPLE }} />,
+                  onClick: () => setIsReceiptsHistoryDrawerOpen(true),
+                },
+                {
+                  key: 'history',
+                  label: 'History',
+                  icon: <History size={15} style={{ color: BRAND_PURPLE }} />,
+                  onClick: () => setIsReceiptsHistoryDrawerOpen(true),
+                },
+                {
+                  key: 'templates',
+                  label: 'Invoice Templates',
+                  icon: <Palette size={15} style={{ color: BRAND_PURPLE }} />,
+                  onClick: () => message.info('Invoice Templates can be customized in Settings -> Invoice Templates.'),
+                },
+                {
+                  key: 'offers',
+                  label: 'Offers',
+                  icon: <Gift size={15} style={{ color: BRAND_PURPLE }} />,
+                  onClick: () => message.success('Active POS discount: 18% standard GST and bulk savings applied.'),
+                },
+              ],
+            }}
+          >
             <button
               type="button"
-              onClick={() => setIsCustomerVerifyModalOpen(true)}
-              style={{
-                border: activeCustomer ? '1.5px solid #16A34A' : '1px solid #E2E8F0',
-                backgroundColor: activeCustomer ? '#ECFDF5' : '#FFFFFF',
-                color: activeCustomer ? '#15803D' : '#334155',
-                padding: '6px 14px',
-                borderRadius: 16,
-                fontSize: 12,
-                fontWeight: 700,
-                cursor: 'pointer',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 6,
-                boxShadow: activeCustomer ? '0 2px 8px rgba(22, 163, 74, 0.15)' : '0 1px 2px rgba(0, 0, 0, 0.02)',
-                transition: 'all 0.15s ease',
-              }}
-            >
-              <BadgeCheck size={16} style={{ color: activeCustomer ? '#16A34A' : BRAND_PURPLE }} />
-              <span>
-                {activeCustomer ? `${activeCustomer.name.split(' ')[0]} (-${loyaltyDiscountPercent}%)` : 'Regular Customer'}
-              </span>
-            </button>
-          </Tooltip>
-
-          <Tooltip title="View All POS Invoices & Shift Payment Registers">
-            <button
-              type="button"
-              onClick={() => setIsReceiptsHistoryDrawerOpen(true)}
               style={{
                 border: '1px solid #E2E8F0',
                 backgroundColor: '#FFFFFF',
@@ -1100,86 +1121,18 @@ export const PosSalesPage: React.FC = () => {
                 padding: '6px 14px',
                 borderRadius: 16,
                 fontSize: 12,
-                fontWeight: 600,
-                cursor: 'pointer',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 6,
-                boxShadow: '0 1px 2px rgba(0, 0, 0, 0.02)',
-              }}
-            >
-              <FileText size={14} style={{ color: BRAND_PURPLE }} />
-              <span>Receipts</span>
-            </button>
-          </Tooltip>
-
-          <button
-            type="button"
-            onClick={() => setCustomerHistoryDrawerOpen(true)}
-            style={{
-              border: '1px solid #E2E8F0',
-              backgroundColor: '#FFFFFF',
-              color: '#334155',
-              padding: '6px 14px',
-              borderRadius: 16,
-              fontSize: 12,
-              fontWeight: 600,
-              cursor: 'pointer',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 6,
-              boxShadow: '0 1px 2px rgba(0, 0, 0, 0.02)',
-            }}
-          >
-            <History size={14} style={{ color: BRAND_PURPLE }} />
-            <span>History</span>
-          </button>
-
-          <Tooltip title="Customize & Preview POS / Tax Invoice Formats">
-            <button
-              type="button"
-              onClick={() => navigate('/app/finance/invoice-templates')}
-              style={{
-                border: '1px solid #C4B5FD',
-                backgroundColor: '#FAF5FF',
-                color: BRAND_PURPLE,
-                padding: '6px 14px',
-                borderRadius: 16,
-                fontSize: 12,
                 fontWeight: 700,
                 cursor: 'pointer',
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: 6,
-                boxShadow: '0 1px 3px rgba(124, 58, 237, 0.12)',
+                boxShadow: '0 1px 2px rgba(0, 0, 0, 0.03)',
               }}
             >
-              <Palette size={14} style={{ color: BRAND_PURPLE }} />
-              <span>Invoice Templates</span>
+              <span>Others</span>
+              <ChevronDown size={14} />
             </button>
-          </Tooltip>
-
-          <button
-            type="button"
-            onClick={() => message.success('Active POS discount: 18% standard GST and bulk savings applied.')}
-            style={{
-              border: '1px solid #E2E8F0',
-              backgroundColor: '#FFFFFF',
-              color: '#334155',
-              padding: '6px 14px',
-              borderRadius: 16,
-              fontSize: 12,
-              fontWeight: 600,
-              cursor: 'pointer',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 6,
-              boxShadow: '0 1px 2px rgba(0, 0, 0, 0.02)',
-            }}
-          >
-            <Gift size={14} style={{ color: BRAND_PURPLE }} />
-            <span>Offers</span>
-          </button>
+          </Dropdown>
         </div>
       </div>
 
@@ -1294,11 +1247,11 @@ export const PosSalesPage: React.FC = () => {
                   {/* Clean Product Image */}
                   <div
                     style={{
-                      height: 145,
+                      height: 92,
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
-                      marginBottom: 12,
+                      marginBottom: 6,
                     }}
                   >
                     <img
@@ -1316,11 +1269,11 @@ export const PosSalesPage: React.FC = () => {
                   <div>
                     <div
                       style={{
-                        fontSize: 14,
+                        fontSize: 13,
                         fontWeight: 800,
                         color: '#0F172A',
-                        lineHeight: 1.35,
-                        minHeight: 38,
+                        lineHeight: 1.3,
+                        minHeight: 34,
                         overflow: 'hidden',
                         textOverflow: 'ellipsis',
                         display: '-webkit-box',
@@ -1432,7 +1385,7 @@ export const PosSalesPage: React.FC = () => {
                       onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = BRAND_PURPLE)}
                     >
                       <ShoppingCart size={16} />
-                      <span>Add to Cart</span>
+                      <span>Add +</span>
                     </button>
                   </div>
                 </div>
@@ -1488,7 +1441,7 @@ export const PosSalesPage: React.FC = () => {
                 <ShoppingCart size={17} />
               </div>
               <span style={{ fontSize: 15, fontWeight: 800, letterSpacing: '-0.01em' }}>
-                Your Cart ({cart.reduce((s, i) => s + i.qty, 0)} Items)
+                Current Bill
               </span>
             </div>
 
@@ -1567,13 +1520,13 @@ export const PosSalesPage: React.FC = () => {
           {/* Cart Items List */}
           <div
             style={{
-              maxHeight: 220,
+              maxHeight: 155,
               minHeight: 120,
               overflowY: 'auto',
-              padding: '12px 16px',
+              padding: '10px 14px',
               display: 'flex',
               flexDirection: 'column',
-              gap: 12,
+              gap: 8,
               backgroundColor: '#FFFFFF',
               borderBottom: '1px solid #F1F5F9',
             }}
@@ -1829,7 +1782,7 @@ export const PosSalesPage: React.FC = () => {
                   ₹
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column' }}>
-                  <span style={{ fontSize: 14, fontWeight: 800, color: '#0F172A' }}>Total Amount</span>
+                  <span style={{ fontSize: 15, fontWeight: 800, color: '#1E1B4B' }}>Grand Total</span>
                   <span
                     style={{
                       fontSize: 11,
@@ -1861,7 +1814,7 @@ export const PosSalesPage: React.FC = () => {
             </div>
 
             {/* PAYMENT MODE SELECTOR (Cash, UPI, Card, Bank, Split, Partial) */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8, backgroundColor: '#F8FAFC', padding: '12px 14px', borderRadius: 12, border: '1px solid #E2E8F0' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10, background: 'linear-gradient(180deg, #FAF5FF 0%, #FFFFFF 100%)', padding: '14px 16px', borderRadius: 16, border: '1px solid #E9D8FD', boxShadow: '0 4px 14px rgba(109, 40, 217, 0.06)' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <span style={{ fontSize: 11.5, fontWeight: 800, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                   PAYMENT METHOD
@@ -1930,23 +1883,23 @@ export const PosSalesPage: React.FC = () => {
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 4, marginTop: 4 }}>
                   <div style={{ display: 'flex', gap: 8 }}>
                     <div style={{ flex: 1 }}>
-                      <div style={{ fontSize: 10, color: '#64748B', fontWeight: 600, marginBottom: 2 }}>UPI Ref / Txn ID *</div>
+                      <div style={{ fontSize: 11.5, color: '#64748B', fontWeight: 600, marginBottom: 4 }}>UPI Ref / Txn ID *</div>
                       <Input
-                        size="small"
+                        size="middle"
                         value={upiRefId}
                         onChange={(e) => setUpiRefId(e.target.value)}
                         placeholder="e.g. 489201992019"
-                        style={{ borderRadius: 6 }}
+                        style={{ borderRadius: 8, height: 38, fontSize: 13.5 }}
                       />
                     </div>
                     <div style={{ flex: 1 }}>
-                      <div style={{ fontSize: 10, color: '#64748B', fontWeight: 600, marginBottom: 2 }}>Payer UPI ID (Opt)</div>
+                      <div style={{ fontSize: 11.5, color: '#64748B', fontWeight: 600, marginBottom: 4 }}>Payer UPI ID (Opt)</div>
                       <Input
-                        size="small"
+                        size="middle"
                         value={payerUpiId}
                         onChange={(e) => setPayerUpiId(e.target.value)}
                         placeholder="customer@upi"
-                        style={{ borderRadius: 6 }}
+                        style={{ borderRadius: 8, height: 38, fontSize: 13.5 }}
                       />
                     </div>
                   </div>

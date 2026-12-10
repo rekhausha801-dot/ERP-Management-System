@@ -41,7 +41,7 @@ const DEFAULT_PAYSLIPS: PayslipItem[] = [
   {
     id: 1,
     empId: 'EMP001',
-    employeeName: 'Janani Ramesh',
+    employeeName: 'Janani',
     department: 'Service',
     designation: 'Service Executive',
     branch: 'Chennai',

@@ -471,7 +471,7 @@ export const Navbar: React.FC<NavbarProps> = ({ collapsed, onToggleCollapse }) =
               setSearchText('');
             }}
             popupMatchSelectWidth={340}
-            style={{ width: 210 }}
+            style={{ width: 320 }}
           >
             <Input
               prefix={<SearchOutlined style={{ color: '#7544D6', fontSize: 14, marginRight: 6 }} />}
@@ -509,224 +509,8 @@ export const Navbar: React.FC<NavbarProps> = ({ collapsed, onToggleCollapse }) =
         </div>
 
         {/* Business Type & ERP Mode Switcher (Retail, Wholesale, IT Sales, Manufacturing, Complete) */}
-        <Tooltip title="Switch Business Architecture (Retail, Wholesale, IT Sales, Manufacturing)">
-          <Dropdown
-            trigger={['click']}
-            placement="bottomLeft"
-            menu={{
-              items: [
-                {
-                  key: 'BIZ_RETAIL',
-                  icon: <Store size={15} color="#059669" />,
-                  label: (
-                    <div style={{ display: 'flex', flexDirection: 'column', padding: '2px 0' }}>
-                      <span style={{ fontWeight: 800, color: '#1E1B4B', fontSize: 13 }}>
-                        Retail
-                      </span>
-                      <span style={{ fontSize: 11, color: '#64748B' }}>
-                        POS Counter, Retail Sales, Store Inventory & Customer Register
-                      </span>
-                    </div>
-                  ),
-                  onClick: () => {
-                    if (selectedCompany) {
-                      updateCompanyPackage(selectedCompany.id, 'SALES');
-                      (updateCompanyPackage as any).updateCompanyBusinessType?.(selectedCompany.id, 'Retail') ||
-                        localStorage.setItem('universal_erp_selected_business_type', 'Retail');
-                      window.dispatchEvent(new Event('erp_business_type_updated'));
-                    }
-                  },
-                },
-                {
-                  key: 'BIZ_WHOLESALE',
-                  icon: <Boxes size={15} color="#D97706" />,
-                  label: (
-                    <div style={{ display: 'flex', flexDirection: 'column', padding: '2px 0' }}>
-                      <span style={{ fontWeight: 800, color: '#1E1B4B', fontSize: 13 }}>
-                        Wholesale
-                      </span>
-                      <span style={{ fontSize: 11, color: '#64748B' }}>
-                        Quotations, Bulk B2B Sales, Warehouse & Distributors
-                      </span>
-                    </div>
-                  ),
-                  onClick: () => {
-                    if (selectedCompany) {
-                      updateCompanyPackage(selectedCompany.id, 'SALES');
-                      localStorage.setItem('universal_erp_selected_business_type', 'Wholesale');
-                      window.dispatchEvent(new Event('erp_business_type_updated'));
-                    }
-                  },
-                },
-                {
-                  key: 'BIZ_IT_SALES',
-                  icon: <Monitor size={15} color="#7C3AED" />,
-                  label: (
-                    <div style={{ display: 'flex', flexDirection: 'column', padding: '2px 0' }}>
-                      <span style={{ fontWeight: 800, color: '#1E1B4B', fontSize: 13 }}>
-                        IT Sales
-                      </span>
-                      <span style={{ fontSize: 11, color: '#64748B' }}>
-                        Product Sales, Quotations, Sales Orders & Software Licenses
-                      </span>
-                    </div>
-                  ),
-                  onClick: () => {
-                    if (selectedCompany) {
-                      updateCompanyPackage(selectedCompany.id, 'SALES');
-                      localStorage.setItem('universal_erp_selected_business_type', 'IT Sales');
-                      window.dispatchEvent(new Event('erp_business_type_updated'));
-                    }
-                  },
-                },
-                {
-                  key: 'BIZ_MANUFACTURING',
-                  icon: <Layers size={15} color="#2563EB" />,
-                  label: (
-                    <div style={{ display: 'flex', flexDirection: 'column', padding: '2px 0' }}>
-                      <span style={{ fontWeight: 800, color: '#1E1B4B', fontSize: 13 }}>
-                        Manufacturing
-                      </span>
-                      <span style={{ fontSize: 11, color: '#64748B' }}>
-                        Production, Raw Materials, Finished Goods & BOM
-                      </span>
-                    </div>
-                  ),
-                  onClick: () => {
-                    if (selectedCompany) {
-                      updateCompanyPackage(selectedCompany.id, 'SALES');
-                      localStorage.setItem('universal_erp_selected_business_type', 'Manufacturing');
-                      window.dispatchEvent(new Event('erp_business_type_updated'));
-                    }
-                  },
-                },
-                { type: 'divider' },
-                {
-                  key: 'BIZ_COMPLETE',
-                  icon: <Sparkles size={15} color="#4F46E5" />,
-                  label: (
-                    <div style={{ display: 'flex', flexDirection: 'column', padding: '2px 0' }}>
-                      <span style={{ fontWeight: 800, color: '#1E1B4B', fontSize: 13 }}>
-                        Complete Unified ERP
-                      </span>
-                      <span style={{ fontSize: 11, color: '#64748B' }}>
-                        All Universal Modules Enabled
-                      </span>
-                    </div>
-                  ),
-                  onClick: () => {
-                    if (selectedCompany) {
-                      updateCompanyPackage(selectedCompany.id, 'COMPLETE');
-                      localStorage.setItem('universal_erp_selected_business_type', 'Complete');
-                      window.dispatchEvent(new Event('erp_business_type_updated'));
-                    }
-                  },
-                },
-              ],
-            }}
-          >
-            <div
-              style={{
-                height: 38,
-                borderRadius: 24,
-                background: '#FFFFFF',
-                border: '1px solid #D8B4FE',
-                boxShadow: '0 2px 8px rgba(168, 85, 247, 0.08)',
-                padding: '0 14px 0 12px',
-                display: 'flex',
-                alignItems: 'center',
-                gap: 8,
-                cursor: 'pointer',
-                flexShrink: 0,
-                transition: 'all 0.2s ease',
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.borderColor = '#A855F7';
-                e.currentTarget.style.boxShadow = '0 4px 12px rgba(168, 85, 247, 0.16)';
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.borderColor = '#D8B4FE';
-                e.currentTarget.style.boxShadow = '0 2px 8px rgba(168, 85, 247, 0.08)';
-              }}
-            >
-              <Sparkles size={14} color="#7C3AED" />
-              <span
-                style={{
-                  fontWeight: 800,
-                  color: '#6D28D9',
-                  fontSize: 13,
-                  letterSpacing: '0.01em',
-                  whiteSpace: 'nowrap',
-                }}
-              >
-                {(() => {
-                  const stored = localStorage.getItem('universal_erp_selected_business_type');
-                  if (stored) return stored;
-                  const bType = selectedCompany?.businessType || '';
-                  if (bType.toLowerCase().includes('retail')) return 'Retail';
-                  if (bType.toLowerCase().includes('wholesale')) return 'Wholesale';
-                  if (bType.toLowerCase().includes('manufacturing')) return 'Manufacturing';
-                  if (bType.toLowerCase().includes('it')) return 'IT Sales';
-                  return currentPkg === 'COMPLETE' ? 'Universal ERP' : 'Sales ERP';
-                })()}
-              </span>
-              <ChevronDown size={14} color="#7C3AED" />
-            </div>
-          </Dropdown>
-        </Tooltip>
 
         {/* Company Switcher Pill */}
-        <div
-          style={{
-            height: 38,
-            borderRadius: 20,
-            backgroundColor: '#FFFFFF',
-            border: '1px solid #E2D9F3',
-            boxShadow: '0 2px 10px rgba(84, 33, 168, 0.05)',
-            padding: '0 12px',
-            display: 'flex',
-            alignItems: 'center',
-            gap: 6,
-            flexShrink: 0,
-            transition: 'all 0.15s ease',
-          }}
-          onMouseEnter={(e) => (e.currentTarget.style.borderColor = '#7544D6')}
-          onMouseLeave={(e) => (e.currentTarget.style.borderColor = '#E2D9F3')}
-        >
-          <div
-            style={{
-              width: 22,
-              height: 22,
-              borderRadius: 6,
-              background: '#F1ECFA',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              color: '#5421A8',
-            }}
-          >
-            <Building2 size={13} />
-          </div>
-          <Select
-            value={selectedCompany?.id}
-            onChange={(val) => selectCompany(val)}
-            variant="borderless"
-            style={{
-              minWidth: 120,
-              maxWidth: 155,
-              fontWeight: 700,
-              color: '#1E1035',
-              fontSize: 12,
-            }}
-            popupMatchSelectWidth={false}
-          >
-            {companies.map((c) => (
-              <Select.Option key={c.id} value={c.id}>
-                <span style={{ fontWeight: 700 }}>{c.name}</span>
-              </Select.Option>
-            ))}
-          </Select>
-        </div>
 
         {/* ERP Package Switcher Pill */}
         <Tooltip title="Switch Active Package Subscription">
@@ -782,7 +566,14 @@ export const Navbar: React.FC<NavbarProps> = ({ collapsed, onToggleCollapse }) =
         {/* Theme Button */}
         <button
           type="button"
-          title="Toggle Ambient Theme"
+          title="Toggle Light / Dark Theme"
+          onClick={() => {
+            const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+            const next = isDark ? 'light' : 'dark';
+            document.documentElement.setAttribute('data-theme', next);
+            document.body.style.backgroundColor = next === 'dark' ? '#0F172A' : '#F8FAFC';
+            localStorage.setItem('erp_theme', next);
+          }}
           style={{
             width: 38,
             height: 38,
