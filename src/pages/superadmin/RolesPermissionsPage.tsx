@@ -1,10 +1,12 @@
-﻿import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { rbacService } from '../../services/rbacService';
 import {
   Card,
   Table,
   Typography,
   Row,
   Col,
+  App,
   Tag,
   Button,
   Checkbox,
@@ -176,8 +178,33 @@ const DEFAULT_PERMISSIONS: PermissionRow[] = [
 ];
 
 export const RolesPermissionsPage: React.FC = () => {
-  const [permissions, setPermissions] = useState<PermissionRow[]>(DEFAULT_PERMISSIONS);
+  const { message } = App.useApp();
+  const [permissions, setPermissions] = useState<PermissionRow[]>([]);
   const [selectedScope, setSelectedScope] = useState<string>('ALL');
+
+  useEffect(() => {
+    rbacService.getMatrix().then((rows) => {
+      if (Array.isArray(rows) && rows.length > 0) {
+        const grouped: Record<string, PermissionRow> = {};
+        rows.forEach((r: any) => {
+          if (!grouped[r.moduleKey]) {
+            grouped[r.moduleKey] = {
+              module: r.moduleName || r.moduleKey,
+              desc: '',
+              scope: (r.scope || 'COMMON') as any,
+              superadmin: false,
+              admin: false,
+              sales_manager: false,
+              service_manager: false,
+              staff: false,
+            };
+          }
+          (grouped[r.moduleKey] as any)[r.role] = Array.isArray(r.permissions) && r.permissions.length > 0;
+        });
+        setPermissions(Object.values(grouped));
+      }
+    }).catch(() => {});
+  }, []);
   const [filterModule, setFilterModule] = useState<string>('all');
 
   const filteredPermissions = permissions.filter((row) => {
@@ -280,7 +307,7 @@ export const RolesPermissionsPage: React.FC = () => {
           <Select
             value={filterModule}
             onChange={setFilterModule}
-            bordered={false}
+            variant="borderless"
             style={{ width: 190, fontWeight: 600, color: '#374151', fontSize: 13 }}
             options={[
               { value: 'all', label: 'Filter permissions by module' },
@@ -294,9 +321,14 @@ export const RolesPermissionsPage: React.FC = () => {
 
         {/* Reset Defaults pill button */}
         <button
-          onClick={() => {
-            setPermissions(DEFAULT_PERMISSIONS);
-            message.info('Reset to default system policy presets');
+          onClick={async () => {
+            try {
+              await rbacService.resetDefaults();
+              setPermissions(DEFAULT_PERMISSIONS);
+              message.success('Default RBAC permissions restored!');
+            } catch {
+              message.error('Failed to reset default permissions');
+            }
           }}
           style={{
             background: '#FFFFFF',
@@ -319,7 +351,27 @@ export const RolesPermissionsPage: React.FC = () => {
 
         {/* Save Matrix glowing purple pill button */}
         <button
-          onClick={() => message.success('RBAC security policies deployed to platform cache!')}
+          onClick={async () => {
+            try {
+              const roleKeys = ['superadmin', 'admin', 'sales_manager', 'service_manager', 'staff'] as const;
+              const items: any[] = [];
+              permissions.forEach((mod) => {
+                roleKeys.forEach((role) => {
+                  items.push({
+                    moduleKey: mod.module,
+                    moduleName: mod.module,
+                    scope: mod.scope,
+                    role,
+                    permissions: (mod as any)[role] ? ['VIEW', 'CREATE', 'READ', 'UPDATE', 'DELETE'] : [],
+                  });
+                });
+              });
+              await rbacService.saveMatrix(items);
+              message.success('RBAC security policies saved to PostgreSQL!');
+            } catch {
+              message.error('Failed to save RBAC matrix');
+            }
+          }}
           style={{
             background: 'linear-gradient(135deg, #4C1D95 0%, #3B0764 100%)',
             border: 'none',

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Calendar,
   CheckCircle2,
@@ -14,88 +14,101 @@ import {
   FileText,
   ArrowLeft
 } from 'lucide-react';
-import { message } from 'antd';
+import { App } from 'antd';
 import { useNavigate } from 'react-router-dom';
+import { leaveService, LeavePolicyType } from '../../../services/leaveService';
 
 interface LeaveHistoryItem {
-  id: number;
+  id: string | number;
   leaveType: string;
   fromDate: string;
   toDate: string;
   days: number;
   reason: string;
-  status: 'Approved' | 'Pending' | 'Rejected';
+  status: 'Approved' | 'Pending' | 'Rejected' | 'Cancelled';
+  adminRemarks?: string;
+  rejectionReason?: string;
 }
-
-const INITIAL_LEAVE_HISTORY: LeaveHistoryItem[] = [
-  {
-    id: 1,
-    leaveType: 'Casual Leave',
-    fromDate: '11 Nov 2026',
-    toDate: '11 Nov 2026',
-    days: 1,
-    reason: 'Personal Work',
-    status: 'Approved',
-  },
-  {
-    id: 2,
-    leaveType: 'Sick Leave',
-    fromDate: '05 Nov 2026',
-    toDate: '06 Nov 2026',
-    days: 2,
-    reason: 'Fever',
-    status: 'Pending',
-  },
-  {
-    id: 3,
-    leaveType: 'Annual Leave',
-    fromDate: '20 Oct 2026',
-    toDate: '24 Oct 2026',
-    days: 5,
-    reason: 'Family Function',
-    status: 'Approved',
-  },
-  {
-    id: 4,
-    leaveType: 'Casual Leave',
-    fromDate: '15 Oct 2026',
-    toDate: '15 Oct 2026',
-    days: 1,
-    reason: 'Medical Checkup',
-    status: 'Rejected',
-  },
-  {
-    id: 5,
-    leaveType: 'Sick Leave',
-    fromDate: '10 Oct 2026',
-    toDate: '11 Oct 2026',
-    days: 2,
-    reason: 'Health Issue',
-    status: 'Approved',
-  },
-];
 
 export const ServiceEmployeeLeavePage: React.FC = () => {
   const navigate = useNavigate();
-  const [leaves, setLeaves] = useState<LeaveHistoryItem[]>(INITIAL_LEAVE_HISTORY);
+  const { message } = App.useApp();
+  const [leaves, setLeaves] = useState<LeaveHistoryItem[]>([]);
   const [typeFilter, setTypeFilter] = useState('All Types');
   const [isApplyModalOpen, setIsApplyModalOpen] = useState(false);
   const [selectedViewItem, setSelectedViewItem] = useState<LeaveHistoryItem | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  // Leave types from backend
+  const [availableLeaveTypes, setAvailableLeaveTypes] = useState<LeavePolicyType[]>([]);
+
+  // Summary state
+  const [summary, setSummary] = useState({
+    totalLeaves: 24,
+    takenLeaves: 0,
+    remainingBalance: 24,
+    pendingRequests: 0,
+  });
 
   // Form state
+  const [formTypeId, setFormTypeId] = useState('');
   const [formType, setFormType] = useState('Casual Leave');
   const [formFromDate, setFormFromDate] = useState('');
   const [formToDate, setFormToDate] = useState('');
   const [formDays, setFormDays] = useState(1);
   const [formReason, setFormReason] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+
+  // Fetch data
+  const fetchData = async () => {
+    setLoading(true);
+    try {
+      const [sumRes, histRes, typesRes] = await Promise.all([
+        leaveService.getMySummary(),
+        leaveService.getMyLeaves(),
+        leaveService.getLeaveTypes(),
+      ]);
+
+      if (sumRes) {
+        setSummary(sumRes);
+      }
+      if (Array.isArray(histRes)) {
+        setLeaves(histRes);
+      }
+      if (Array.isArray(typesRes) && typesRes.length > 0) {
+        setAvailableLeaveTypes(typesRes);
+        setFormTypeId(typesRes[0].id);
+        setFormType(typesRes[0].name);
+      }
+    } catch {
+      // Error handled silently
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchData();
+  }, []);
+
+  // Recalculate days when dates change
+  useEffect(() => {
+    if (formFromDate && formToDate) {
+      const start = new Date(formFromDate);
+      const end = new Date(formToDate);
+      if (end >= start) {
+        const diffMs = end.getTime() - start.getTime();
+        const days = Math.round(diffMs / (1000 * 60 * 60 * 24)) + 1;
+        setFormDays(days);
+      }
+    }
+  }, [formFromDate, formToDate]);
 
   // Calculations
-  const totalLeaves = 24;
-  const takenLeaves = leaves
-    .filter((l) => l.status === 'Approved')
-    .reduce((acc, curr) => acc + curr.days, 0) || 16;
-  const remainingBalance = totalLeaves - takenLeaves;
-  const pendingRequests = leaves.filter((l) => l.status === 'Pending').length || 2;
+  const totalLeaves = summary.totalLeaves;
+  const takenLeaves = summary.takenLeaves;
+  const remainingBalance = summary.remainingBalance;
+  const pendingRequests = summary.pendingRequests;
 
   // Filtered rows
   const filteredLeaves = leaves.filter((l) => {
@@ -103,31 +116,56 @@ export const ServiceEmployeeLeavePage: React.FC = () => {
     return l.leaveType === typeFilter;
   });
 
-  const handleApplySubmit = (e: React.FormEvent) => {
+  const handleApplySubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formFromDate || !formToDate || !formReason) {
       message.error('Please fill all required fields');
       return;
     }
 
-    const newRecord: LeaveHistoryItem = {
-      id: leaves.length + 1,
-      leaveType: formType,
-      fromDate: formFromDate,
-      toDate: formToDate,
-      days: Number(formDays) || 1,
-      reason: formReason,
-      status: 'Pending',
-    };
+    const matchedType = availableLeaveTypes.find((t) => t.id === formTypeId || t.name === formType);
+    const leaveTypeId = matchedType?.id || formTypeId;
 
-    setLeaves([newRecord, ...leaves]);
-    message.success('Leave application submitted successfully!');
-    setIsApplyModalOpen(false);
-    // Reset
-    setFormReason('');
-    setFormFromDate('');
-    setFormToDate('');
-    setFormDays(1);
+    if (!leaveTypeId) {
+      message.error('Please select a valid leave type');
+      return;
+    }
+
+    try {
+      setSubmitting(true);
+      await leaveService.applyMyLeave({
+        leaveTypeId,
+        startDate: formFromDate,
+        endDate: formToDate,
+        totalDays: Number(formDays) || 1,
+        reason: formReason,
+      });
+
+      message.success('Leave application submitted successfully!');
+      setIsApplyModalOpen(false);
+      // Reset
+      setFormReason('');
+      setFormFromDate('');
+      setFormToDate('');
+      setFormDays(1);
+
+      // Refresh real data from backend
+      fetchData();
+    } catch (err: any) {
+      message.error(err.message || 'Failed to submit leave request');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleCancelLeave = async (id: string | number) => {
+    try {
+      await leaveService.cancelMyLeave(String(id));
+      message.success('Leave request cancelled successfully');
+      fetchData();
+    } catch (err: any) {
+      message.error(err.message || 'Failed to cancel leave request');
+    }
   };
 
   return (
@@ -676,37 +714,81 @@ export const ServiceEmployeeLeavePage: React.FC = () => {
                         Rejected
                       </span>
                     )}
+                    {item.status === 'Cancelled' && (
+                      <span
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '5px',
+                          padding: '4px 10px',
+                          borderRadius: '20px',
+                          backgroundColor: '#F1F5F9',
+                          color: '#64748B',
+                          fontSize: '12px',
+                          fontWeight: 700,
+                          border: '1px solid #E2E8F0',
+                        }}
+                      >
+                        <X size={13} color="#64748B" />
+                        Cancelled
+                      </span>
+                    )}
                   </td>
                   <td style={{ padding: '14px 20px', textAlign: 'center' }}>
-                    <button
-                      onClick={() => setSelectedViewItem(item)}
-                      style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        gap: '5px',
-                        padding: '6px 14px',
-                        backgroundColor: '#FAF5FF',
-                        color: '#4C1D95',
-                        border: '1px solid #DDD6FE',
-                        borderRadius: '20px',
-                        fontSize: '12px',
-                        fontWeight: 600,
-                        cursor: 'pointer',
-                        transition: 'all 0.15s ease',
-                      }}
-                      onMouseEnter={(e) => {
-                        e.currentTarget.style.backgroundColor = '#EDE9FE';
-                        e.currentTarget.style.borderColor = '#C4B5FD';
-                      }}
-                      onMouseLeave={(e) => {
-                        e.currentTarget.style.backgroundColor = '#FAF5FF';
-                        e.currentTarget.style.borderColor = '#DDD6FE';
-                      }}
-                    >
-                      <Eye size={13} color="#0369A1" />
-                      View
-                    </button>
+                    <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+                      <button
+                        onClick={() => setSelectedViewItem(item)}
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          gap: '5px',
+                          padding: '6px 14px',
+                          backgroundColor: '#FAF5FF',
+                          color: '#4C1D95',
+                          border: '1px solid #DDD6FE',
+                          borderRadius: '20px',
+                          fontSize: '12px',
+                          fontWeight: 600,
+                          cursor: 'pointer',
+                          transition: 'all 0.15s ease',
+                        }}
+                        onMouseEnter={(e) => {
+                          e.currentTarget.style.backgroundColor = '#EDE9FE';
+                          e.currentTarget.style.borderColor = '#C4B5FD';
+                        }}
+                        onMouseLeave={(e) => {
+                          e.currentTarget.style.backgroundColor = '#FAF5FF';
+                          e.currentTarget.style.borderColor = '#DDD6FE';
+                        }}
+                      >
+                        <Eye size={13} color="#0369A1" />
+                        View
+                      </button>
+                      {item.status === 'Pending' && (
+                        <button
+                          onClick={() => handleCancelLeave(item.id)}
+                          title="Cancel Leave Request"
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            gap: '4px',
+                            padding: '6px 12px',
+                            backgroundColor: '#FEF2F2',
+                            color: '#DC2626',
+                            border: '1px solid #FECACA',
+                            borderRadius: '20px',
+                            fontSize: '12px',
+                            fontWeight: 600,
+                            cursor: 'pointer',
+                          }}
+                        >
+                          <X size={12} color="#DC2626" />
+                          Cancel
+                        </button>
+                      )}
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -848,8 +930,13 @@ export const ServiceEmployeeLeavePage: React.FC = () => {
                   Leave Type *
                 </label>
                 <select
-                  value={formType}
-                  onChange={(e) => setFormType(e.target.value)}
+                  value={formTypeId || formType}
+                  onChange={(e) => {
+                    const selId = e.target.value;
+                    setFormTypeId(selId);
+                    const found = availableLeaveTypes.find((t) => t.id === selId);
+                    if (found) setFormType(found.name);
+                  }}
                   style={{
                     width: '100%',
                     padding: '10px 12px',
@@ -859,9 +946,19 @@ export const ServiceEmployeeLeavePage: React.FC = () => {
                     outline: 'none',
                   }}
                 >
-                  <option value="Casual Leave">Casual Leave</option>
-                  <option value="Sick Leave">Sick Leave</option>
-                  <option value="Annual Leave">Annual Leave</option>
+                  {availableLeaveTypes.length > 0 ? (
+                    availableLeaveTypes.map((t) => (
+                      <option key={t.id} value={t.id}>
+                        {t.name} ({t.code})
+                      </option>
+                    ))
+                  ) : (
+                    <>
+                      <option value="Casual Leave">Casual Leave</option>
+                      <option value="Sick Leave">Sick Leave</option>
+                      <option value="Earned Leave">Earned Leave</option>
+                    </>
+                  )}
                 </select>
               </div>
 

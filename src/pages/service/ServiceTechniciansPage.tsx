@@ -1,4 +1,6 @@
-﻿import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { technicianService } from '../../services/technicianService';
+import { workOrderService } from '../../services/workOrderService';
 import {
   Table,
   Button,
@@ -6,7 +8,7 @@ import {
   Modal,
   Form,
   Select,
-  message,
+  App,
   Space,
   Tag,
 } from 'antd';
@@ -79,8 +81,68 @@ const INITIAL_TECHNICIANS: TechnicianRecord[] = [
 ];
 
 export const ServiceTechniciansPage: React.FC = () => {
-  const [technicians, setTechnicians] = useState<TechnicianRecord[]>(INITIAL_TECHNICIANS);
+  const { message } = App.useApp();
+  const [technicians, setTechnicians] = useState<TechnicianRecord[]>([]);
+  const [taskOverview, setTaskOverview] = useState<any[]>([]);
+  const [taskLoading, setTaskLoading] = useState(false);
+  const [taskError, setTaskError] = useState<string | null>(null);
+  const [searchEmployee, setSearchEmployee] = useState('');
+  const [selectedEmpOverview, setSelectedEmpOverview] = useState<any | null>(null);
+  const [empTasks, setEmpTasks] = useState<any[]>([]);
+  const [empTasksLoading, setEmpTasksLoading] = useState(false);
+  const [isEmpModalOpen, setIsEmpModalOpen] = useState(false);
   const [selectedTech, setSelectedTech] = useState<TechnicianRecord | null>(null);
+
+  const fetchTaskOverview = async () => {
+    setTaskLoading(true);
+    setTaskError(null);
+    try {
+      const rows = await workOrderService.getEmployeeTaskOverview();
+      setTaskOverview(Array.isArray(rows) ? rows : []);
+    } catch {
+      setTaskError('Failed to load employee task overview.');
+    } finally {
+      setTaskLoading(false);
+    }
+  };
+
+  const handleOpenEmpDetails = async (emp: any) => {
+    setSelectedEmpOverview(emp);
+    setIsEmpModalOpen(true);
+    setEmpTasksLoading(true);
+    try {
+      const tasks = await workOrderService.getEmployeeTasks(emp.employeeId);
+      setEmpTasks(Array.isArray(tasks) ? tasks : []);
+    } catch {
+      setEmpTasks([]);
+    } finally {
+      setEmpTasksLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchTaskOverview();
+    technicianService.getAll().then((list) => {
+      if (Array.isArray(list)) {
+        setTechnicians(
+          list.map((t: any) => ({
+            id: String(t.id),
+            badgeCode: t.badgeCode || 'TECH-001',
+            name: t.employee
+              ? `${t.employee.firstName || ''} ${t.employee.lastName || ''}`.trim()
+              : 'Technician',
+            phone: t.employee?.phone || '-',
+            specialization: t.specialization || 'General',
+            specializationType: 'general',
+            experienceYears: Number(t.experienceYears || 0),
+            rating: Number(t.rating || 5.0),
+            status: (t.status as any) || 'Available',
+            certifications: t.certifications || '',
+          }))
+        );
+      }
+    }).catch(() => {});
+  }, []);
   const [isViewModalOpen, setIsViewModalOpen] = useState(false);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [form] = Form.useForm();
@@ -152,7 +214,7 @@ export const ServiceTechniciansPage: React.FC = () => {
             border: '1px solid #BBF7D0',
           }}
         >
-          <span style={{ fontSize: 9, color: '#16A34A' }}>●</span> On Job
+          <span style={{ fontSize: 9, color: '#16A34A' }}>â—</span> On Job
         </span>
       );
     }
@@ -172,7 +234,7 @@ export const ServiceTechniciansPage: React.FC = () => {
             border: '1px solid #BBF7D0',
           }}
         >
-          <span style={{ fontSize: 9, color: '#16A34A' }}>●</span> Available
+          <span style={{ fontSize: 9, color: '#16A34A' }}>â—</span> Available
         </span>
       );
     }
@@ -191,7 +253,7 @@ export const ServiceTechniciansPage: React.FC = () => {
           border: '1px solid #FECACA',
         }}
       >
-        <span style={{ fontSize: 9, color: '#DC2626' }}>●</span> On Leave
+        <span style={{ fontSize: 9, color: '#DC2626' }}>â—</span> On Leave
       </span>
     );
   };
@@ -280,236 +342,6 @@ export const ServiceTechniciansPage: React.FC = () => {
         </Button>
       </div>
 
-      {/* 2. High-Contrast Purple Header Table */}
-      <div
-        style={{
-          borderRadius: 20,
-          backgroundColor: '#FFFFFF',
-          border: '1px solid #ECE8F6',
-          boxShadow: '0 4px 20px rgba(84, 33, 168, 0.05)',
-          overflow: 'hidden',
-        }}
-      >
-        <div style={{ overflowX: 'auto', width: '100%' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
-            <thead>
-              <tr style={{ background: 'linear-gradient(135deg, #4C1D95 0%, #3B0764 100%)', color: '#FFFFFF' }}>
-                <th style={{ padding: '14px 18px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                  Badge Code
-                </th>
-                <th style={{ padding: '14px 18px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                  Technician Name
-                </th>
-                <th style={{ padding: '14px 18px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                  Technical Specialization
-                </th>
-                <th style={{ padding: '14px 18px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                  Experience
-                </th>
-                <th style={{ padding: '14px 18px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                  Rating
-                </th>
-                <th style={{ padding: '14px 18px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                  Status
-                </th>
-                <th style={{ padding: '14px 18px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px', textAlign: 'center' }}>
-                  Actions
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {technicians.map((item, index) => (
-                <tr
-                  key={item.id}
-                  style={{
-                    borderBottom: '1px solid #F3F4F6',
-                    backgroundColor: index % 2 === 0 ? '#FFFFFF' : '#FAF9FE',
-                    transition: 'background-color 0.2s',
-                  }}
-                >
-                  {/* Badge Code */}
-                  <td style={{ padding: '14px 18px' }}>
-                    <span
-                      style={{
-                        backgroundColor: '#F3E8FF',
-                        color: '#4C1D95',
-                        fontWeight: 800,
-                        fontSize: 11.5,
-                        padding: '4px 12px',
-                        borderRadius: 14,
-                        display: 'inline-block',
-                        letterSpacing: '0.2px',
-                      }}
-                    >
-                      {item.badgeCode}
-                    </span>
-                  </td>
-
-                  {/* Technician Name */}
-                  <td style={{ padding: '14px 18px' }}>
-                    <div style={{ fontWeight: 800, color: '#1E1B4B', fontSize: 13 }}>
-                      {item.name}
-                    </div>
-                    <div style={{ color: '#6B7280', fontSize: 11.5, marginTop: 2, display: 'flex', alignItems: 'center', gap: 4 }}>
-                      <Phone size={11} color="#9CA3AF" />
-                      {item.phone}
-                    </div>
-                  </td>
-
-                  {/* Technical Specialization */}
-                  <td style={{ padding: '14px 18px' }}>
-                    {renderSpecialization(item)}
-                  </td>
-
-                  {/* Experience */}
-                  <td style={{ padding: '14px 18px' }}>
-                    <span
-                      style={{
-                        fontSize: 12.5,
-                        color: '#374151',
-                        fontWeight: 600,
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: 6,
-                      }}
-                    >
-                      <Calendar size={13} color="#9CA3AF" />
-                      {item.experienceYears} Years
-                    </span>
-                  </td>
-
-                  {/* Rating */}
-                  <td style={{ padding: '14px 18px' }}>
-                    <span
-                      style={{
-                        fontWeight: 800,
-                        color: '#1E1B4B',
-                        fontSize: 13,
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: 4,
-                      }}
-                    >
-                      <TbStarFilled size={14} color="#F59E0B" /> {item.rating}
-                    </span>
-                  </td>
-
-                  {/* Status */}
-                  <td style={{ padding: '14px 18px' }}>
-                    {renderStatus(item.status)}
-                  </td>
-
-                  {/* Actions */}
-                  <td style={{ padding: '14px 18px', textAlign: 'center' }}>
-                    <Button
-                      size="small"
-                      onClick={() => {
-                        setSelectedTech(item);
-                        setIsViewModalOpen(true);
-                      }}
-                      style={{
-                        borderRadius: 16,
-                        borderColor: '#DDD6FE',
-                        color: '#4C1D95',
-                        fontSize: 11,
-                        fontWeight: 700,
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: 4,
-                        padding: '0 12px',
-                        height: 28,
-                        backgroundColor: '#FAF5FF',
-                      }}
-                    >
-                      <Eye size={12} /> View
-                    </Button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-
-        {/* Footer Pagination Bar matching screenshot */}
-        <div
-          style={{
-            padding: '12px 18px',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'flex-end',
-            gap: 12,
-            borderTop: '1px solid #ECE8F6',
-            backgroundColor: '#FAF9FE',
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-            <button
-              disabled
-              style={{
-                width: 28,
-                height: 28,
-                borderRadius: 14,
-                border: '1px solid #E5E7EB',
-                backgroundColor: '#FFFFFF',
-                color: '#9CA3AF',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                cursor: 'not-allowed',
-              }}
-            >
-              <ChevronLeft size={14} />
-            </button>
-            <span
-              style={{
-                width: 28,
-                height: 28,
-                borderRadius: 14,
-                backgroundColor: '#5421A8',
-                color: '#FFFFFF',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                fontSize: 12,
-                fontWeight: 800,
-              }}
-            >
-              1
-            </span>
-            <button
-              disabled
-              style={{
-                width: 28,
-                height: 28,
-                borderRadius: 14,
-                border: '1px solid #E5E7EB',
-                backgroundColor: '#FFFFFF',
-                color: '#9CA3AF',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                cursor: 'not-allowed',
-              }}
-            >
-              <ChevronRight size={14} />
-            </button>
-          </div>
-
-          <span
-            style={{
-              fontSize: 11.5,
-              fontWeight: 700,
-              color: '#374151',
-              backgroundColor: '#FFFFFF',
-              border: '1px solid #E5E7EB',
-              borderRadius: 14,
-              padding: '3px 8px',
-            }}
-          >
-            8 / page ▾
-          </span>
-        </div>
-      </div>
 
       {/* Add Technician Modal */}
       <Modal
@@ -701,6 +533,211 @@ export const ServiceTechniciansPage: React.FC = () => {
                 {selectedTech.certifications}
               </div>
             </div>
+          </div>
+        )}
+      </Modal>
+
+      {/* Employee-wise Task Tracking */}
+      <div
+        style={{
+          marginTop: 24,
+          borderRadius: 20,
+          backgroundColor: '#FFFFFF',
+          border: '1px solid #ECE8F6',
+          boxShadow: '0 4px 20px rgba(84, 33, 168, 0.05)',
+          overflow: 'hidden',
+        }}
+      >
+        <div
+          style={{
+            padding: '14px 18px',
+            borderBottom: '1px solid #ECE8F6',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+          }}
+        >
+          <span style={{ fontSize: 16, fontWeight: 800, color: '#1E1B4B' }}>
+            Employee-wise Task Tracking
+          </span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <Input
+              placeholder="Search employee..."
+              value={searchEmployee}
+              onChange={(e) => setSearchEmployee(e.target.value)}
+              style={{ width: 200, borderRadius: 10 }}
+              allowClear
+            />
+            <Button onClick={fetchTaskOverview} loading={taskLoading} style={{ borderRadius: 10, fontWeight: 600 }}>
+              Refresh
+            </Button>
+            <span style={{ fontSize: 12, color: '#6B7280', fontWeight: 600 }}>
+              {taskOverview.length} Employees
+            </span>
+          </div>
+        </div>
+        <div style={{ overflowX: 'auto', width: '100%' }}>
+          <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
+            <thead>
+              <tr style={{ background: 'linear-gradient(135deg, #5B21B6 0%, #4C1D95 100%)', color: '#FFFFFF' }}>
+                <th style={{ padding: '12px 14px', fontSize: 12, fontWeight: 700 }}>Employee ID</th>
+                <th style={{ padding: '12px 14px', fontSize: 12, fontWeight: 700 }}>Employee Name</th>
+                <th style={{ padding: '12px 14px', fontSize: 12, fontWeight: 700 }}>Department</th>
+                <th style={{ padding: '12px 14px', fontSize: 12, fontWeight: 700 }}>Experience</th>
+                <th style={{ padding: '12px 14px', fontSize: 12, fontWeight: 700 }}>Rating</th>
+                <th style={{ padding: '12px 14px', fontSize: 12, fontWeight: 700 }}>Total</th>
+                <th style={{ padding: '12px 14px', fontSize: 12, fontWeight: 700 }}>Pending</th>
+                <th style={{ padding: '12px 14px', fontSize: 12, fontWeight: 700 }}>Accepted</th>
+                <th style={{ padding: '12px 14px', fontSize: 12, fontWeight: 700 }}>Working</th>
+                <th style={{ padding: '12px 14px', fontSize: 12, fontWeight: 700 }}>Completed</th>
+                <th style={{ padding: '12px 14px', fontSize: 12, fontWeight: 700 }}>Current Task</th>
+                <th style={{ padding: '12px 14px', fontSize: 12, fontWeight: 700 }}>Progress</th>
+              </tr>
+            </thead>
+            <tbody>
+              {taskLoading ? (
+                <tr>
+                  <td colSpan={12} style={{ textAlign: 'center', padding: '24px 0', color: '#6B7280' }}>
+                    Loading employee task data...
+                  </td>
+                </tr>
+              ) : taskError ? (
+                <tr>
+                  <td colSpan={12} style={{ textAlign: 'center', padding: '24px 0', color: '#DC2626' }}>
+                    {taskError}
+                  </td>
+                </tr>
+              ) : taskOverview.filter((emp) =>
+                !searchEmployee.trim() ||
+                emp.employeeName?.toLowerCase().includes(searchEmployee.toLowerCase()) ||
+                emp.employeeCode?.toLowerCase().includes(searchEmployee.toLowerCase())
+              ).length === 0 ? (
+                <tr>
+                  <td colSpan={12} style={{ textAlign: 'center', padding: '24px 0', color: '#6B7280' }}>
+                    No employee task data found.
+                  </td>
+                </tr>
+              ) : (
+                taskOverview
+                  .filter((emp) =>
+                    !searchEmployee.trim() ||
+                    emp.employeeName?.toLowerCase().includes(searchEmployee.toLowerCase()) ||
+                    emp.employeeCode?.toLowerCase().includes(searchEmployee.toLowerCase())
+                  )
+                  .map((emp, idx) => {
+                  const tech = technicians.find(
+                    (t) => t.id === emp.employeeId || t.name === emp.employeeName
+                  );
+                  return (
+                  <tr
+                    key={emp.employeeId}
+                    style={{
+                      borderBottom: '1px solid #F3F4F6',
+                      backgroundColor: idx % 2 === 0 ? '#FFFFFF' : '#FAF9FE',
+                    }}
+                  >
+                    <td
+                      onClick={() => handleOpenEmpDetails(emp)}
+                      style={{ padding: '12px 14px', fontSize: 12.5, fontWeight: 700, color: '#4C1D95', cursor: 'pointer' }}
+                    >
+                      {emp.employeeCode || '-'}
+                    </td>
+                    <td
+                      onClick={() => handleOpenEmpDetails(emp)}
+                      style={{ padding: '12px 14px', fontSize: 13, fontWeight: 700, color: '#1E1B4B', cursor: 'pointer' }}
+                    >
+                      {emp.employeeName}
+                    </td>
+                    <td style={{ padding: '12px 14px', fontSize: 12.5, color: '#475569' }}>
+                      {emp.department}
+                    </td>
+                    <td style={{ padding: '12px 14px', fontSize: 12.5, color: '#374151', fontWeight: 600 }}>
+                      {tech ? `${tech.experienceYears} Years` : '-'}
+                    </td>
+                    <td style={{ padding: '12px 14px', fontSize: 12.5, color: '#1E1B4B', fontWeight: 700 }}>
+                      {tech ? `★ ${tech.rating.toFixed(1)}` : '-'}
+                    </td>
+                    <td style={{ padding: '12px 14px', fontSize: 13, fontWeight: 700 }}>{emp.totalAssigned}</td>
+                    <td style={{ padding: '12px 14px', fontSize: 13, color: '#D97706', fontWeight: 700 }}>{emp.pending}</td>
+                    <td style={{ padding: '12px 14px', fontSize: 13, color: '#059669', fontWeight: 700 }}>{emp.accepted}</td>
+                    <td style={{ padding: '12px 14px', fontSize: 13, color: '#2563EB', fontWeight: 700 }}>{emp.currentlyWorking}</td>
+                    <td style={{ padding: '12px 14px', fontSize: 13, color: '#16A34A', fontWeight: 700 }}>{emp.completed}</td>
+                    <td style={{ padding: '12px 14px', fontSize: 12.5, color: '#1E293B' }}>
+                      {emp.currentWorkOrderId ? `${emp.currentWorkOrderId} â€“ ${emp.currentServiceName || ''} (${emp.currentCustomer || ''})` : '-'}
+                    </td>
+                    <td style={{ padding: '12px 14px', fontSize: 12.5, fontWeight: 700, color: '#4C1D95' }}>
+                      {emp.currentWorkOrderId ? `${emp.currentProgress}%` : '-'}
+                    </td>
+                  </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* Employee Task Details Modal */}
+      <Modal
+        title={
+          <span style={{ fontWeight: 800, fontSize: 16, color: '#1E1B4B' }}>
+            Employee Task Details – {selectedEmpOverview?.employeeName || ''}
+          </span>
+        }
+        open={isEmpModalOpen}
+        onCancel={() => {
+          setIsEmpModalOpen(false);
+          setSelectedEmpOverview(null);
+          setEmpTasks([]);
+        }}
+        footer={null}
+        width={900}
+      >
+        {selectedEmpOverview && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12, padding: 12, background: '#FAF9FE', borderRadius: 12, border: '1px solid #ECE8F6' }}>
+              <div><strong>Employee ID:</strong> {selectedEmpOverview.employeeCode || '-'}</div>
+              <div><strong>Name:</strong> {selectedEmpOverview.employeeName}</div>
+              <div><strong>Department:</strong> {selectedEmpOverview.department}</div>
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 10 }}>
+              <div style={{ padding: 10, borderRadius: 10, background: '#F3E8FF', textAlign: 'center' }}>
+                <div style={{ fontSize: 11, color: '#4C1D95', fontWeight: 700 }}>Total</div>
+                <div style={{ fontSize: 18, fontWeight: 800, color: '#1E1B4B' }}>{selectedEmpOverview.totalAssigned}</div>
+              </div>
+              <div style={{ padding: 10, borderRadius: 10, background: '#FEF3C7', textAlign: 'center' }}>
+                <div style={{ fontSize: 11, color: '#D97706', fontWeight: 700 }}>Pending</div>
+                <div style={{ fontSize: 18, fontWeight: 800, color: '#92400E' }}>{selectedEmpOverview.pending}</div>
+              </div>
+              <div style={{ padding: 10, borderRadius: 10, background: '#D1FAE5', textAlign: 'center' }}>
+                <div style={{ fontSize: 11, color: '#059669', fontWeight: 700 }}>Accepted</div>
+                <div style={{ fontSize: 18, fontWeight: 800, color: '#065F46' }}>{selectedEmpOverview.accepted}</div>
+              </div>
+              <div style={{ padding: 10, borderRadius: 10, background: '#DBEAFE', textAlign: 'center' }}>
+                <div style={{ fontSize: 11, color: '#2563EB', fontWeight: 700 }}>In Progress</div>
+                <div style={{ fontSize: 18, fontWeight: 800, color: '#1E40AF' }}>{selectedEmpOverview.currentlyWorking}</div>
+              </div>
+              <div style={{ padding: 10, borderRadius: 10, background: '#DCFCE7', textAlign: 'center' }}>
+                <div style={{ fontSize: 11, color: '#16A34A', fontWeight: 700 }}>Completed</div>
+                <div style={{ fontSize: 18, fontWeight: 800, color: '#166534' }}>{selectedEmpOverview.completed}</div>
+              </div>
+            </div>
+            <Table
+              loading={empTasksLoading}
+              dataSource={empTasks}
+              rowKey="id"
+              size="small"
+              pagination={{ pageSize: 5 }}
+              scroll={{ x: 750 }}
+              columns={[
+                { title: 'Work Order ID', dataIndex: 'orderNumber', key: 'orderNumber' },
+                { title: 'Service Name', dataIndex: 'description', key: 'description' },
+                { title: 'Customer', dataIndex: 'customerSite', key: 'customerSite' },
+                { title: 'Priority', dataIndex: 'priority', key: 'priority' },
+                { title: 'Progress', dataIndex: 'progress', key: 'progress', render: (v: number) => `${v ?? 0}%` },
+                { title: 'Status', dataIndex: 'status', key: 'status', render: (s: string) => <Tag color={s === 'COMPLETED' ? 'green' : s === 'IN_PROGRESS' ? 'blue' : 'orange'}>{s}</Tag> },
+              ]}
+            />
           </div>
         )}
       </Modal>

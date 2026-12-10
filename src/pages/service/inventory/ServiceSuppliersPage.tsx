@@ -1,4 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { supplierService } from '../../../services/supplierService';
+import { purchaseOrderService } from '../../../services/purchaseOrderService';
 import {
   Button,
   message,
@@ -114,7 +116,46 @@ const INITIAL_RECENT_PURCHASES: RecentPurchase[] = [
 
 export const ServiceSuppliersPage: React.FC = () => {
   const navigate = useNavigate();
-  const [suppliers, setSuppliers] = useState<SupplierItem[]>(INITIAL_SUPPLIERS);
+  const [suppliers, setSuppliers] = useState<SupplierItem[]>([]);
+  const [recentPurchases, setRecentPurchases] = useState<RecentPurchase[]>([]);
+
+  const fetchSuppliers = async () => {
+    try {
+      const rows = await supplierService.getAll();
+      setSuppliers(
+        (Array.isArray(rows) ? rows : []).map((s: any, idx: number) => ({
+          id: s.id,
+          no: idx + 1,
+          name: s.name || '-',
+          contactPerson: s.contactPerson || '-',
+          phone: s.phone || '-',
+          email: s.email || '-',
+          category: s.category || 'Spare Parts',
+          status: s.isActive === false ? 'Inactive' : 'Active',
+        }))
+      );
+    } catch {
+      message.error('Failed to load suppliers');
+    }
+  };
+
+  useEffect(() => {
+    fetchSuppliers();
+    purchaseOrderService.getAll().then((rows) => {
+      if (Array.isArray(rows)) {
+        setRecentPurchases(
+          rows.slice(0, 5).map((po: any, idx: number) => ({
+            id: po.id,
+            poNo: po.orderNumber || po.poNumber || `PO-${1001 + idx}`,
+            supplierName: po.supplier?.name || po.supplierName || '-',
+            date: po.orderDate ? String(po.orderDate).split('T')[0] : '-',
+            amount: `₹${Number(po.totalAmount || 0).toLocaleString('en-IN')}`,
+            status: po.status || 'Ordered',
+          })) as any
+        );
+      }
+    }).catch(() => {});
+  }, []);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
   const [categoryFilter, setCategoryFilter] = useState('All');
@@ -127,48 +168,49 @@ export const ServiceSuppliersPage: React.FC = () => {
   const [form] = Form.useForm();
   const [editForm] = Form.useForm();
 
-  const handleCreateSupplier = (values: any) => {
-    const newRecord: SupplierItem = {
-      id: `sup-${Date.now()}`,
-      no: suppliers.length + 1,
-      name: values.name,
-      contactPerson: values.contactPerson,
-      phone: values.phone,
-      email: values.email,
-      category: values.category || 'Spare Parts',
-      status: values.status || 'Active',
-    };
-    setSuppliers([...suppliers, newRecord]);
-    form.resetFields();
-    setIsAddModalOpen(false);
-    message.success(`Supplier ${newRecord.name} added successfully!`);
+  const handleCreateSupplier = async (values: any) => {
+    try {
+      await supplierService.create({
+        name: values.name,
+        contactPerson: values.contactPerson,
+        phone: values.phone,
+        email: values.email,
+      });
+      form.resetFields();
+      setIsAddModalOpen(false);
+      message.success(`Supplier ${values.name} added successfully!`);
+      fetchSuppliers();
+    } catch {
+      message.error('Failed to add supplier');
+    }
   };
 
-  const handleUpdateSupplier = (values: any) => {
+  const handleUpdateSupplier = async (values: any) => {
     if (!selectedSupplier) return;
-    setSuppliers(
-      suppliers.map((s) =>
-        s.id === selectedSupplier.id
-          ? {
-              ...s,
-              name: values.name,
-              contactPerson: values.contactPerson,
-              phone: values.phone,
-              email: values.email,
-              category: values.category,
-              status: values.status,
-            }
-          : s
-      )
-    );
-    setIsEditModalOpen(false);
-    setSelectedSupplier(null);
-    message.success('Supplier details updated successfully!');
+    try {
+      await supplierService.update(selectedSupplier.id, {
+        name: values.name,
+        contactPerson: values.contactPerson,
+        phone: values.phone,
+        email: values.email,
+      });
+      setIsEditModalOpen(false);
+      setSelectedSupplier(null);
+      message.success('Supplier details updated successfully!');
+      fetchSuppliers();
+    } catch {
+      message.error('Failed to update supplier');
+    }
   };
 
-  const handleDeleteSupplier = (id: string) => {
-    setSuppliers(suppliers.filter((s) => s.id !== id));
-    message.success('Supplier removed successfully!');
+  const handleDeleteSupplier = async (id: string) => {
+    try {
+      await supplierService.remove(id);
+      message.success('Supplier removed successfully!');
+      fetchSuppliers();
+    } catch {
+      message.error('Failed to delete supplier');
+    }
   };
 
   const filteredSuppliers = suppliers.filter((s) => {
@@ -255,8 +297,7 @@ export const ServiceSuppliersPage: React.FC = () => {
             bottom: 0,
             width: '38%',
             minWidth: 280,
-            backgroundImage:
-              'url("https://images.unsplash.com/photo-1556761175-5973dc0f32e7?w=700&auto=format&fit=crop&q=80")',
+            backgroundColor: 'transparent',
             backgroundPosition: 'center right',
             backgroundRepeat: 'no-repeat',
             backgroundSize: 'cover',
@@ -310,7 +351,7 @@ export const ServiceSuppliersPage: React.FC = () => {
             <div>
               <div style={{ fontSize: 11.5, color: '#6B7280', fontWeight: 700 }}>Total Suppliers</div>
               <div style={{ fontSize: 21, fontWeight: 900, color: '#1E1B4B', lineHeight: 1.1, marginTop: 2 }}>
-                12
+                {suppliers.length}
               </div>
             </div>
           </div>
@@ -358,7 +399,7 @@ export const ServiceSuppliersPage: React.FC = () => {
             <div>
               <div style={{ fontSize: 11.5, color: '#4B5563', fontWeight: 700 }}>Total Purchase Orders</div>
               <div style={{ fontSize: 21, fontWeight: 900, color: '#1E1B4B', lineHeight: 1.1, marginTop: 2 }}>
-                28
+                {recentPurchases.length}
               </div>
             </div>
           </div>
@@ -406,7 +447,7 @@ export const ServiceSuppliersPage: React.FC = () => {
             <div>
               <div style={{ fontSize: 11.5, color: '#6B7280', fontWeight: 700 }}>Total Purchase Value</div>
               <div style={{ fontSize: 21, fontWeight: 900, color: '#1E1B4B', lineHeight: 1.1, marginTop: 2 }}>
-                ₹2,48,750
+                ₹{recentPurchases.reduce((sum, p: any) => sum + Number(String(p.amount || '0').replace(/[^0-9.]/g, '')), 0).toLocaleString('en-IN')}
               </div>
             </div>
           </div>
@@ -454,7 +495,7 @@ export const ServiceSuppliersPage: React.FC = () => {
             <div>
               <div style={{ fontSize: 11.5, color: '#6B7280', fontWeight: 700 }}>Active Suppliers</div>
               <div style={{ fontSize: 21, fontWeight: 900, color: '#1E1B4B', lineHeight: 1.1, marginTop: 2 }}>
-                10
+                {suppliers.filter((s) => s.status === 'Active').length}
               </div>
             </div>
           </div>
@@ -934,7 +975,7 @@ export const ServiceSuppliersPage: React.FC = () => {
               </tr>
             </thead>
             <tbody>
-              {INITIAL_RECENT_PURCHASES.map((rp) => (
+              {recentPurchases.map((rp) => (
                 <tr key={rp.id} style={{ borderBottom: '1px solid #F3F4F6' }}>
                   <td style={{ padding: '14px 20px', fontWeight: 800, color: '#1E1B4B', fontSize: 12.5 }}>
                     {rp.poNo}

@@ -95,28 +95,28 @@ export const PerformanceManagementPage: React.FC = () => {
       {/* KPI Cards */}
       <Row gutter={[16, 16]} style={{ marginBottom: 20 }}>
         <Col xs={12} sm={6}>
-          <Card bordered={false} style={{ borderRadius: 12 }}>
+          <Card variant="borderless" style={{ borderRadius: 12 }}>
             <Statistic title="Average Score" value="89.2%" prefix={<Award size={16} color="#6E56CF" />} valueStyle={{ color: '#6E56CF', fontWeight: 700 }} />
           </Card>
         </Col>
         <Col xs={12} sm={6}>
-          <Card bordered={false} style={{ borderRadius: 12 }}>
+          <Card variant="borderless" style={{ borderRadius: 12 }}>
             <Statistic title="Outstanding Performers" value={reviews.filter(r => r.rating === 'Outstanding').length} prefix={<Star size={16} color="#F59E0B" />} valueStyle={{ color: '#F59E0B', fontWeight: 700 }} />
           </Card>
         </Col>
         <Col xs={12} sm={6}>
-          <Card bordered={false} style={{ borderRadius: 12 }}>
+          <Card variant="borderless" style={{ borderRadius: 12 }}>
             <Statistic title="Target Quota Met" value="94.5%" prefix={<TrendingUp size={16} color="#10B981" />} valueStyle={{ color: '#10B981', fontWeight: 700 }} />
           </Card>
         </Col>
         <Col xs={12} sm={6}>
-          <Card bordered={false} style={{ borderRadius: 12 }}>
+          <Card variant="borderless" style={{ borderRadius: 12 }}>
             <Statistic title="Service SLAs Passed" value="98.1%" prefix={<CheckCircle size={16} color="#3B82F6" />} valueStyle={{ color: '#19153B', fontWeight: 700 }} />
           </Card>
         </Col>
       </Row>
 
-      <Card bordered={false} style={{ borderRadius: 14 }}>
+      <Card variant="borderless" style={{ borderRadius: 14 }}>
         <Tabs
           activeKey={activeTab}
           onChange={setActiveTab}

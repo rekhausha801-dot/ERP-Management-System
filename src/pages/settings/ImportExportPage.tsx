@@ -1,4 +1,5 @@
-﻿import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { importExportService } from '../../services/importExportService';
 import {
   Row,
   Col,
@@ -77,7 +78,7 @@ const INITIAL_RECORDS: ImportExportRecord[] = [
 ];
 
 export const ImportExportPage: React.FC = () => {
-  const [records, setRecords] = useState<ImportExportRecord[]>(INITIAL_RECORDS);
+  const [records, setRecords] = useState<ImportExportRecord[]>([]);
   const [activeTab, setActiveTab] = useState<'import' | 'export'>('import');
   const [searchTerm, setSearchTerm] = useState('');
   const [typeFilter, setTypeFilter] = useState('ALL');
@@ -86,6 +87,37 @@ export const ImportExportPage: React.FC = () => {
   const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [form] = Form.useForm();
+
+  const fetchOperations = async () => {
+    try {
+      const res = await importExportService.listOperations({
+        search: searchTerm || undefined,
+        limit: 50,
+      });
+      setRecords(
+        (res.items || []).map((item: any, idx: number) => ({
+          id: idx + 1,
+          fileName: item.fileName,
+          type: `${item.moduleType} ${item.operationType === 'IMPORT' ? 'Import' : 'Export'}`,
+          records: item.totalRecords || 0,
+          status:
+            item.status === 'FAILED'
+              ? 'Failed'
+              : item.status === 'PROCESSING' || item.status === 'PENDING'
+                ? 'Processing'
+                : 'Completed',
+          processedOn: new Date(item.createdAt).toLocaleString(),
+          processedBy: item.processedBy || 'Admin',
+        }))
+      );
+    } catch (err) {
+      console.error('Failed to load import/export operations:', err);
+    }
+  };
+
+  useEffect(() => {
+    fetchOperations();
+  }, [searchTerm]);
 
   const filteredRecords = records.filter((r) => {
     const matchesSearch =
@@ -97,20 +129,44 @@ export const ImportExportPage: React.FC = () => {
     return matchesSearch && matchesType && matchesStatus;
   });
 
-  const handleAddNewRecord = (values: any) => {
-    const newRec: ImportExportRecord = {
-      id: records.length + 1,
-      fileName: values.fileName || 'new_data_import.xlsx',
-      type: values.type || 'Custom Import',
-      records: Number(values.records) || 50,
-      status: values.status || 'Completed',
-      processedOn: '23-11-2026 11:30 AM',
-      processedBy: 'Janani',
-    };
-    setRecords([newRec, ...records]);
-    setIsAddModalOpen(false);
-    form.resetFields();
-    message.success(`New ${newRec.type} added successfully!`);
+  const handleDownload = async (item: ImportExportRecord) => {
+    try {
+      const moduleType = item.type.replace(/\s*(Import|Export)$/i, '').trim() || 'Employee';
+      const ext = (item.fileName.split('.').pop() || '').toUpperCase();
+      const fileFormat: 'CSV' | 'XLSX' | 'PDF' | 'JSON' =
+        ext === 'PDF' ? 'PDF' : ext === 'JSON' ? 'JSON' : 'CSV';
+      const blob = await importExportService.exportData({ moduleType, fileFormat });
+      const url = window.URL.createObjectURL(new Blob([blob]));
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', item.fileName.includes('.') ? item.fileName : `${item.fileName}.${fileFormat.toLowerCase()}`);
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+      message.success(`Downloaded ${item.fileName}`);
+      await fetchOperations();
+    } catch (err: any) {
+      message.error(err?.response?.data?.message || 'Failed to download file');
+    }
+  };
+
+  const handleAddNewRecord = async (values: any) => {
+    try {
+      const moduleType = (values.type || 'Employee Import').replace(/\s*(Import|Export)$/i, '').trim() || 'Employee';
+      await importExportService.confirmImport({
+        moduleType,
+        fileName: values.fileName || 'new_data_import.csv',
+        fileFormat: 'CSV',
+        records: [],
+      });
+      setIsAddModalOpen(false);
+      form.resetFields();
+      message.success(`New ${values.type || 'Import'} added successfully!`);
+      await fetchOperations();
+    } catch (err: any) {
+      message.error(err?.response?.data?.message || 'Failed to create import/export record');
+    }
   };
 
   const getStatusBadge = (status: 'Completed' | 'Processing' | 'Failed') => {
@@ -216,7 +272,7 @@ export const ImportExportPage: React.FC = () => {
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <button
-            onClick={() => message.success('Exporting full dataset to Excel...')}
+            onClick={() => handleDownload({ id: 0, fileName: 'erp_export.csv', type: 'Employee Export', records: 0, status: 'Completed', processedOn: '', processedBy: '' })}
             style={{
               backgroundColor: '#FFFFFF',
               border: '1px solid #E5E7EB',
@@ -235,7 +291,7 @@ export const ImportExportPage: React.FC = () => {
             <Download size={14} color="#4C1D95" /> Export Excel
           </button>
           <button
-            onClick={() => message.success('Exporting full dataset to PDF...')}
+            onClick={() => handleDownload({ id: 0, fileName: 'erp_export.pdf', type: 'Employee Export', records: 0, status: 'Completed', processedOn: '', processedBy: '' })}
             style={{
               backgroundColor: '#FFFFFF',
               border: '1px solid #FEE2E2',
@@ -664,7 +720,7 @@ export const ImportExportPage: React.FC = () => {
                         <Eye size={12} /> View
                       </button>
                       <button
-                        onClick={() => message.success(`Downloading ${item.fileName}...`)}
+                        onClick={() => handleDownload(item)}
                         style={{
                           backgroundColor: '#FAF5FF',
                           border: '1px solid #E9D5FF',

@@ -169,6 +169,9 @@ export const AddEmployeePage: React.FC = () => {
       phone: values.phone || values.mobileNumber || '+91 9876543210',
       hireDate: joiningDate,
       gender: values.gender === 'Female' ? 'FEMALE' : 'MALE',
+      departmentName: values.department || 'Service',
+      designationName: values.designation || 'Technician',
+      branchName: values.branch || 'Chennai Branch',
       employeeType: values.employeeType || 'FULL_TIME',
       status: 'ACTIVE',
       address: values.streetAddress || `${values.city || 'Chennai'}, Tamil Nadu`,
@@ -178,13 +181,13 @@ export const AddEmployeePage: React.FC = () => {
     };
 
     try {
-      message.loading({ content: 'Generating credentials & sending email...', key: 'createEmp' });
-      const created = await employeeService.create(payload);
+      message.loading({ content: 'Onboarding employee & creating user account...', key: 'createEmp' });
+      await employeeService.create(payload);
 
       message.success({
-        content: `Employee ${firstName} ${lastName} (${nextCode}) created! Login credentials sent to ${values.email}.`,
+        content: `Employee ${firstName} ${lastName} (${nextCode}) created successfully!`,
         key: 'createEmp',
-        duration: 5,
+        duration: 4,
       });
 
       setIsAddModalOpen(false);
@@ -192,30 +195,12 @@ export const AddEmployeePage: React.FC = () => {
       setPhotoPreview(null);
       await fetchEmployees();
     } catch (err: any) {
-      // Local fallback with simulated credentials email
-      const newEmpId = nextCode;
-      const fullName = `${firstName} ${lastName}`;
-      const newEmployee: EmployeeRecord = {
-        key: String(Date.now()),
-        id: employees.length + 1,
-        empId: newEmpId,
-        name: fullName,
-        department: values.department || 'Service',
-        designation: values.designation || 'Technician',
-        branch: values.branch || 'Chennai HQ',
-        joiningDate,
-        status: 'Active',
-        email: values.email,
-        phone: values.phone || values.mobileNumber || '+91 9876543210',
-      };
-      setEmployees([newEmployee, ...employees]);
-      setSelectedEmp(newEmployee);
-      setIsAddModalOpen(false);
-      addForm.resetFields();
-      setPhotoPreview(null);
-      message.success({
-        content: `Employee ${fullName} created! (Credentials dispatched to ${values.email})`,
+      console.error('Failed to create employee via API:', err);
+      const errMsg = err?.message || err?.response?.data?.message || 'Failed to onboard employee';
+      message.error({
+        content: errMsg,
         key: 'createEmp',
+        duration: 5,
       });
     }
   };
@@ -553,13 +538,13 @@ export const AddEmployeePage: React.FC = () => {
                     {emp.name}
                   </td>
                   <td style={{ padding: '14px 18px', fontSize: 13, color: '#4B5563', fontWeight: 600, whiteSpace: 'nowrap' }}>
-                    {emp.department}
+                    {typeof emp.department === 'object' ? (emp.department as any)?.name || '' : emp.department}
                   </td>
                   <td style={{ padding: '14px 18px', fontSize: 13, color: '#4B5563', whiteSpace: 'nowrap' }}>
-                    {emp.designation}
+                    {typeof emp.designation === 'object' ? (emp.designation as any)?.name || '' : emp.designation}
                   </td>
                   <td style={{ padding: '14px 18px', fontSize: 13, color: '#6B7280', whiteSpace: 'nowrap' }}>
-                    {emp.branch}
+                    {typeof emp.branch === 'object' ? (emp.branch as any)?.branchName || (emp.branch as any)?.name || '' : emp.branch}
                   </td>
                   <td style={{ padding: '14px 18px', fontSize: 13, color: '#6B7280', whiteSpace: 'nowrap' }}>
                     {emp.joiningDate}
@@ -1100,7 +1085,19 @@ export const AddEmployeePage: React.FC = () => {
         }}
         width={620}
       >
-        <Form form={addForm} layout="vertical" onFinish={handleCreateEmployee} style={{ marginTop: 14 }}>
+        <Form
+          form={addForm}
+          layout="vertical"
+          onFinish={handleCreateEmployee}
+          onFinishFailed={(errorInfo) => {
+            console.warn('Form validation failed:', errorInfo);
+            const firstError = errorInfo.errorFields?.[0]?.errors?.[0];
+            if (firstError) {
+              message.warning(`Please fill required field: ${firstError}`);
+            }
+          }}
+          style={{ marginTop: 14 }}
+        >
           {/* Section: Personal Information */}
           <div style={{ marginBottom: 16 }}>
             <div

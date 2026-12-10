@@ -1,13 +1,15 @@
 import React, { useState, useMemo } from 'react';
 import {
-  Tag,
+  App,
   Button,
   Space,
   Modal,
   Form,
   Input,
-  Select,
   InputNumber,
+  Modal,
+  Select,
+  Space,
   Switch,
   message,
   Tooltip,
@@ -54,6 +56,17 @@ import { useSearchParams } from 'react-router-dom';
 import { SalesModuleHeader } from '../sales/SalesPages';
 import { SalesKpiCardsRow } from '../../components/dashboard/SalesKpiCardsRow';
 import { useTax, TaxSlab, HsnSacMapping, RcmConfig, TdsTcsConfig } from '../../context/TaxContext';
+
+type TabKey = 'config' | 'rates' | 'hsn' | 'exemptions' | 'calculator' | 'reports';
+
+const TABS: { key: TabKey; label: string }[] = [
+  { key: 'config', label: 'Tax Configuration' },
+  { key: 'rates', label: 'GST Tax Rates' },
+  { key: 'hsn', label: 'HSN / SAC Codes' },
+  { key: 'exemptions', label: 'Tax Exemptions' },
+  { key: 'calculator', label: 'Tax Calculator' },
+  { key: 'reports', label: 'Tax Reports' },
+];
 
 export const TaxConfigurationPage: React.FC = () => {
   const {
@@ -1399,6 +1412,8 @@ export const TaxConfigurationPage: React.FC = () => {
               Add TDS / TCS Rule
             </Button>
           </div>
+        </Card>
+      )}
 
           <Table
             dataSource={filteredTdsTcs}

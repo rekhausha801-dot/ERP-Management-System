@@ -1,4 +1,7 @@
-﻿import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { customerService } from '../../services/customerService';
+import { employeeService } from '../../services/employeeService';
+import { serviceEnquiryService } from '../../services/serviceEnquiryService';
 import {
   Table,
   Button,
@@ -90,7 +93,44 @@ const INITIAL_ENQUIRIES: ServiceEnquiry[] = [
 ];
 
 export const ServiceEnquiriesPage: React.FC = () => {
-  const [enquiries, setEnquiries] = useState<ServiceEnquiry[]>(INITIAL_ENQUIRIES);
+  const [enquiries, setEnquiries] = useState<ServiceEnquiry[]>([]);
+  const [customers, setCustomers] = useState<any[]>([]);
+  const [employees, setEmployees] = useState<any[]>([]);
+  const [isNewCustomer, setIsNewCustomer] = useState(false);
+
+  const fetchEnquiries = async () => {
+    try {
+      const res = await serviceEnquiryService.list({ limit: 50 });
+      setEnquiries(
+        (res?.items || []).map((item: any) => ({
+          id: item.id,
+          enquiryId: item.enquiryNo || item.id,
+          customerName: item.customerName,
+          phoneNumber: item.phone || '-',
+          serviceType: item.serviceType,
+          enquiryDate: (item.createdAt || '').split('T')[0],
+          status:
+            item.status === 'UNDER_REVIEW'
+              ? 'Under Review'
+              : item.status === 'APPROVED'
+                ? 'Approved'
+                : item.status === 'REJECTED'
+                  ? 'Rejected'
+                  : 'New',
+          assignedTo: item.assignedTo || 'Unassigned',
+          description: item.description,
+        }))
+      );
+    } catch (err) {
+      console.error('Failed to load service enquiries:', err);
+    }
+  };
+
+  useEffect(() => {
+    fetchEnquiries();
+    customerService.getAll({ limit: 100 }).then((r: any) => setCustomers(Array.isArray(r) ? r : r?.items || [])).catch(() => null);
+    employeeService.getAll({ limit: 100 }).then((r: any) => setEmployees(r?.items || (Array.isArray(r) ? r : []))).catch(() => null);
+  }, []);
   const [searchText, setSearchText] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -98,30 +138,79 @@ export const ServiceEnquiriesPage: React.FC = () => {
   const [isViewModalOpen, setIsViewModalOpen] = useState(false);
   const [form] = Form.useForm();
 
-  const handleExportExcel = () => {
-    message.success('Exporting Service Enquiries to Excel...');
+  const handleExportExcel = async () => {
+    try {
+      const blob = await serviceEnquiryService.exportEnquiries({}, 'excel');
+      const url = window.URL.createObjectURL(new Blob([blob]));
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', 'service-enquiries.csv');
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+      message.success('Service Enquiries exported to Excel (CSV)!');
+    } catch {
+      message.error('Failed to export Service Enquiries');
+    }
   };
 
-  const handleExportPDF = () => {
-    message.success('Exporting Service Enquiries to PDF statement...');
+  const handleExportPDF = async () => {
+    try {
+      const blob = await serviceEnquiryService.exportEnquiries({}, 'pdf');
+      const url = window.URL.createObjectURL(new Blob([blob], { type: 'application/pdf' }));
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', 'service-enquiries.pdf');
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+      message.success('Service Enquiries exported to PDF!');
+    } catch {
+      message.error('Failed to export PDF');
+    }
   };
 
-  const handleAddRecord = (values: any) => {
-    const newEnq: ServiceEnquiry = {
-      id: Date.now().toString(),
-      enquiryId: `ENQ-00${enquiries.length + 1}`,
-      customerName: values.customerName,
-      phoneNumber: values.phoneNumber,
-      serviceType: values.serviceType,
-      enquiryDate: new Date().toLocaleDateString('en-GB').replace(/\//g, '-'),
-      status: 'New',
-      assignedTo: values.assignedTo || 'Admin',
-      description: values.description,
-    };
-    setEnquiries([newEnq, ...enquiries]);
-    message.success('New Service Enquiry created successfully!');
-    setIsModalOpen(false);
-    form.resetFields();
+  const handleAddRecord = async (values: any) => {
+    try {
+      let resolvedCustomerId = values.customerId;
+      let resolvedCustomerName = values.customerName;
+
+      if (values.customerName === '__NEW_CUSTOMER__' || isNewCustomer) {
+        const newName = (values.newCustomerName || '').trim();
+        const existing = customers.find(
+          (c: any) => c.name?.toLowerCase() === newName.toLowerCase()
+        );
+        if (existing) {
+          resolvedCustomerId = existing.id;
+          resolvedCustomerName = existing.name;
+        } else {
+          const createdCust = await customerService.create({
+            name: newName,
+            phone: values.phoneNumber,
+          });
+          resolvedCustomerId = createdCust?.id;
+          resolvedCustomerName = createdCust?.name || newName;
+        }
+      }
+
+      await serviceEnquiryService.create({
+        customerId: resolvedCustomerId,
+        customerName: resolvedCustomerName,
+        phone: values.phoneNumber,
+        serviceType: values.serviceType,
+        description: values.description,
+        assignedTo: values.assignedTo,
+      });
+      message.success('New Service Enquiry created successfully!');
+      setIsModalOpen(false);
+      setIsNewCustomer(false);
+      form.resetFields();
+      await fetchEnquiries();
+    } catch (err: any) {
+      message.error(err?.response?.data?.message || 'Failed to create Service Enquiry');
+    }
   };
 
   const filteredEnquiries = enquiries.filter((item) => {
@@ -547,9 +636,48 @@ export const ServiceEnquiriesPage: React.FC = () => {
         destroyOnHidden
       >
         <Form form={form} layout="vertical" onFinish={handleAddRecord} style={{ marginTop: 16 }}>
-          <Form.Item name="customerName" label="Customer Name" rules={[{ required: true, message: 'Please enter customer name' }]}>
-            <Input placeholder="e.g. Apex Precision Tools" />
+          <Form.Item name="customerId" hidden>
+            <Input />
           </Form.Item>
+          <Form.Item name="customerName" label="Customer Name" rules={[{ required: true, message: 'Please select customer' }]}>
+            <Select
+              showSearch
+              placeholder="Select customer"
+              optionFilterProp="label"
+              options={[
+                { label: '+ New Customer', value: '__NEW_CUSTOMER__' },
+                ...customers.map((c: any) => ({
+                  label: `${c.name}${c.phone ? ` (${c.phone})` : ''}`,
+                  value: c.name,
+                  customer: c,
+                })),
+              ]}
+              onChange={(val, option: any) => {
+                if (val === '__NEW_CUSTOMER__') {
+                  setIsNewCustomer(true);
+                  form.setFieldsValue({ customerId: undefined, phoneNumber: '' });
+                  return;
+                }
+                setIsNewCustomer(false);
+                const cust = option?.customer;
+                if (cust) {
+                  form.setFieldsValue({
+                    customerId: cust.id,
+                    phoneNumber: cust.phone || cust.mobile || '',
+                  });
+                }
+              }}
+            />
+          </Form.Item>
+          {isNewCustomer && (
+            <Form.Item
+              name="newCustomerName"
+              label="New Customer Name"
+              rules={[{ required: true, message: 'Please enter new customer name' }]}
+            >
+              <Input placeholder="Enter new customer name" />
+            </Form.Item>
+          )}
           <Form.Item name="phoneNumber" label="Phone Number" rules={[{ required: true, message: 'Please enter phone number' }]}>
             <Input placeholder="e.g. 9876543210" />
           </Form.Item>
@@ -567,13 +695,18 @@ export const ServiceEnquiriesPage: React.FC = () => {
           </Form.Item>
           <Form.Item name="assignedTo" label="Assign To Technician / Engineer">
             <Select
-              options={[
-                { label: 'Admin', value: 'Admin' },
-                { label: 'Murugan K', value: 'Murugan K' },
-                { label: 'Dinesh V', value: 'Dinesh V' },
-                { label: 'Ramesh Sundaram', value: 'Ramesh Sundaram' },
-              ]}
-              defaultValue="Admin"
+              showSearch
+              allowClear
+              placeholder="Select employee"
+              optionFilterProp="label"
+              options={employees.map((emp: any) => {
+                const name = `${emp.firstName || ''} ${emp.lastName || ''}`.trim() || emp.email;
+                const desig = emp.designation?.name || emp.role || 'Technician';
+                return {
+                  label: `${name} (${desig})`,
+                  value: emp.id,
+                };
+              })}
             />
           </Form.Item>
           <Form.Item name="description" label="Problem Description / Scope">

@@ -1,6 +1,7 @@
 import React from 'react';
 import { BrowserRouter } from 'react-router-dom';
 import { ConfigProvider, App as AntdApp } from 'antd';
+import { AntdStaticGlobalHolder } from './utils/antdAppHelper';
 import { AuthProvider } from './context/AuthContext';
 import { NotificationProvider } from './context/NotificationContext';
 import { SupplierPurchaseProvider } from './context/SupplierPurchaseContext';

@@ -1,4 +1,5 @@
-﻿import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { notificationService } from '../../services/notificationService';
 import {
   Bell,
   CheckCircle2,
@@ -87,7 +88,7 @@ const INITIAL_NOTIFICATIONS: NotificationItem[] = [
 ];
 
 export const NotificationSettingsPage: React.FC = () => {
-  const [notifications, setNotifications] = useState<NotificationItem[]>(INITIAL_NOTIFICATIONS);
+  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
@@ -97,6 +98,45 @@ export const NotificationSettingsPage: React.FC = () => {
   const [form] = Form.useForm();
   const [editForm] = Form.useForm();
 
+  const mapBackendItem = (item: any): NotificationItem => ({
+    id: item.id,
+    code: item.code,
+    name: item.name,
+    type: item.type,
+    status:
+      item.status === 'PENDING_APPROVAL'
+        ? 'Pending Review'
+        : item.status === 'APPROVED'
+        ? 'Completed'
+        : item.status === 'INACTIVE' || item.status === 'REJECTED'
+        ? 'Processing'
+        : 'Active',
+    triggerEvent: item.triggerEvent,
+    updatedBy: item.updatedBy || 'Admin Team',
+    date: (item.updatedAt || item.createdAt || new Date().toISOString()).split('T')[0],
+    iconType:
+      item.type === 'Finance'
+        ? 'invoice'
+        : item.type === 'Service'
+        ? 'service'
+        : item.type === 'Inventory'
+        ? 'inventory'
+        : 'user',
+  });
+
+  const fetchNotifications = async () => {
+    try {
+      const res = await notificationService.list({ limit: 50 });
+      setNotifications((res.items || []).map(mapBackendItem));
+    } catch (err) {
+      console.error('Failed to load notifications:', err);
+    }
+  };
+
+  useEffect(() => {
+    fetchNotifications();
+  }, []);
+
   const filteredNotifications = notifications.filter(
     (n) =>
       n.code.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -105,31 +145,40 @@ export const NotificationSettingsPage: React.FC = () => {
       n.triggerEvent.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
-  const handleCreate = (values: any) => {
-    const newItem: NotificationItem = {
-      id: String(Date.now()),
-      code: values.code || `NOT-100${notifications.length + 1}`,
-      name: values.name,
-      type: values.type || 'System',
-      status: values.status || 'Active',
-      triggerEvent: values.triggerEvent || 'Custom Trigger',
-      updatedBy: 'Admin Team',
-      date: new Date().toISOString().split('T')[0],
-      iconType: 'user',
-    };
-    setNotifications([newItem, ...notifications]);
-    setIsAddModalOpen(false);
-    form.resetFields();
-    message.success('Notification rule created successfully!');
+  const handleCreate = async (values: any) => {
+    try {
+      await notificationService.create({
+        code: values.code || `NOT-100${notifications.length + 1}`,
+        name: values.name,
+        type: values.type || 'User Activity',
+        triggerEvent: values.triggerEvent || 'USER_REGISTERED',
+        messageTemplate: values.messageTemplate || `${values.name} triggered`,
+        status: values.status === 'Pending Review' ? 'PENDING_APPROVAL' : 'ACTIVE',
+      });
+      setIsAddModalOpen(false);
+      form.resetFields();
+      message.success('Notification rule created successfully!');
+      await fetchNotifications();
+    } catch (err: any) {
+      message.error(err?.response?.data?.message || 'Failed to create notification rule');
+    }
   };
 
-  const handleSaveEdit = (values: any) => {
+  const handleSaveEdit = async (values: any) => {
     if (!selectedItem) return;
-    setNotifications(
-      notifications.map((n) => (n.id === selectedItem.id ? { ...n, ...values } : n))
-    );
-    setIsEditModalOpen(false);
-    message.success('Notification rule updated successfully!');
+    try {
+      await notificationService.update(selectedItem.id, {
+        name: values.name,
+        type: values.type,
+        triggerEvent: values.triggerEvent,
+        status: values.status === 'Pending Review' ? 'PENDING_APPROVAL' : 'ACTIVE',
+      });
+      setIsEditModalOpen(false);
+      message.success('Notification rule updated successfully!');
+      await fetchNotifications();
+    } catch (err: any) {
+      message.error(err?.response?.data?.message || 'Failed to update notification rule');
+    }
   };
 
   return (

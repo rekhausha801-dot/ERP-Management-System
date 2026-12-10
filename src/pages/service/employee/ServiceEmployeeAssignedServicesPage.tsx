@@ -1,4 +1,6 @@
-﻿import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { serviceRequestService } from '../../../services/serviceRequestService';
+import { workOrderService } from '../../../services/workOrderService';
 import { 
   Wrench, 
   Play, 
@@ -18,13 +20,14 @@ import {
   ArrowDown,
   X,
   Clock,
-  MapPin
+  MapPin,
+  Star
 } from 'lucide-react';
 import { message } from 'antd';
 import { useAuth } from '../../../context/AuthContext';
 
 interface AssignedServiceItem {
-  id: number;
+  id: string | number;
   serviceId: string;
   serviceName: string;
   customerSite: string;
@@ -35,56 +38,83 @@ interface AssignedServiceItem {
   description?: string;
 }
 
-const INITIAL_ASSIGNED_SERVICES: AssignedServiceItem[] = [
-  {
-    id: 1,
-    serviceId: 'SRV-1024',
-    serviceName: 'AC Maintenance',
-    customerSite: 'Sundaram Auto Components',
-    assignedDate: '11 Nov 2026',
-    priority: 'High',
-    status: 'Assigned',
-    scheduledDate: '12 Nov 2026',
-    description: 'Quarterly AC plant maintenance and filter replacement at Ambattur unit.',
-  },
-  {
-    id: 2,
-    serviceId: 'SRV-1025',
-    serviceName: 'Electrical Repair',
-    customerSite: 'Office Building',
-    assignedDate: '10 Nov 2026',
-    priority: 'Medium',
-    status: 'In Progress',
-    scheduledDate: '11 Nov 2026',
-    description: 'Circuit breaker replacement and load balancing in 2nd floor server room.',
-  },
-  {
-    id: 3,
-    serviceId: 'SRV-1026',
-    serviceName: 'Plumbing Service',
-    customerSite: 'Residential Site',
-    assignedDate: '08 Nov 2026',
-    priority: 'Low',
-    status: 'Completed',
-    scheduledDate: '08 Nov 2026',
-    description: 'Pipeline pressure test and valve fixing completed successfully.',
-  },
-  {
-    id: 4,
-    serviceId: 'SRV-1027',
-    serviceName: 'HVAC Inspection',
-    customerSite: 'Warehouse',
-    assignedDate: '06 Nov 2026',
-    priority: 'Medium',
-    status: 'In Progress',
-    scheduledDate: '07 Nov 2026',
-    description: 'HVAC cooling unit inspection and compressor gas top-up.',
-  },
-];
+const INITIAL_ASSIGNED_SERVICES: AssignedServiceItem[] = [];
 
 export const ServiceEmployeeAssignedServicesPage: React.FC = () => {
   const { user } = useAuth();
   const [services, setServices] = useState<AssignedServiceItem[]>(INITIAL_ASSIGNED_SERVICES);
+
+  const fetchAssignedServices = async () => {
+    try {
+      const workOrders = await workOrderService.getMyAssignedServices();
+      if (Array.isArray(workOrders) && workOrders.length > 0) {
+        const mapped: AssignedServiceItem[] = workOrders.map((wo: any) => ({
+          id: wo.id,
+          serviceId: wo.orderNumber || `WO-${String(wo.id).slice(-4).toUpperCase()}`,
+          serviceName: wo.description || wo.serviceRequest?.serviceType || 'Service Work',
+          customerSite:
+            [wo.customerSite || wo.serviceRequest?.customerName, wo.notes || wo.serviceRequest?.location]
+              .filter(Boolean)
+              .join(', ') || 'Customer Site',
+          assignedDate: wo.assignedDate ? wo.assignedDate.split('T')[0] : (wo.orderDate ? wo.orderDate.split('T')[0] : 'Today'),
+          priority:
+            wo.priority === 'HIGH' || wo.priority === 'CRITICAL'
+              ? 'High'
+              : wo.priority === 'LOW'
+              ? 'Low'
+              : 'Medium',
+          status:
+            wo.status === 'COMPLETED'
+              ? 'Completed'
+              : wo.status === 'IN_PROGRESS' || wo.status === 'ACCEPTED'
+              ? 'In Progress'
+              : 'Assigned',
+          scheduledDate: wo.scheduledDate ? wo.scheduledDate.split('T')[0] : 'Scheduled',
+          description: wo.description || wo.notes || '',
+        }));
+        setServices(mapped);
+        return;
+      }
+    } catch {
+      // Fallback to serviceRequestService if no work orders yet
+    }
+
+    serviceRequestService.getAll({ limit: 100 }).then((list) => {
+      if (Array.isArray(list) && list.length > 0) {
+        const assigned = list.filter(
+          (item: any) => item.assignedToName && item.assignedToName !== 'Not Assigned'
+        );
+        if (assigned.length > 0) {
+          const mapped: AssignedServiceItem[] = assigned.map((item: any) => ({
+            id: item.id,
+            serviceId: item.requestNumber || `SR-${item.id.slice(-4).toUpperCase()}`,
+            serviceName: item.serviceType || item.equipmentName || 'Service Task',
+            customerSite: item.companyName || item.location || item.customerName || 'Customer Site',
+            assignedDate: item.requestDate ? item.requestDate.split('T')[0] : 'Today',
+            priority:
+              item.priority === 'HIGH' || item.priority === 'CRITICAL'
+                ? 'High'
+                : item.priority === 'LOW'
+                ? 'Low'
+                : 'Medium',
+            status:
+              item.status === 'COMPLETED'
+                ? 'Completed'
+                : item.status === 'IN_PROGRESS'
+                ? 'In Progress'
+                : 'Assigned',
+            scheduledDate: item.requiredDate ? item.requiredDate.split('T')[0] : 'Scheduled',
+            description: item.description || item.internalNotes || '',
+          }));
+          setServices(mapped);
+        }
+      }
+    }).catch(() => {});
+  };
+
+  useEffect(() => {
+    fetchAssignedServices();
+  }, []);
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
   const [priorityFilter, setPriorityFilter] = useState('All');
@@ -94,11 +124,36 @@ export const ServiceEmployeeAssignedServicesPage: React.FC = () => {
   const displayName = user?.name || 'Priya S';
   const roleName = 'Employee';
 
-  // Stats matching screenshot: 12 Total, 5 In Progress, 6 Completed, 4 High Priority
-  const totalAssigned = 12;
-  const inProgressCount = 5;
-  const completedCount = 6;
-  const highPriorityCount = 4;
+  const totalAssigned = services.length;
+  const inProgressCount = services.filter((s) => s.status === 'In Progress').length;
+  const completedCount = services.filter((s) => s.status === 'Completed').length;
+  const highPriorityCount = services.filter((s) => s.priority === 'High').length;
+
+  const handleAcceptWork = async (item: AssignedServiceItem) => {
+    try {
+      await workOrderService.acceptWork(String(item.id));
+    } catch {
+      try {
+        await serviceRequestService.approve(String(item.id), 'Accepted by employee');
+      } catch {
+        // Fallback to local state update
+      }
+    }
+    message.success(`Accepted ${item.serviceId} - ${item.serviceName}`);
+    setServices((prev) =>
+      prev.map((s) => (s.id === item.id ? { ...s, status: 'In Progress' } : s))
+    );
+  };
+
+  const handleRejectWork = async (item: AssignedServiceItem) => {
+    try {
+      await serviceRequestService.reject(String(item.id), 'Rejected by employee');
+    } catch {
+      // Fallback to local state update
+    }
+    message.warning(`Rejected ${item.serviceId} - ${item.serviceName}`);
+    setServices((prev) => prev.filter((s) => s.id !== item.id));
+  };
 
   const handleStartWork = (item: AssignedServiceItem) => {
     message.success(`Work initiated for ${item.serviceId} - ${item.serviceName}`);
@@ -706,218 +761,310 @@ export const ServiceEmployeeAssignedServicesPage: React.FC = () => {
           </h2>
         </div>
 
-        {/* Responsive Table */}
-        <div style={{ overflowX: 'auto', width: '100%' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
-            <thead>
-              <tr style={{ backgroundColor: '#F8FAFC', borderBottom: '1px solid #E2E8F0', color: '#4C1D95' }}>
-                <th style={{ padding: '14px 20px', fontSize: '12px', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px', color: '#4C1D95' }}>Service ID</th>
-                <th style={{ padding: '14px 20px', fontSize: '12px', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px', color: '#4C1D95' }}>Service Name</th>
-                <th style={{ padding: '14px 20px', fontSize: '12px', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px', color: '#4C1D95' }}>Customer / Site</th>
-                <th style={{ padding: '14px 20px', fontSize: '12px', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px', color: '#4C1D95' }}>Assigned Date</th>
-                <th style={{ padding: '14px 20px', fontSize: '12px', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px', color: '#4C1D95' }}>Priority</th>
-                <th style={{ padding: '14px 20px', fontSize: '12px', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px', color: '#4C1D95' }}>Status</th>
-                <th style={{ padding: '14px 20px', fontSize: '12px', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px', color: '#4C1D95' }}>Scheduled Date</th>
-                <th style={{ padding: '14px 20px', fontSize: '12px', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px', textAlign: 'center', width: '130px', color: '#4C1D95' }}>Action</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filteredServices.map((item, index) => (
-                <tr
-                  key={item.id}
-                  style={{
-                    borderBottom: index === filteredServices.length - 1 ? 'none' : '1px solid #F1F5F9',
-                    backgroundColor: '#ffffff',
-                    transition: 'background-color 0.15s ease',
-                  }}
-                  onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = '#F8FAFC'; }}
-                  onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = '#ffffff'; }}
-                >
-                  <td style={{ padding: '14px 20px', fontSize: '13.5px', color: '#0F172A', fontWeight: 600 }}>
-                    {item.serviceId}
-                  </td>
-                  <td style={{ padding: '14px 20px', fontSize: '13.5px', color: '#1E293B', fontWeight: 700 }}>
-                    {item.serviceName}
-                  </td>
-                  <td style={{ padding: '14px 20px', fontSize: '13.5px', color: '#475569' }}>
-                    {item.customerSite}
-                  </td>
-                  <td style={{ padding: '14px 20px', fontSize: '13.5px', color: '#334155', fontWeight: 500 }}>
-                    {item.assignedDate}
-                  </td>
-                  <td style={{ padding: '14px 20px' }}>
+        {/* Card-Row List */}
+        <div style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '12px', backgroundColor: '#F8FAFC' }}>
+          {filteredServices.length === 0 ? (
+            <div style={{ padding: '32px', textAlign: 'center', color: '#64748B', fontSize: '14px', backgroundColor: '#ffffff', borderRadius: '14px', border: '1px solid #E2E8F0' }}>
+              No assigned services found.
+            </div>
+          ) : (
+            filteredServices.map((item) => (
+              <div
+                key={item.id}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '20px',
+                  padding: '16px 20px',
+                  backgroundColor: '#ffffff',
+                  borderRadius: '14px',
+                  border: '1px solid #E2E8F0',
+                  boxShadow: '0 2px 6px rgba(15, 23, 42, 0.03)',
+                  flexWrap: 'wrap',
+                }}
+              >
+                {/* Left: Circular Lavender Wrench Icon */}
+                <div style={{ display: 'flex', alignItems: 'center', gap: '16px', minWidth: '240px', flex: '1.3' }}>
+                  <div
+                    style={{
+                      width: '48px',
+                      height: '48px',
+                      borderRadius: '50%',
+                      backgroundColor: '#EDE9FE',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      flexShrink: 0,
+                    }}
+                  >
+                    <Wrench size={22} color="#5B21B6" />
+                  </div>
+                  <div style={{ width: '1px', height: '48px', backgroundColor: '#E2E8F0', flexShrink: 0 }} />
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', minWidth: 0 }}>
+                    <span style={{ fontSize: '15px', fontWeight: 800, color: '#1E1B4B' }}>
+                      {item.serviceId}
+                    </span>
+                    <span style={{ fontSize: '14px', fontWeight: 700, color: '#1E293B', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      {item.serviceName}
+                    </span>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', fontSize: '12.5px', color: '#475569', fontWeight: 500 }}>
+                      <MapPin size={13} color="#4C1D95" />
+                      {item.customerSite}
+                    </span>
+                  </div>
+                </div>
+
+                <div style={{ width: '1px', height: '48px', backgroundColor: '#E2E8F0', flexShrink: 0 }} />
+
+                {/* Middle Left: Assigned Date & Priority */}
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', minWidth: '170px', flex: '1' }}>
+                  <div style={{ display: 'flex', alignItems: 'flex-start', gap: '8px' }}>
+                    <Calendar size={15} color="#4C1D95" style={{ marginTop: '2px', flexShrink: 0 }} />
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                      <span style={{ fontSize: '11.5px', color: '#64748B', fontWeight: 600 }}>Assigned Date</span>
+                      <span style={{ fontSize: '13.5px', color: '#1E1B4B', fontWeight: 700 }}>{item.assignedDate}</span>
+                    </div>
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <Star size={14} fill="#F97316" color="#F97316" style={{ flexShrink: 0 }} />
+                    <span style={{ fontSize: '12px', color: '#64748B', fontWeight: 600 }}>Priority</span>
                     {item.priority === 'High' && (
-                      <span
-                        style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '4px',
-                          padding: '3px 10px',
-                          borderRadius: '16px',
-                          backgroundColor: '#FEF2F2',
-                          color: '#DC2626',
-                          fontSize: '12px',
-                          fontWeight: 700,
-                          border: '1px solid #FECACA',
-                        }}
-                      >
-                        <AlertCircle size={12} color="#DC2626" />
+                      <span style={{ padding: '2px 10px', borderRadius: '12px', backgroundColor: '#FEE2E2', color: '#DC2626', fontSize: '11.5px', fontWeight: 700 }}>
                         High
                       </span>
                     )}
                     {item.priority === 'Medium' && (
-                      <span
-                        style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '4px',
-                          padding: '3px 10px',
-                          borderRadius: '16px',
-                          backgroundColor: '#FFFBEB',
-                          color: '#D97706',
-                          fontSize: '12px',
-                          fontWeight: 700,
-                          border: '1px solid #FDE68A',
-                        }}
-                      >
-                        <span style={{ width: '8px', height: '2px', backgroundColor: '#D97706' }} />
+                      <span style={{ padding: '2px 10px', borderRadius: '12px', backgroundColor: '#FEF3C7', color: '#D97706', fontSize: '11.5px', fontWeight: 700 }}>
                         Medium
                       </span>
                     )}
                     {item.priority === 'Low' && (
-                      <span
-                        style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '4px',
-                          padding: '3px 10px',
-                          borderRadius: '16px',
-                          backgroundColor: '#F0FDF4',
-                          color: '#16A34A',
-                          fontSize: '12px',
-                          fontWeight: 700,
-                          border: '1px solid #BBF7D0',
-                        }}
-                      >
-                        <ArrowDown size={12} color="#16A34A" />
+                      <span style={{ padding: '2px 10px', borderRadius: '12px', backgroundColor: '#DCFCE7', color: '#16A34A', fontSize: '11.5px', fontWeight: 700 }}>
                         Low
                       </span>
                     )}
-                  </td>
-                  <td style={{ padding: '14px 20px' }}>
-                    {item.status === 'Assigned' && (
-                      <span
-                        style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '5px',
-                          padding: '3px 10px',
-                          borderRadius: '16px',
-                          backgroundColor: '#EDE9FE',
-                          color: '#4C1D95',
-                          fontSize: '12px',
-                          fontWeight: 700,
-                          border: '1px solid #DDD6FE',
-                        }}
-                      >
-                        <User size={13} color="#4C1D95" />
-                        Assigned
-                      </span>
-                    )}
-                    {item.status === 'In Progress' && (
-                      <span
-                        style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '5px',
-                          padding: '3px 10px',
-                          borderRadius: '16px',
-                          backgroundColor: '#EFF6FF',
-                          color: '#2563EB',
-                          fontSize: '12px',
-                          fontWeight: 700,
-                          border: '1px solid #BFDBFE',
-                        }}
-                      >
-                        <Play size={11} fill="#2563EB" color="#2563EB" />
-                        In Progress
-                      </span>
-                    )}
-                    {item.status === 'Completed' && (
-                      <span
-                        style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '5px',
-                          padding: '3px 10px',
-                          borderRadius: '16px',
-                          backgroundColor: '#DCFCE7',
-                          color: '#15803D',
-                          fontSize: '12px',
-                          fontWeight: 700,
-                          border: '1px solid #BBF7D0',
-                        }}
-                      >
-                        <CheckCircle2 size={13} color="#15803D" />
-                        Completed
-                      </span>
-                    )}
-                  </td>
-                  <td style={{ padding: '14px 20px', fontSize: '13.5px', color: '#334155', fontWeight: 500 }}>
-                    {item.scheduledDate}
-                  </td>
-                  <td style={{ padding: '14px 20px', textAlign: 'center' }}>
-                    {item.status === 'Completed' || item.status === 'Assigned' ? (
+                  </div>
+                </div>
+
+                <div style={{ width: '1px', height: '48px', backgroundColor: '#E2E8F0', flexShrink: 0 }} />
+
+                {/* Middle Right: Scheduled Date & Status */}
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', minWidth: '185px', flex: '1' }}>
+                  <div style={{ display: 'flex', alignItems: 'flex-start', gap: '8px' }}>
+                    <Calendar size={15} color="#4C1D95" style={{ marginTop: '2px', flexShrink: 0 }} />
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                      <span style={{ fontSize: '11.5px', color: '#64748B', fontWeight: 600 }}>Scheduled Date</span>
+                      <span style={{ fontSize: '13.5px', color: '#1E1B4B', fontWeight: 700 }}>{item.scheduledDate}</span>
+                    </div>
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <span
+                      style={{
+                        width: '8px',
+                        height: '8px',
+                        borderRadius: '50%',
+                        backgroundColor:
+                          item.status === 'Assigned'
+                            ? '#F59E0B'
+                            : item.status === 'In Progress'
+                            ? '#2563EB'
+                            : '#16A34A',
+                        flexShrink: 0,
+                      }}
+                    />
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
+                      <span style={{ fontSize: '11.5px', color: '#64748B', fontWeight: 600 }}>Status</span>
+                      {item.status === 'Assigned' && (
+                        <span style={{ padding: '2px 10px', borderRadius: '12px', backgroundColor: '#FEF3C7', color: '#92400E', fontSize: '11.5px', fontWeight: 700 }}>
+                          Pending Acceptance
+                        </span>
+                      )}
+                      {item.status === 'In Progress' && (
+                        <span style={{ padding: '2px 10px', borderRadius: '12px', backgroundColor: '#DBEAFE', color: '#1D4ED8', fontSize: '11.5px', fontWeight: 700 }}>
+                          In Progress
+                        </span>
+                      )}
+                      {item.status !== 'Completed' && (
+                    <button
+                      onClick={() => setSelectedViewItem(item)}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: '6px',
+                        padding: '7px 16px',
+                        backgroundColor: '#FAF5FF',
+                        color: '#4C1D95',
+                        border: '1px solid #E9D5FF',
+                        borderRadius: '8px',
+                        fontSize: '13px',
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                        width: '100%',
+                      }}
+                    >
+                      <Eye size={14} color="#4C1D95" />
+                      View
+                    </button>
+                  )}
+                  {item.status === 'Completed' && (
+                        <span style={{ padding: '2px 10px', borderRadius: '12px', backgroundColor: '#DCFCE7', color: '#15803D', fontSize: '11.5px', fontWeight: 700 }}>
+                          Completed
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                <div style={{ width: '1px', height: '48px', backgroundColor: '#E2E8F0', flexShrink: 0 }} />
+
+                {/* Right: Stacked Action Buttons */}
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', minWidth: '140px' }}>
+                  {item.status === 'Assigned' && (
+                    <>
                       <button
-                        onClick={() => setSelectedViewItem(item)}
+                        onClick={() => handleAcceptWork(item)}
                         style={{
                           display: 'inline-flex',
                           alignItems: 'center',
                           justifyContent: 'center',
-                          gap: '5px',
-                          padding: '6px 14px',
-                          backgroundColor: '#FAF5FF',
-                          color: '#4C1D95',
-                          border: '1px solid #E9D5FF',
-                          borderRadius: '8px',
-                          fontSize: '12px',
-                          fontWeight: 700,
-                          cursor: 'pointer',
-                          transition: 'all 0.15s ease',
-                        }}
-                      >
-                        <Eye size={13} color="#4C1D95" />
-                        View Details
-                      </button>
-                    ) : (
-                      <button
-                        onClick={() => handleStartWork(item)}
-                        style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          gap: '5px',
-                          padding: '6px 14px',
-                          backgroundColor: '#4C1D95',
+                          gap: '6px',
+                          padding: '7px 16px',
+                          backgroundColor: '#059669',
                           color: '#ffffff',
                           border: 'none',
                           borderRadius: '8px',
-                          fontSize: '12px',
+                          fontSize: '13px',
                           fontWeight: 700,
                           cursor: 'pointer',
-                          boxShadow: '0 2px 6px rgba(109, 40, 217, 0.25)',
-                          transition: 'all 0.15s ease',
+                          width: '100%',
+                          boxShadow: '0 2px 6px rgba(5, 150, 105, 0.25)',
                         }}
                       >
-                        <Play size={12} fill="#ffffff" />
-                        Start Work
+                        <CheckCircle2 size={15} color="#ffffff" />
+                        Accept
                       </button>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+                      <button
+                        onClick={() => handleRejectWork(item)}
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          gap: '6px',
+                          padding: '7px 16px',
+                          backgroundColor: '#ffffff',
+                          color: '#DC2626',
+                          border: '1px solid #FCA5A5',
+                          borderRadius: '8px',
+                          fontSize: '13px',
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                          width: '100%',
+                        }}
+                      >
+                        <X size={15} color="#DC2626" />
+                        Reject
+                      </button>
+                    </>
+                  )}
+                  {item.status === 'In Progress' && (
+                    <>
+                      <button
+                        onClick={() => handleAcceptWork(item)}
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          gap: '6px',
+                          padding: '7px 16px',
+                          backgroundColor: '#059669',
+                          color: '#ffffff',
+                          border: 'none',
+                          borderRadius: '8px',
+                          fontSize: '13px',
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                          width: '100%',
+                          boxShadow: '0 2px 6px rgba(5, 150, 105, 0.25)',
+                        }}
+                      >
+                        <CheckCircle2 size={15} color="#ffffff" />
+                        Accept
+                      </button>
+                      <button
+                        onClick={() => handleRejectWork(item)}
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          gap: '6px',
+                          padding: '7px 16px',
+                          backgroundColor: '#ffffff',
+                          color: '#DC2626',
+                          border: '1px solid #FCA5A5',
+                          borderRadius: '8px',
+                          fontSize: '13px',
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                          width: '100%',
+                        }}
+                      >
+                        <X size={15} color="#DC2626" />
+                        Reject
+                      </button>
+                    </>
+                  )}
+                  {item.status !== 'Completed' && (
+                    <button
+                      onClick={() => setSelectedViewItem(item)}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: '6px',
+                        padding: '7px 16px',
+                        backgroundColor: '#FAF5FF',
+                        color: '#4C1D95',
+                        border: '1px solid #E9D5FF',
+                        borderRadius: '8px',
+                        fontSize: '13px',
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                        width: '100%',
+                      }}
+                    >
+                      <Eye size={14} color="#4C1D95" />
+                      View
+                    </button>
+                  )}
+                  {item.status === 'Completed' && (
+                    <button
+                      onClick={() => setSelectedViewItem(item)}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: '6px',
+                        padding: '7px 16px',
+                        backgroundColor: '#FAF5FF',
+                        color: '#4C1D95',
+                        border: '1px solid #E9D5FF',
+                        borderRadius: '8px',
+                        fontSize: '13px',
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                        width: '100%',
+                      }}
+                    >
+                      <Eye size={14} color="#4C1D95" />
+                      View Details
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))
+          )}
         </div>
 
         {/* Bottom Pagination matching screenshot */}

@@ -230,6 +230,51 @@ export const attendanceService = {
     const res = await apiClient.patch<any>(`/attendance/admin/${id}/correction`, data);
     return (res.data?.data || res.data) as AttendanceRecordResponse;
   },
+
+  getStats: async (date?: string) => {
+    const res = await apiClient.get<any>('/attendance/stats', { params: { date } });
+    return res.data?.data || res.data;
+  },
+
+  manualMark: async (payload: Record<string, any>) => {
+    const res = await apiClient.post<any>('/attendance/manual-mark', payload);
+    return res.data?.data || res.data;
+  },
+
+  manualMarkBulk: async (payload: Record<string, any>) => {
+    const res = await apiClient.post<any>('/attendance/manual-mark/bulk', payload);
+    return res.data?.data || res.data;
+  },
+
+  listShifts: async () => {
+    const res = await apiClient.get<any>('/shifts');
+    return res.data?.data || res.data;
+  },
+
+  createShift: async (payload: Record<string, any>) => {
+    const res = await apiClient.post<any>('/shifts', payload);
+    return res.data?.data || res.data;
+  },
+
+  listRegularizations: async () => {
+    const res = await apiClient.get<any>('/regularization');
+    return res.data?.data || res.data;
+  },
+
+  createRegularization: async (payload: Record<string, any>) => {
+    const res = await apiClient.post<any>('/regularization', payload);
+    return res.data?.data || res.data;
+  },
+
+  approveRegularization: async (id: string) => {
+    const res = await apiClient.patch<any>(`/regularization/${id}/approve`);
+    return res.data?.data || res.data;
+  },
+
+  rejectRegularization: async (id: string, rejectionReason: string) => {
+    const res = await apiClient.patch<any>(`/regularization/${id}/reject`, { rejectionReason });
+    return res.data?.data || res.data;
+  },
 };
 
 export default attendanceService;

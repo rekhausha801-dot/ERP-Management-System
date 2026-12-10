@@ -1,4 +1,6 @@
-﻿import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { workOrderService } from '../../services/workOrderService';
+import { apiClient } from '../../services/apiClient';
 import {
   Table,
   Button,
@@ -6,7 +8,7 @@ import {
   Modal,
   Form,
   Select,
-  message,
+  App,
   Space,
   Tag,
   Dropdown,
@@ -39,80 +41,107 @@ export interface FieldJobRecord {
   scheduledTime: string;
   technicianName: string;
   jobType: 'Repair' | 'Inspection' | 'Installation' | 'Maintenance';
-  status: 'Scheduled' | 'In Progress' | 'Completed' | 'Pending';
+  status: 'Scheduled' | 'Assigned' | 'Accepted' | 'In Progress' | 'Completed' | 'Pending';
+  progress?: number;
   scopeNotes?: string;
 }
 
-const INITIAL_JOBS: FieldJobRecord[] = [
-  {
-    id: '1',
-    jobNumber: 'JOB-9921',
-    ticketReference: 'TCK-2026-701',
-    clientName: 'Apex Precision Tools Ltd',
-    siteLocation: 'Plot 4B, Ambattur Industrial Estate, Chennai',
-    scheduledDate: '2026-11-16',
-    scheduledTime: '14:00',
-    technicianName: 'Murugan Selvam',
-    jobType: 'Repair',
-    status: 'Scheduled',
-    scopeNotes: 'Replace drive belt assembly and calibrate CNC milling axis spindle.',
-  },
-  {
-    id: '2',
-    jobNumber: 'JOB-9922',
-    ticketReference: 'TCK-2026-702',
-    clientName: 'Standard Textiles Mill',
-    siteLocation: 'Avinashi Road, Coimbatore',
-    scheduledDate: '2026-11-16',
-    scheduledTime: '11:30',
-    technicianName: 'Rajesh Kannan',
-    jobType: 'Inspection',
-    status: 'In Progress',
-    scopeNotes: 'Vibration audit on main transformer cooling fans and acoustic test.',
-  },
-  {
-    id: '3',
-    jobNumber: 'JOB-9923',
-    ticketReference: 'TCK-2026-703',
-    clientName: 'Omni Infra Ventures',
-    siteLocation: 'Guindy Industrial Area, Chennai',
-    scheduledDate: '2026-11-14',
-    scheduledTime: '10:00',
-    technicianName: 'Deepak Varma',
-    jobType: 'Maintenance',
-    status: 'Completed',
-    scopeNotes: 'Quarterly pump servicing, strainer clean-up and motor test run.',
-  },
-];
+const INITIAL_JOBS: FieldJobRecord[] = [];
 
 export const ServiceJobsPage: React.FC = () => {
+  const { message } = App.useApp();
   const [jobList, setJobList] = useState<FieldJobRecord[]>(INITIAL_JOBS);
   const [searchText, setSearchText] = useState('');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedJob, setSelectedJob] = useState<FieldJobRecord | null>(null);
   const [isViewModalOpen, setIsViewModalOpen] = useState(false);
+  const [employees, setEmployees] = useState<{ id: string; name: string }[]>([]);
   const [form] = Form.useForm();
 
-  const handleCreateNew = (values: any) => {
-    const nextSeq = String(9920 + jobList.length + 1);
-    const newRecord: FieldJobRecord = {
-      id: String(Date.now()),
-      jobNumber: `JOB-${nextSeq}`,
-      ticketReference: values.ticketReference || 'TCK-2026-704',
-      clientName: values.clientName,
-      siteLocation: values.siteLocation || 'Industrial Complex, Chennai',
-      scheduledDate: values.scheduledDate || '2026-11-18',
-      scheduledTime: values.scheduledTime || '10:00',
-      technicianName: values.technicianName || 'Murugan Selvam',
-      jobType: values.jobType || 'Repair',
-      status: values.status || 'Scheduled',
-      scopeNotes: values.scopeNotes || 'Field service dispatched per client order.',
-    };
+  const fetchEmployees = () => {
+    apiClient.get<any>('/employees', { params: { limit: 100 } }).then((res) => {
+      const raw =
+        res.data?.data?.items ||
+        res.data?.data?.employees ||
+        res.data?.data ||
+        res.data?.items ||
+        res.data ||
+        [];
+      if (Array.isArray(raw)) {
+        setEmployees(
+          raw.map((e: any) => ({
+            id: e.id,
+            name: `${e.firstName || ''} ${e.lastName || ''}`.trim() || e.email || e.employeeCode || 'Employee',
+          }))
+        );
+      }
+    }).catch(() => {});
+  };
 
-    setJobList([newRecord, ...jobList]);
-    message.success(`Work Order ${newRecord.jobNumber} dispatched successfully!`);
-    setIsModalOpen(false);
-    form.resetFields();
+  useEffect(() => {
+    fetchEmployees();
+    workOrderService.getAll({ limit: 100 }).then((list) => {
+      if (Array.isArray(list)) {
+        const mapped: FieldJobRecord[] = list.map((wo: any) => ({
+          id: wo.id,
+          jobNumber: wo.orderNumber || `WO-${String(wo.id).slice(-4).toUpperCase()}`,
+          ticketReference: wo.serviceRequest?.requestNumber || '-',
+          clientName: wo.customerSite || wo.serviceRequest?.customerName || 'Customer Site',
+          siteLocation: wo.serviceRequest?.location || wo.customerSite || '-',
+          scheduledDate: wo.scheduledDate ? wo.scheduledDate.split('T')[0] : (wo.orderDate ? wo.orderDate.split('T')[0] : '-'),
+          scheduledTime: '10:00',
+          technicianName: wo.employeeName || 'Assigned Technician',
+          jobType: 'Repair',
+          status:
+            wo.status === 'COMPLETED' || (wo.progress ?? 0) >= 100
+              ? 'Completed'
+              : wo.status === 'IN_PROGRESS'
+              ? 'In Progress'
+              : wo.status === 'ACCEPTED'
+              ? 'Accepted'
+              : wo.status === 'ASSIGNED'
+              ? 'Assigned'
+              : 'Pending',
+          progress: wo.progress ?? 0,
+          scopeNotes: wo.description || wo.notes || '',
+        }));
+        setJobList(mapped);
+      }
+    }).catch(() => {});
+  }, []);
+
+  const handleCreateNew = async (values: any) => {
+    try {
+      const matchedEmp = employees.find((e) => e.id === values.employeeId);
+      const created = await workOrderService.create({
+        employeeId: values.employeeId,
+        customerSite: values.clientName,
+        orderDate: new Date().toISOString().split('T')[0],
+        scheduledDate: values.scheduledDate || new Date().toISOString().split('T')[0],
+        priority: 'MEDIUM',
+        description: values.scopeNotes || values.jobType || 'Field service work order',
+        notes: values.siteLocation,
+      });
+      const newRecord: FieldJobRecord = {
+        id: created?.id || String(Date.now()),
+        jobNumber: created?.orderNumber || `WO-${Date.now().toString().slice(-4)}`,
+        ticketReference: values.ticketReference || 'TCK-2026-704',
+        clientName: values.clientName,
+        siteLocation: values.siteLocation || 'Industrial Complex, Chennai',
+        scheduledDate: values.scheduledDate || '2026-11-18',
+        scheduledTime: values.scheduledTime || '10:00',
+        technicianName: matchedEmp?.name || values.technicianName || 'Assigned Technician',
+        jobType: values.jobType || 'Repair',
+        status: values.status || 'Scheduled',
+        scopeNotes: values.scopeNotes || 'Field service dispatched per client order.',
+      };
+      setJobList([newRecord, ...jobList]);
+      message.success(`Work Order ${newRecord.jobNumber} dispatched successfully!`);
+      setIsModalOpen(false);
+      form.resetFields();
+    } catch {
+      message.error('Failed to dispatch Work Order. Please ensure you are logged in.');
+    }
   };
 
   const filteredRecords = jobList.filter(
@@ -128,6 +157,44 @@ export const ServiceJobsPage: React.FC = () => {
 
   const renderStatusBadge = (status: FieldJobRecord['status']) => {
     switch (status) {
+      case 'Accepted':
+        return (
+          <span
+            style={{
+              backgroundColor: '#DCFCE7',
+              color: '#15803D',
+              fontWeight: 700,
+              fontSize: 11,
+              padding: '4px 10px',
+              borderRadius: 14,
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 4,
+              border: '1px solid #BBF7D0',
+            }}
+          >
+            <CheckCircle size={12} /> Accepted
+          </span>
+        );
+      case 'Assigned':
+        return (
+          <span
+            style={{
+              backgroundColor: '#DBEAFE',
+              color: '#1D4ED8',
+              fontWeight: 700,
+              fontSize: 11,
+              padding: '4px 10px',
+              borderRadius: 14,
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 4,
+              border: '1px solid #BFDBFE',
+            }}
+          >
+            <User size={12} /> Assigned
+          </span>
+        );
       case 'Scheduled':
         return (
           <span
@@ -445,154 +512,217 @@ export const ServiceJobsPage: React.FC = () => {
           overflow: 'hidden',
         }}
       >
+        <div
+          style={{
+            padding: '14px 18px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 12,
+            flexWrap: 'wrap',
+            borderBottom: '1px solid #ECE8F6',
+            backgroundColor: '#FFFFFF',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <Wrench size={18} color="#4C1D95" />
+            <span style={{ fontSize: 16, fontWeight: 800, color: '#1E1B4B' }}>
+              Assigned Service Works
+            </span>
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+            <Input
+              placeholder="Search by Service ID, Customer..."
+              prefix={<Search size={14} color="#6B7280" />}
+              value={searchText}
+              onChange={(e) => setSearchText(e.target.value)}
+              style={{
+                width: 240,
+                borderRadius: 10,
+                border: '1px solid #E2E8F0',
+              }}
+            />
+            <Button
+              onClick={() => setIsModalOpen(true)}
+              style={{
+                backgroundColor: '#5B21B6',
+                color: '#FFFFFF',
+                border: 'none',
+                borderRadius: 10,
+                fontWeight: 700,
+                height: 34,
+                padding: '0 16px',
+              }}
+            >
+              Assign Work
+            </Button>
+          </div>
+        </div>
+
         <div style={{ overflowX: 'auto', width: '100%' }}>
           <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
             <thead>
-              <tr style={{ background: 'linear-gradient(135deg, #4C1D95 0%, #3B0764 100%)', color: '#FFFFFF' }}>
-                <th style={{ padding: '14px 16px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                  Job #
-                </th>
-                <th style={{ padding: '14px 16px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                  Ticket Reference
-                </th>
-                <th style={{ padding: '14px 16px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                  Client & Site Location
-                </th>
-                <th style={{ padding: '14px 16px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                  Scheduled Timing
-                </th>
-                <th style={{ padding: '14px 16px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                  Technician Dispatched
-                </th>
-                <th style={{ padding: '14px 16px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                  Job Type
-                </th>
-                <th style={{ padding: '14px 16px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                  Status
-                </th>
-                <th style={{ padding: '14px 16px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px', textAlign: 'center' }}>
-                  Actions
-                </th>
+              <tr style={{ background: 'linear-gradient(135deg, #5B21B6 0%, #4C1D95 100%)', color: '#FFFFFF' }}>
+                <th style={{ padding: '12px 14px', fontSize: 12, fontWeight: 700 }}>#</th>
+                <th style={{ padding: '12px 14px', fontSize: 12, fontWeight: 700 }}>Service ID</th>
+                <th style={{ padding: '12px 14px', fontSize: 12, fontWeight: 700 }}>Service Name</th>
+                <th style={{ padding: '12px 14px', fontSize: 12, fontWeight: 700 }}>Customer / Site</th>
+                <th style={{ padding: '12px 14px', fontSize: 12, fontWeight: 700 }}>Employee</th>
+                <th style={{ padding: '12px 14px', fontSize: 12, fontWeight: 700 }}>Assigned Date</th>
+                <th style={{ padding: '12px 14px', fontSize: 12, fontWeight: 700 }}>Scheduled Date</th>
+                <th style={{ padding: '12px 14px', fontSize: 12, fontWeight: 700 }}>Priority</th>
+                <th style={{ padding: '12px 14px', fontSize: 12, fontWeight: 700 }}>Status</th>
+                <th style={{ padding: '12px 14px', fontSize: 12, fontWeight: 700 }}>Progress</th>
+                <th style={{ padding: '12px 14px', fontSize: 12, fontWeight: 700, textAlign: 'center' }}>Action</th>
               </tr>
             </thead>
             <tbody>
               {filteredRecords.length === 0 ? (
                 <tr>
-                  <td colSpan={8} style={{ textAlign: 'center', padding: '36px 0', color: '#6B7280' }}>
+                  <td colSpan={11} style={{ textAlign: 'center', padding: '36px 0', color: '#6B7280' }}>
                     No matching work orders found.
                   </td>
                 </tr>
               ) : (
-                filteredRecords.map((item, index) => (
-                  <tr
-                    key={item.id}
-                    style={{
-                      borderBottom: '1px solid #F3F4F6',
-                      backgroundColor: index % 2 === 0 ? '#FFFFFF' : '#FAF9FE',
-                      transition: 'background-color 0.2s',
-                    }}
-                  >
-                    {/* Job # */}
-                    <td style={{ padding: '14px 16px' }}>
-                      <span
-                        style={{
-                          backgroundColor: '#F3E8FF',
-                          color: '#4C1D95',
-                          fontWeight: 800,
-                          fontSize: 11.5,
-                          padding: '4px 12px',
-                          borderRadius: 14,
-                          display: 'inline-block',
-                          letterSpacing: '0.2px',
-                        }}
-                      >
+                filteredRecords.map((item, index) => {
+                  const progressPct =
+                    item.progress !== undefined
+                      ? item.progress
+                      : item.status === 'Completed'
+                      ? 100
+                      : item.status === 'In Progress'
+                      ? 50
+                      : 0;
+                  const priorityLabel =
+                    item.jobType === 'Repair'
+                      ? 'High'
+                      : item.jobType === 'Maintenance'
+                      ? 'Low'
+                      : 'Medium';
+                  const priorityStyle =
+                    priorityLabel === 'High'
+                      ? { bg: '#FEE2E2', color: '#DC2626' }
+                      : priorityLabel === 'Low'
+                      ? { bg: '#DCFCE7', color: '#16A34A' }
+                      : { bg: '#FEF3C7', color: '#D97706' };
+
+                  return (
+                    <tr
+                      key={item.id}
+                      style={{
+                        borderBottom: '1px solid #F3F4F6',
+                        backgroundColor: index % 2 === 0 ? '#FFFFFF' : '#FAF9FE',
+                        transition: 'background-color 0.2s',
+                      }}
+                    >
+                      <td style={{ padding: '12px 14px', fontSize: 13, fontWeight: 600, color: '#374151' }}>
+                        {index + 1}
+                      </td>
+                      <td style={{ padding: '12px 14px', fontSize: 13, fontWeight: 700, color: '#1E1B4B', whiteSpace: 'nowrap' }}>
                         {item.jobNumber}
-                      </span>
-                    </td>
-
-                    {/* Ticket Reference */}
-                    <td style={{ padding: '14px 16px' }}>
-                      <span style={{ fontSize: 12.5, color: '#374151', fontWeight: 600 }}>
-                        {item.ticketReference}
-                      </span>
-                    </td>
-
-                    {/* Client & Site Location */}
-                    <td style={{ padding: '14px 16px' }}>
-                      <div style={{ fontWeight: 800, color: '#1E1B4B', fontSize: 13 }}>
-                        {item.clientName}
-                      </div>
-                      <div style={{ color: '#6B7280', fontSize: 11, marginTop: 2 }}>
-                        {item.siteLocation}
-                      </div>
-                    </td>
-
-                    {/* Scheduled Timing */}
-                    <td style={{ padding: '14px 16px' }}>
-                      <div style={{ fontSize: 12.5, color: '#374151', fontWeight: 600 }}>
-                        {item.scheduledDate}
-                      </div>
-                      <div style={{ color: '#6B7280', fontSize: 11, marginTop: 2 }}>
-                        {item.scheduledTime}
-                      </div>
-                    </td>
-
-                    {/* Technician Dispatched */}
-                    <td style={{ padding: '14px 16px' }}>
-                      <span
-                        style={{
-                          fontSize: 12.5,
-                          color: '#374151',
-                          fontWeight: 600,
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: 6,
-                        }}
-                      >
-                        <User size={13} color="#4C1D95" />
+                      </td>
+                      <td style={{ padding: '12px 14px', fontSize: 13, fontWeight: 600, color: '#1F2937' }}>
+                        {item.jobType}
+                      </td>
+                      <td style={{ padding: '12px 14px' }}>
+                        <div style={{ fontWeight: 600, color: '#1E1B4B', fontSize: 13 }}>{item.clientName}</div>
+                        <div style={{ color: '#6B7280', fontSize: 11 }}>{item.siteLocation}</div>
+                      </td>
+                      <td style={{ padding: '12px 14px', fontSize: 13, color: '#374151', fontWeight: 500 }}>
                         {item.technicianName}
-                      </span>
-                    </td>
-
-                    {/* Job Type */}
-                    <td style={{ padding: '14px 16px' }}>
-                      {renderJobTypeBadge(item.jobType)}
-                    </td>
-
-                    {/* Status */}
-                    <td style={{ padding: '14px 16px' }}>
-                      {renderStatusBadge(item.status)}
-                    </td>
-
-                    {/* Actions */}
-                    <td style={{ padding: '14px 16px', textAlign: 'center' }}>
-                      <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                        <Button
-                          size="small"
-                          onClick={() => {
-                            setSelectedJob(item);
-                            setIsViewModalOpen(true);
-                          }}
+                      </td>
+                      <td style={{ padding: '12px 14px', fontSize: 12.5, color: '#374151', whiteSpace: 'nowrap' }}>
+                        {item.scheduledDate}
+                      </td>
+                      <td style={{ padding: '12px 14px', fontSize: 12.5, color: '#374151', whiteSpace: 'nowrap' }}>
+                        {item.scheduledDate}
+                      </td>
+                      <td style={{ padding: '12px 14px' }}>
+                        <span
                           style={{
-                            borderRadius: 16,
-                            borderColor: '#DDD6FE',
-                            color: '#4C1D95',
-                            fontSize: 11,
+                            display: 'inline-block',
+                            padding: '3px 10px',
+                            borderRadius: 14,
+                            backgroundColor: priorityStyle.bg,
+                            color: priorityStyle.color,
+                            fontSize: 11.5,
                             fontWeight: 700,
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: 4,
-                            padding: '0 10px',
-                            height: 28,
-                            backgroundColor: '#FAF5FF',
                           }}
                         >
-                          <Eye size={12} /> View <ChevronDown size={11} />
-                        </Button>
-                      </div>
-                    </td>
-                  </tr>
-                ))
+                          {priorityLabel}
+                        </span>
+                      </td>
+                      <td style={{ padding: '12px 14px' }}>
+                        {renderStatusBadge(item.status)}
+                      </td>
+                      <td style={{ padding: '12px 14px', minWidth: 110 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                          <div style={{ flex: 1, height: 6, borderRadius: 4, backgroundColor: '#EDE9FE', overflow: 'hidden' }}>
+                            <div
+                              style={{
+                                width: `${progressPct}%`,
+                                height: '100%',
+                                backgroundColor: progressPct === 100 ? '#16A34A' : '#10B981',
+                                borderRadius: 4,
+                              }}
+                            />
+                          </div>
+                          <span style={{ fontSize: 12, fontWeight: 700, color: '#1E1B4B', minWidth: 32 }}>
+                            {progressPct}%
+                          </span>
+                        </div>
+                      </td>
+                      <td style={{ padding: '12px 14px', textAlign: 'center', whiteSpace: 'nowrap' }}>
+                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                          <Button
+                            size="small"
+                            onClick={() => {
+                              setSelectedJob(item);
+                              setIsViewModalOpen(true);
+                            }}
+                            style={{
+                              borderRadius: 8,
+                              border: 'none',
+                              color: '#FFFFFF',
+                              fontSize: 11.5,
+                              fontWeight: 700,
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: 4,
+                              padding: '0 10px',
+                              height: 28,
+                              backgroundColor: '#5B21B6',
+                            }}
+                          >
+                            <Eye size={12} /> View
+                          </Button>
+                          <Button
+                            size="small"
+                            onClick={() => {
+                              setSelectedJob(item);
+                              setIsViewModalOpen(true);
+                            }}
+                            style={{
+                              borderRadius: 8,
+                              border: 'none',
+                              color: '#FFFFFF',
+                              fontSize: 11.5,
+                              fontWeight: 700,
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: 4,
+                              padding: '0 10px',
+                              height: 28,
+                              backgroundColor: item.status === 'Scheduled' ? '#059669' : '#38BDF8',
+                            }}
+                          >
+                            {item.status === 'Scheduled' ? 'Start' : 'Update'}
+                          </Button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })
               )}
             </tbody>
           </table>
@@ -762,16 +892,13 @@ export const ServiceJobsPage: React.FC = () => {
 
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
             <Form.Item
-              name="technicianName"
+              name="employeeId"
               label={<span style={{ fontWeight: 700, fontSize: 12 }}>Technician Dispatched</span>}
             >
               <Select
+                placeholder="Select Employee"
                 style={{ height: 38 }}
-                options={[
-                  { label: 'Murugan Selvam', value: 'Murugan Selvam' },
-                  { label: 'Rajesh Kannan', value: 'Rajesh Kannan' },
-                  { label: 'Deepak Varma', value: 'Deepak Varma' },
-                ]}
+                options={employees.map((e) => ({ label: e.name, value: e.id }))}
               />
             </Form.Item>
 

@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { financeService } from '../../services/financeService';
 import {
   Card,
   Table,
@@ -56,6 +57,13 @@ export const FinanceDashboardPage: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'dashboard' | 'invoices' | 'expenses' | 'payments' | 'reports' | 'settings'>('dashboard');
   const [revenuePeriod, setRevenuePeriod] = useState('This Month');
   const [expensePeriod, setExpensePeriod] = useState('This Month');
+  const [summaryData, setSummaryData] = useState<any>(null);
+
+  useEffect(() => {
+    financeService.getSummary().then((data) => {
+      if (data) setSummaryData(data);
+    }).catch(() => {});
+  }, []);
 
   // Company Selection Dropdown Menu
   const companyMenu: MenuProps = {

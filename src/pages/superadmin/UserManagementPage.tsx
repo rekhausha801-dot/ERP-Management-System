@@ -93,7 +93,30 @@ const INITIAL_USERS: SystemUserItem[] = [
 ];
 
 export const UserManagementPage: React.FC = () => {
-  const [users, setUsers] = useState<SystemUserItem[]>(INITIAL_USERS);
+  const [users, setUsers] = useState<SystemUserItem[]>([]);
+
+  const fetchUsers = async () => {
+    try {
+      const rows = await userService.getAll();
+      setUsers(
+        (Array.isArray(rows) ? rows : [])
+          .filter((u: any) => !String(u.email || '').endsWith('@abctraders.com') && !String(u.email || '').endsWith('@universalerp.com'))
+          .map((u: any) => ({
+          id: u.id,
+          name: `${u.firstName || ''} ${u.lastName || ''}`.trim() || u.email,
+          email: u.email,
+          role: u.role || 'ADMIN',
+          tenant: u.company?.name || 'PQR Solutions & Services',
+          lastLogin: u.lastLoginAt ? String(u.lastLoginAt).replace('T', ' ').slice(0, 16) : 'Never',
+          status: u.isActive === false ? 'INACTIVE' : 'ACTIVE',
+        })) as any
+      );
+    } catch {}
+  };
+
+  useEffect(() => {
+    fetchUsers();
+  }, []);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [form] = Form.useForm();
   const [searchTerm, setSearchTerm] = useState('');
@@ -156,8 +179,8 @@ export const UserManagementPage: React.FC = () => {
     }
   };
 
-  const renderRoleBadge = (roleType: string, roleText: string) => {
-    switch (roleType.toLowerCase()) {
+  const renderRoleBadge = (roleType?: string, roleText?: string) => {
+    switch ((roleType || '').toLowerCase()) {
       case 'superadmin':
         return (
           <span

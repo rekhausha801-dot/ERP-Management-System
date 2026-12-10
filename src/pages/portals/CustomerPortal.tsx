@@ -43,28 +43,28 @@ export const CustomerPortal: React.FC = () => {
       {/* Top 4 Client Quick Stats */}
       <Row gutter={[14, 14]} style={{ marginBottom: 18 }}>
         <Col xs={24} sm={12} lg={6}>
-          <Card bordered={false} style={{ borderRadius: 16, backgroundColor: '#FFFFFF', boxShadow: '0 8px 24px rgba(25, 21, 59, 0.04)' }}>
+          <Card variant="borderless" style={{ borderRadius: 16, backgroundColor: '#FFFFFF', boxShadow: '0 8px 24px rgba(25, 21, 59, 0.04)' }}>
             <div style={{ fontSize: 11, color: '#7E7A9B', fontWeight: 600 }}>Active Sales Orders</div>
             <div style={{ fontSize: 24, fontWeight: 800, color: '#181433', marginTop: 4 }}>3 In-Flight</div>
             <Tag color="blue" style={{ marginTop: 6, borderRadius: 8 }}>1 Dispatched Today</Tag>
           </Card>
         </Col>
         <Col xs={24} sm={12} lg={6}>
-          <Card bordered={false} style={{ borderRadius: 16, backgroundColor: '#FFFFFF', boxShadow: '0 8px 24px rgba(25, 21, 59, 0.04)' }}>
+          <Card variant="borderless" style={{ borderRadius: 16, backgroundColor: '#FFFFFF', boxShadow: '0 8px 24px rgba(25, 21, 59, 0.04)' }}>
             <div style={{ fontSize: 11, color: '#7E7A9B', fontWeight: 600 }}>Open Support Tickets</div>
             <div style={{ fontSize: 24, fontWeight: 800, color: '#181433', marginTop: 4 }}>1 Ticket</div>
             <Tag color="orange" style={{ marginTop: 6, borderRadius: 8 }}>Technician On Route</Tag>
           </Card>
         </Col>
         <Col xs={24} sm={12} lg={6}>
-          <Card bordered={false} style={{ borderRadius: 16, backgroundColor: '#FFFFFF', boxShadow: '0 8px 24px rgba(25, 21, 59, 0.04)' }}>
+          <Card variant="borderless" style={{ borderRadius: 16, backgroundColor: '#FFFFFF', boxShadow: '0 8px 24px rgba(25, 21, 59, 0.04)' }}>
             <div style={{ fontSize: 11, color: '#7E7A9B', fontWeight: 600 }}>Registered Assets under AMC</div>
             <div style={{ fontSize: 24, fontWeight: 800, color: '#181433', marginTop: 4 }}>12 Machines</div>
             <Tag color="green" style={{ marginTop: 6, borderRadius: 8 }}>AMC Active Till Nov 2027</Tag>
           </Card>
         </Col>
         <Col xs={24} sm={12} lg={6}>
-          <Card bordered={false} style={{ borderRadius: 16, backgroundColor: '#FFFFFF', boxShadow: '0 8px 24px rgba(25, 21, 59, 0.04)' }}>
+          <Card variant="borderless" style={{ borderRadius: 16, backgroundColor: '#FFFFFF', boxShadow: '0 8px 24px rgba(25, 21, 59, 0.04)' }}>
             <div style={{ fontSize: 11, color: '#7E7A9B', fontWeight: 600 }}>Invoices & Payables</div>
             <div style={{ fontSize: 24, fontWeight: 800, color: '#181433', marginTop: 4 }}>₹4,50,000</div>
             <Tag color="purple" style={{ marginTop: 6, borderRadius: 8 }}>Due in 15 Days</Tag>
@@ -73,7 +73,7 @@ export const CustomerPortal: React.FC = () => {
       </Row>
 
       <Card
-        bordered={false}
+        variant="borderless"
         style={{ borderRadius: 20, backgroundColor: '#FFFFFF', boxShadow: '0 8px 24px rgba(25, 21, 59, 0.04)' }}
         styles={{ body: { padding: '16px 20px 24px' } }}
       >

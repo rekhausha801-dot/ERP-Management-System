@@ -160,7 +160,7 @@ export const ServiceAttendancePage: React.FC = () => {
       const res = await attendanceService.getAllAdmin({ limit: 50 });
       if (res?.items && res.items.length > 0) {
         const mapped: ServiceStaffAttendanceRecord[] = res.items.map((item: any, idx: number) => {
-          const empCode = item.employee?.employeeCode || `EMP-${idx + 1}`;
+          const empCode = item.employee?.employeeCode || `EMP${String(idx + 1).padStart(3, '0')}`;
           const empName = item.employee ? `${item.employee.firstName} ${item.employee.lastName}` : 'Technician';
           const dept = item.employee?.department?.name || 'Field Engineering';
           const desig = item.employee?.designation?.name || 'Technician';
@@ -180,6 +180,15 @@ export const ServiceAttendancePage: React.FC = () => {
           else if (item.status === 'HALF_DAY') st = 'Half Day';
           else if (item.status === 'ON_LEAVE') st = 'On Leave';
 
+          let computedHours = item.workHours ? `${item.workHours} hrs` : '--:--';
+          if (!item.workHours && item.checkIn && !item.checkOut) {
+            const diffMins = Math.max(
+              0,
+              Math.floor((Date.now() - new Date(item.checkIn).getTime()) / 60000) - (item.totalBreakMins || 0)
+            );
+            computedHours = `${Math.floor(diffMins / 60)}h ${diffMins % 60}m ⏱`;
+          }
+
           return {
             key: item.id,
             empId: empCode,
@@ -189,7 +198,7 @@ export const ServiceAttendancePage: React.FC = () => {
             date: dateStr,
             checkIn: fmtCheckIn,
             checkOut: fmtCheckOut,
-            totalHours: item.workHours ? `${item.workHours} hrs` : '--:--',
+            totalHours: computedHours,
             firstJobLocation: item.location || 'HQ Dispatch',
             jobsCompleted: 1,
             status: st,

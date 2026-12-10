@@ -1,4 +1,4 @@
-﻿import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Wallet,
   Calendar,
@@ -10,86 +10,69 @@ import {
   CheckCircle2,
   ArrowLeft
 } from 'lucide-react';
-import { message } from 'antd';
+import { App } from 'antd';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../../context/AuthContext';
+import { payslipService, formatPayslipPeriod } from '../../../services/payslipService';
 
 interface SalaryRecord {
-  id: number;
+  id: string | number;
+  payslipNumber?: string;
   monthYear: string;
   grossSalary: number;
   deductions: number;
   netSalary: number;
   paymentDate: string;
+  paymentStatus?: string;
 }
-
-const SALARY_HISTORY: SalaryRecord[] = [
-  {
-    id: 1,
-    monthYear: 'Nov 2026',
-    grossSalary: 50000,
-    deductions: 5000,
-    netSalary: 45000,
-    paymentDate: '05 Nov 2026',
-  },
-  {
-    id: 2,
-    monthYear: 'Oct 2026',
-    grossSalary: 50000,
-    deductions: 5000,
-    netSalary: 45000,
-    paymentDate: '05 Oct 2026',
-  },
-  {
-    id: 3,
-    monthYear: 'Sep 2026',
-    grossSalary: 48000,
-    deductions: 4800,
-    netSalary: 43200,
-    paymentDate: '05 Sep 2026',
-  },
-  {
-    id: 4,
-    monthYear: 'Aug 2026',
-    grossSalary: 48000,
-    deductions: 4800,
-    netSalary: 43200,
-    paymentDate: '05 Aug 2026',
-  },
-  {
-    id: 5,
-    monthYear: 'Jul 2026',
-    grossSalary: 48000,
-    deductions: 4800,
-    netSalary: 43200,
-    paymentDate: '05 Jul 2026',
-  },
-];
 
 export const ServiceEmployeeSalaryPage: React.FC = () => {
   const { user } = useAuth();
+  const { message } = App.useApp();
   const navigate = useNavigate();
   const [timeFilter, setTimeFilter] = useState('Last 6 Months');
+  const [salaryHistory, setSalaryHistory] = useState<SalaryRecord[]>([]);
+  const [loading, setLoading] = useState(false);
 
   const displayName = user?.name || 'R Rekha';
 
-  const handleDownload = (record: SalaryRecord) => {
-    message.success(`Downloading payslip for ${record.monthYear}...`);
-    const content = `PAYSLIP - ${record.monthYear}
-Employee Name: ${displayName}
-Gross Salary: ₹ ${record.grossSalary.toLocaleString('en-IN')}
-Deductions: ₹ ${record.deductions.toLocaleString('en-IN')}
-Net Salary: ₹ ${record.netSalary.toLocaleString('en-IN')}
-Payment Date: ${record.paymentDate}
-Status: Paid`;
+  useEffect(() => {
+    const monthsCount = timeFilter === 'Last 12 Months' ? 12 : 6;
+    setLoading(true);
+    payslipService
+      .getMyPayslips(monthsCount)
+      .then((list) => {
+        const mapped: SalaryRecord[] = list.map((ps) => ({
+          id: ps.id,
+          payslipNumber: ps.payslipNumber,
+          monthYear: formatPayslipPeriod(ps.month, ps.year),
+          grossSalary: Number(ps.grossSalary || 0),
+          deductions: Number(ps.totalDeductions || 0),
+          netSalary: Number(ps.netSalary || 0),
+          paymentDate: ps.paidAt
+            ? new Date(ps.paidAt).toLocaleDateString('en-GB', {
+                day: '2-digit',
+                month: 'short',
+                year: 'numeric',
+              })
+            : 'Pending',
+          paymentStatus: ps.paymentStatus || 'PENDING',
+        }));
+        setSalaryHistory(mapped);
+      })
+      .finally(() => setLoading(false));
+  }, [timeFilter]);
 
-    const blob = new Blob([content], { type: 'text/plain' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `Payslip_${record.monthYear.replace(' ', '_')}.txt`;
-    a.click();
-    URL.revokeObjectURL(url);
+  const handleDownload = async (record: SalaryRecord) => {
+    try {
+      message.success(`Downloading payslip PDF for ${record.monthYear}...`);
+      await payslipService.downloadMyPdf(
+        String(record.id),
+        `Payslip_${record.monthYear.replace(' ', '_')}.pdf`,
+      );
+    } catch {
+      message.error('Failed to download payslip PDF');
+    }
   };
 
   return (
@@ -467,11 +450,18 @@ Status: Paid`;
               </tr>
             </thead>
             <tbody>
-              {SALARY_HISTORY.map((item, index) => (
-                <tr
-                  key={item.id}
-                  style={{
-                    borderBottom: index === SALARY_HISTORY.length - 1 ? 'none' : '1px solid #F1F5F9',
+              {salaryHistory.length === 0 && !loading ? (
+                <tr>
+                  <td colSpan={6} style={{ padding: '24px', textAlign: 'center', color: '#64748B' }}>
+                    No payslips generated yet.
+                  </td>
+                </tr>
+              ) : (
+                salaryHistory.map((item, index) => (
+                  <tr
+                    key={item.id}
+                    style={{
+                      borderBottom: index === salaryHistory.length - 1 ? 'none' : '1px solid #F1F5F9',
                     backgroundColor: '#ffffff',
                     transition: 'background-color 0.15s ease',
                   }}
@@ -529,7 +519,8 @@ Status: Paid`;
                     </button>
                   </td>
                 </tr>
-              ))}
+                ))
+              )}
             </tbody>
           </table>
         </div>

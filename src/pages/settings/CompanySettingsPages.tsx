@@ -29,6 +29,7 @@ const { Title, Text } = Typography;
 
 export const CompanyProfileSettingsPage: React.FC = () => {
   const { selectedCompany, updateCompanyProfile } = useAuth() as any;
+  const [liveCompany, setLiveCompany] = useState<any>(null);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [form] = Form.useForm();
   const [logoPreview, setLogoPreview] = useState<string>(selectedCompany?.logo || '');

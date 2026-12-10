@@ -89,9 +89,88 @@ export const GenericModuleView: React.FC<{
 
   const autoTitle = title || location.pathname.split('/').pop()?.replace(/-/g, ' ').toUpperCase() || 'Module View';
   const isAuditLog = autoTitle.toLowerCase().includes('audit');
-  const [dataRecords, setDataRecords] = useState<any[]>(() => getMockRecordsForModule(autoTitle));
+  const isIntegration = autoTitle.toLowerCase().includes('integration');
+  const [dataRecords, setDataRecords] = useState<any[]>(() =>
+    isIntegration || isAuditLog ? [] : getMockRecordsForModule(autoTitle)
+  );
 
-  const handleAcceptRecord = (rec: any) => {
+  const fetchIntegrations = async () => {
+    if (!isIntegration) return;
+    try {
+      const res = await integrationService.list({ search: search || undefined, limit: 50 });
+      setDataRecords(
+        (res.items || []).map((item) => ({
+          key: item.id,
+          id: item.id,
+          code: item.code,
+          name: item.name,
+          category: item.category,
+          type: item.type,
+          providerName: item.providerName,
+          apiUrl: item.apiUrl,
+          status:
+            item.status === 'ACTIVE' || item.status === 'APPROVED'
+              ? 'Active / Approved'
+              : item.status === 'PENDING_REVIEW'
+              ? 'Pending Review'
+              : item.status === 'PROCESSING'
+              ? 'Processing'
+              : item.status === 'COMPLETED'
+              ? 'Completed'
+              : item.status === 'FAILED'
+              ? 'Failed'
+              : item.status,
+          date: (item.updatedAt || item.createdAt || '').split('T')[0],
+          updatedBy: item.updatedBy,
+        }))
+      );
+    } catch (err: any) {
+      message.error(err?.response?.data?.message || 'Failed to load integrations');
+    }
+  };
+
+  const fetchAuditLogs = async () => {
+    if (!isAuditLog) return;
+    try {
+      const res = await auditLogService.list({ search: search || undefined, limit: 50 });
+      setDataRecords(
+        (res.items || []).map((item: any) => ({
+          key: item.id,
+          id: item.id,
+          logId: item.logId,
+          user: item.userName || item.userId || 'System',
+          module: item.module,
+          action: item.action,
+          description: item.description,
+          dateTime: new Date(item.createdAt).toLocaleString(),
+          status: item.status === 'SUCCESS' ? 'Success' : item.status,
+        }))
+      );
+    } catch (err: any) {
+      message.error(err?.response?.data?.message || 'Failed to load audit logs');
+    }
+  };
+
+  useEffect(() => {
+    if (isIntegration) {
+      fetchIntegrations();
+    } else if (isAuditLog) {
+      fetchAuditLogs();
+    }
+  }, [isIntegration, isAuditLog, search]);
+
+  const handleAcceptRecord = async (rec: any) => {
+    if (isIntegration && rec.id) {
+      try {
+        await integrationService.approve(rec.id);
+        message.success(`Integration ${rec.code || rec.name} has been APPROVED.`);
+        setViewModalOpen(false);
+        await fetchIntegrations();
+      } catch (err: any) {
+        message.error(err?.response?.data?.message || 'Failed to approve integration');
+      }
+      return;
+    }
     setDataRecords(prev => prev.map(r => r.key === rec.key ? { ...r, status: 'Active / Approved' } : r));
     if (selectedRecord && selectedRecord.key === rec.key) {
       setSelectedRecord({ ...selectedRecord, status: 'Active / Approved' });
@@ -223,7 +302,7 @@ export const GenericModuleView: React.FC<{
 
       {/* Control / Filter Bar */}
       <Card
-        bordered={false}
+        variant="borderless"
         style={{
           borderRadius: 16,
           backgroundColor: '#FFFFFF',

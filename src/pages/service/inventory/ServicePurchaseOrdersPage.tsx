@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { purchaseOrderService } from '../../../services/purchaseOrderService';
 import {
   Button,
   message,
@@ -88,7 +89,26 @@ const INITIAL_POS: PurchaseOrderItem[] = [
 
 export const ServicePurchaseOrdersPage: React.FC = () => {
   const navigate = useNavigate();
-  const [poList, setPoList] = useState<PurchaseOrderItem[]>(INITIAL_POS);
+  const [poList, setPoList] = useState<PurchaseOrderItem[]>([]);
+
+  useEffect(() => {
+    purchaseOrderService.getAll().then((rows) => {
+      if (Array.isArray(rows)) {
+        setPoList(
+          rows.map((po: any, idx: number) => ({
+            id: po.id,
+            poNumber: po.orderNumber || po.poNumber || `PO-${1001 + idx}`,
+            supplier: po.supplier?.name || po.supplierName || '-',
+            orderDate: po.orderDate ? String(po.orderDate).split('T')[0] : '-',
+            expectedDate: po.expectedDate ? String(po.expectedDate).split('T')[0] : '-',
+            itemsCount: po.items?.length || 1,
+            totalAmount: Number(po.totalAmount) || 0,
+            status: po.status || 'Draft',
+          })) as any
+        );
+      }
+    }).catch(() => {});
+  }, []);
   const [searchText, setSearchText] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [supplierFilter, setSupplierFilter] = useState('all');
@@ -203,20 +223,41 @@ export const ServicePurchaseOrdersPage: React.FC = () => {
     }
   };
 
-  const handleCreatePO = (values: any) => {
-    const newPO: PurchaseOrderItem = {
-      id: String(Date.now()),
-      poNo: values.poNo || `PO-2026-${Math.floor(1050 + Math.random() * 900)}`,
-      date: values.date ? values.date.format('DD-MM-YYYY') : '24-11-2026',
-      supplier: values.supplier,
-      totalAmount: `₹${Number(values.totalAmount || 0).toLocaleString('en-IN')}.00`,
-      status: values.status || 'Ordered',
-      expectedDelivery: values.expectedDelivery ? values.expectedDelivery.format('DD-MM-YYYY') : '---',
-    };
-    setPoList([newPO, ...poList]);
-    message.success('Purchase Order created successfully!');
-    setIsCreateModalOpen(false);
-    createForm.resetFields();
+  const handleCreatePO = async (values: any) => {
+    try {
+      await purchaseOrderService.create({
+        supplierId: values.supplier || 'default-supplier',
+        orderDate: values.date ? values.date.format('YYYY-MM-DD') : new Date().toISOString().split('T')[0],
+        deliveryDate: values.expectedDelivery ? values.expectedDelivery.format('YYYY-MM-DD') : undefined,
+        notes: values.supplier ? `Supplier: ${values.supplier}` : undefined,
+        items: [
+          {
+            description: values.supplier ? `Purchase Order - ${values.supplier}` : 'Spare Parts Order',
+            quantity: 1,
+            unitPrice: Number(values.totalAmount || 0),
+          },
+        ],
+      });
+      message.success('Purchase Order created successfully!');
+      setIsCreateModalOpen(false);
+      createForm.resetFields();
+      const rows = await purchaseOrderService.getAll();
+      if (Array.isArray(rows)) {
+        setPoList(
+          rows.map((po: any, idx: number) => ({
+            id: po.id,
+            poNo: po.orderNumber || po.poNumber || `PO-${1001 + idx}`,
+            supplier: po.supplier?.name || po.supplierName || '-',
+            date: po.orderDate ? String(po.orderDate).split('T')[0] : '-',
+            expectedDelivery: po.expectedDate ? String(po.expectedDate).split('T')[0] : '---',
+            totalAmount: `₹${Number(po.totalAmount || 0).toLocaleString('en-IN')}.00`,
+            status: po.status || 'Ordered',
+          })) as any
+        );
+      }
+    } catch (err: any) {
+      message.error(err?.response?.data?.message || 'Failed to create Purchase Order');
+    }
   };
 
   const handleEditPO = (values: any) => {
@@ -365,7 +406,7 @@ export const ServicePurchaseOrdersPage: React.FC = () => {
             <div>
               <div style={{ fontSize: 11.5, color: '#6B7280', fontWeight: 700 }}>Total Purchase Orders</div>
               <div style={{ fontSize: 21, fontWeight: 900, color: '#1E1B4B', lineHeight: 1.1, marginTop: 2 }}>
-                28
+                {poList.length}
               </div>
             </div>
           </div>
@@ -413,7 +454,7 @@ export const ServicePurchaseOrdersPage: React.FC = () => {
             <div>
               <div style={{ fontSize: 11.5, color: '#6B7280', fontWeight: 700 }}>Total Purchase Value</div>
               <div style={{ fontSize: 21, fontWeight: 900, color: '#1E1B4B', lineHeight: 1.1, marginTop: 2 }}>
-                ₹2,48,750
+                ₹{poList.reduce((sum, p: any) => sum + Number(String(p.totalAmount || '0').replace(/[^0-9.]/g, '')), 0).toLocaleString('en-IN')}
               </div>
             </div>
           </div>
@@ -461,7 +502,7 @@ export const ServicePurchaseOrdersPage: React.FC = () => {
             <div>
               <div style={{ fontSize: 11.5, color: '#6B7280', fontWeight: 700 }}>Completed Orders</div>
               <div style={{ fontSize: 21, fontWeight: 900, color: '#1E1B4B', lineHeight: 1.1, marginTop: 2 }}>
-                20
+                {poList.filter((p: any) => String(p.status).toLowerCase().includes('receiv') || String(p.status).toLowerCase() === 'completed').length}
               </div>
             </div>
           </div>
@@ -509,7 +550,7 @@ export const ServicePurchaseOrdersPage: React.FC = () => {
             <div>
               <div style={{ fontSize: 11.5, color: '#6B7280', fontWeight: 700 }}>Pending Orders</div>
               <div style={{ fontSize: 21, fontWeight: 900, color: '#1E1B4B', lineHeight: 1.1, marginTop: 2 }}>
-                8
+                {poList.filter((p: any) => !String(p.status).toLowerCase().includes('receiv') && String(p.status).toLowerCase() !== 'completed').length}
               </div>
             </div>
           </div>

@@ -93,10 +93,30 @@ export const INITIAL_PAYMENTS: PaymentReceivedRecord[] = [
 ];
 
 export const PaymentsReceivedPage: React.FC = () => {
-  const [payments, setPayments] = useState<PaymentReceivedRecord[]>(() => {
-    const raw = localStorage.getItem('erp_payments_received_list');
-    return raw ? JSON.parse(raw) : INITIAL_PAYMENTS;
-  });
+  const [payments, setPayments] = useState<PaymentReceivedRecord[]>([]);
+
+  const fetchPayments = async () => {
+    try {
+      const rows = await paymentService.getAll();
+      setPayments(
+        (Array.isArray(rows) ? rows : []).map((p: any, idx: number) => ({
+          id: p.id,
+          receiptNo: p.receiptNumber || p.paymentNumber || `RCP-${1001 + idx}`,
+          customerName: p.customer?.name || p.customerName || '-',
+          invoiceRef: p.invoice?.invoiceNumber || p.invoiceId || '-',
+          amount: Number(p.amount) || 0,
+          method: p.paymentMethod || p.method || 'Bank Transfer',
+          date: p.paymentDate ? String(p.paymentDate).split('T')[0] : '-',
+          status: p.status === 'COMPLETED' || p.status === 'PAID' ? 'Paid' : p.status === 'PARTIAL' ? 'Partial' : 'Pending',
+          notes: p.notes || '',
+        })) as any
+      );
+    } catch {}
+  };
+
+  useEffect(() => {
+    fetchPayments();
+  }, []);
   const [searchText, setSearchText] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [modeFilter, setModeFilter] = useState('ALL');
@@ -110,12 +130,13 @@ export const PaymentsReceivedPage: React.FC = () => {
   // Filters
   const filteredData = useMemo(() => {
     return payments.filter((item) => {
+      const q = (searchText || '').toLowerCase();
       const matchSearch =
-        item.receiptNumber.toLowerCase().includes(searchText.toLowerCase()) ||
-        item.customerName.toLowerCase().includes(searchText.toLowerCase()) ||
-        item.customerCode.toLowerCase().includes(searchText.toLowerCase()) ||
-        item.invoiceNumber.toLowerCase().includes(searchText.toLowerCase()) ||
-        item.referenceTransactionId.toLowerCase().includes(searchText.toLowerCase());
+        (item.receiptNumber || '').toLowerCase().includes(q) ||
+        (item.customerName || '').toLowerCase().includes(q) ||
+        (item.customerCode || '').toLowerCase().includes(q) ||
+        (item.invoiceNumber || '').toLowerCase().includes(q) ||
+        (item.referenceTransactionId || '').toLowerCase().includes(q);
 
       const matchStatus =
         activeTab === 'all' ? statusFilter === 'ALL' || item.status === statusFilter : item.status === activeTab;

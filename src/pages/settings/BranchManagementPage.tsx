@@ -23,10 +23,11 @@ import {
   Building,
   ChevronRight,
 } from 'lucide-react';
-import { Modal, message, Spin } from 'antd';
+import { Modal, Spin, App } from 'antd';
 import branchService, { BranchItem, BranchSummary } from '../../services/branchService';
 
 export const BranchManagementPage: React.FC = () => {
+  const { message, modal } = App.useApp();
   const navigate = useNavigate();
   const [branches, setBranches] = useState<BranchItem[]>([]);
   const [loading, setLoading] = useState(false);
@@ -164,7 +165,7 @@ export const BranchManagementPage: React.FC = () => {
   };
 
   const handleDelete = (id: string, name: string) => {
-    Modal.confirm({
+    modal.confirm({
       title: 'Deactivate / Remove Branch',
       content: `Are you sure you want to deactivate branch "${name}"? Historical records will be safely preserved.`,
       okText: 'Deactivate',

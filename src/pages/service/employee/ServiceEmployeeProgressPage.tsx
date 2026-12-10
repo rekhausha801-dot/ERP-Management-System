@@ -1,4 +1,5 @@
-﻿import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { workOrderService } from '../../../services/workOrderService';
 import {
   HardHat,
   BarChart3,
@@ -34,68 +35,51 @@ interface WorkProgressItem {
   notes?: string;
 }
 
-const INITIAL_PROGRESS_ITEMS: WorkProgressItem[] = [
-  {
-    id: 1,
-    serviceId: 'SRV-1024',
-    serviceName: 'AC Maintenance',
-    assignedDate: '11 Nov 2026',
-    deadlineDate: '14 Nov 2026',
-    status: 'Completed',
-    progress: 100,
-    customerSite: 'Sundaram Auto Components',
-    notes: 'Cooling coils cleaned, gas leakage fixed, work fully completed.',
-  },
-  {
-    id: 2,
-    serviceId: 'SRV-1025',
-    serviceName: 'Electrical Repair',
-    assignedDate: '09 Nov 2026',
-    deadlineDate: '12 Nov 2026',
-    status: 'In Progress',
-    progress: 70,
-    customerSite: 'Office Building, 2nd Floor',
-    notes: 'Circuit breaker replaced, final load testing ongoing.',
-  },
-  {
-    id: 3,
-    serviceId: 'SRV-1026',
-    serviceName: 'Plumbing Service',
-    assignedDate: '08 Nov 2026',
-    deadlineDate: '11 Nov 2026',
-    status: 'Pending',
-    progress: 40,
-    customerSite: 'Residential Site #4B',
-    notes: 'Parts ordered, awaiting new pipe joint delivery.',
-  },
-  {
-    id: 4,
-    serviceId: 'SRV-1027',
-    serviceName: 'HVAC Inspection',
-    assignedDate: '06 Nov 2026',
-    deadlineDate: '09 Nov 2026',
-    status: 'Delayed',
-    progress: 30,
-    customerSite: 'Main Warehouse Depot',
-    notes: 'Site access delayed due to warehouse inventory audit.',
-  },
-];
+const INITIAL_PROGRESS_ITEMS: WorkProgressItem[] = [];
 
 export const ServiceEmployeeProgressPage: React.FC = () => {
   const { user } = useAuth();
   const [items, setItems] = useState<WorkProgressItem[]>(INITIAL_PROGRESS_ITEMS);
+
+  useEffect(() => {
+    workOrderService.getMyAssignedServices().then((workOrders) => {
+      if (Array.isArray(workOrders) && workOrders.length > 0) {
+        const acceptedOrActive = workOrders.filter(
+          (wo: any) => wo.status !== 'ASSIGNED' && wo.status !== 'REJECTED'
+        );
+        if (acceptedOrActive.length > 0) {
+          setItems(
+            acceptedOrActive.map((wo: any) => ({
+              id: wo.id,
+              serviceId: wo.orderNumber || `WO-${String(wo.id).slice(-4).toUpperCase()}`,
+              serviceName: wo.description || wo.serviceRequest?.serviceType || 'Service Work',
+              assignedDate: wo.assignedDate ? wo.assignedDate.split('T')[0] : '-',
+              deadlineDate: wo.scheduledDate ? wo.scheduledDate.split('T')[0] : '-',
+              status:
+                wo.status === 'COMPLETED' || (wo.progress ?? 0) >= 100
+                  ? 'Completed'
+                  : wo.status === 'IN_PROGRESS' || wo.status === 'ACCEPTED'
+                  ? 'In Progress'
+                  : 'Pending',
+              progress: wo.progress ?? 0,
+              description: wo.description || wo.notes || '',
+            }))
+          );
+        }
+      }
+    }).catch(() => {});
+  }, []);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedViewItem, setSelectedViewItem] = useState<WorkProgressItem | null>(null);
 
   const displayName = user?.name || 'Priya S';
   const roleName = 'Employee';
 
-  // Stats matching screenshot: 12 Total Assigned, 8 Completed, 3 In Progress, 1 Delayed
-  const totalAssigned = 12;
-  const completedCount = 8;
-  const inProgressCount = 3;
-  const delayedCount = 1;
-  const overallPercentage = Math.round((completedCount / totalAssigned) * 100); // 67%
+  const totalAssigned = items.length;
+  const completedCount = items.filter((i) => i.status === 'Completed').length;
+  const inProgressCount = items.filter((i) => i.status === 'In Progress').length;
+  const delayedCount = items.filter((i) => i.status === 'Delayed').length;
+  const overallPercentage = totalAssigned > 0 ? Math.round((completedCount / totalAssigned) * 100) : 0;
 
   const filteredItems = items.filter((item) => {
     if (!searchQuery) return true;
@@ -844,7 +828,7 @@ export const ServiceEmployeeProgressPage: React.FC = () => {
                   onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = '#ffffff'; }}
                 >
                   <td style={{ padding: '14px 20px', fontSize: '13px', color: '#475569', fontWeight: 500 }}>
-                    {item.id}
+                    {index + 1}
                   </td>
                   <td style={{ padding: '14px 20px', fontSize: '13.5px', color: '#0F172A', fontWeight: 600 }}>
                     {item.serviceId}
@@ -969,29 +953,108 @@ export const ServiceEmployeeProgressPage: React.FC = () => {
                     </div>
                   </td>
                   <td style={{ padding: '14px 20px', textAlign: 'center' }}>
-                    <button
-                      onClick={() => setSelectedViewItem(item)}
-                      style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        gap: '5px',
-                        padding: '6px 14px',
-                        backgroundColor: '#F0F9FF',
-                        color: '#0369A1',
-                        border: '1px solid #BAE6FD',
-                        borderRadius: '20px',
-                        fontSize: '12px',
-                        fontWeight: 600,
-                        cursor: 'pointer',
-                        transition: 'all 0.15s ease',
-                      }}
-                      onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = '#E0F2FE'; }}
-                      onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = '#F0F9FF'; }}
-                    >
-                      <Eye size={13} color="#0369A1" />
-                      View
-                    </button>
+                    <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', justifyContent: 'center' }}>
+                      {item.status !== 'Completed' && (
+                        <>
+                          <button
+                            onClick={async () => {
+                              try {
+                                await workOrderService.startWork(String(item.id)).catch(() => {});
+                                await workOrderService.updateProgress(String(item.id), {
+                                  progressPercentage: 100,
+                                  description: 'Work completed by employee',
+                                });
+                              } catch {
+                                // Fallback to local state update
+                              }
+                              setItems((prev) =>
+                                prev.map((row) =>
+                                  row.id === item.id ? { ...row, status: 'Completed', progress: 100 } : row
+                                )
+                              );
+                            }}
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              gap: '5px',
+                              padding: '6px 14px',
+                              backgroundColor: '#059669',
+                              color: '#ffffff',
+                              border: 'none',
+                              borderRadius: '20px',
+                              fontSize: '12px',
+                              fontWeight: 700,
+                              cursor: 'pointer',
+                              boxShadow: '0 2px 6px rgba(5, 150, 105, 0.25)',
+                            }}
+                          >
+                            <CheckCircle2 size={13} color="#ffffff" />
+                            Completed
+                          </button>
+                          <button
+                            onClick={async () => {
+                              const reason = window.prompt('Enter delay / progress reason:', item.notes || '');
+                              if (!reason || !reason.trim()) return;
+                              try {
+                                await workOrderService.startWork(String(item.id)).catch(() => {});
+                                await workOrderService.updateProgress(String(item.id), {
+                                  progressPercentage: item.progress || 0,
+                                  description: reason.trim(),
+                                });
+                              } catch {
+                                // Fallback to local state update
+                              }
+                              setItems((prev) =>
+                                prev.map((row) =>
+                                  row.id === item.id ? { ...row, status: 'Delayed', notes: reason.trim() } : row
+                                )
+                              );
+                            }}
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              gap: '5px',
+                              padding: '6px 14px',
+                              backgroundColor: '#FEF2F2',
+                              color: '#DC2626',
+                              border: '1px solid #FECACA',
+                              borderRadius: '20px',
+                              fontSize: '12px',
+                              fontWeight: 700,
+                              cursor: 'pointer',
+                            }}
+                          >
+                            <AlertCircle size={13} color="#DC2626" />
+                            Reason
+                          </button>
+                        </>
+                      )}
+                      <button
+                        onClick={() => setSelectedViewItem(item)}
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          gap: '5px',
+                          padding: '6px 14px',
+                          backgroundColor: '#F0F9FF',
+                          color: '#0369A1',
+                          border: '1px solid #BAE6FD',
+                          borderRadius: '20px',
+                          fontSize: '12px',
+                          fontWeight: 600,
+                          cursor: 'pointer',
+                          transition: 'all 0.15s ease',
+                        }}
+                        onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = '#E0F2FE'; }}
+                        onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = '#F0F9FF'; }}
+                      >
+                        <Eye size={13} color="#0369A1" />
+                        View
+                      </button>
+                    </div>
                   </td>
                 </tr>
               ))}

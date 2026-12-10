@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { sparePartsService } from '../../../services/sparePartsService';
 import {
   Button,
   message,
@@ -98,7 +99,29 @@ const INITIAL_RECORDS: PartUsageRecord[] = [
 ];
 
 export const ServiceWisePartsUsagePage: React.FC = () => {
-  const [records] = useState<PartUsageRecord[]>(INITIAL_RECORDS);
+  const [records, setRecords] = useState<PartUsageRecord[]>([]);
+
+  useEffect(() => {
+    sparePartsService.getServicePartsUsage().then((rows) => {
+      if (Array.isArray(rows)) {
+        setRecords(
+          rows.map((u: any, idx: number) => ({
+            id: u.id,
+            no: idx + 1,
+            serviceReqId: u.serviceOrderId || u.workOrderId || u.usageId || '-',
+            customerName: u.customerName || '-',
+            technicianName: u.technicianName || '-',
+            partName: u.partName || '-',
+            category: 'Spare Parts',
+            qty: Number(u.quantityUsed) || 0,
+            unitPrice: Number(u.unitPrice) || 0,
+            totalAmount: Number(u.totalAmount) || 0,
+            date: u.usageDate ? String(u.usageDate).split('T')[0] : '-',
+          })) as any
+        );
+      }
+    }).catch(() => {});
+  }, []);
   const [dateRange, setDateRange] = useState('Last 3 Months');
   const [serviceRequestFilter, setServiceRequestFilter] = useState('All');
   const [technicianFilter, setTechnicianFilter] = useState('All');
@@ -219,7 +242,7 @@ export const ServiceWisePartsUsagePage: React.FC = () => {
             <div>
               <div style={{ fontSize: 11.5, color: '#6B7280', fontWeight: 700 }}>Total Service Requests</div>
               <div style={{ fontSize: 21, fontWeight: 900, color: '#1E1B4B', lineHeight: 1.1, marginTop: 2 }}>
-                245
+                {records.length}
               </div>
             </div>
           </div>
@@ -267,7 +290,7 @@ export const ServiceWisePartsUsagePage: React.FC = () => {
             <div>
               <div style={{ fontSize: 11.5, color: '#6B7280', fontWeight: 700 }}>Total Parts Used</div>
               <div style={{ fontSize: 21, fontWeight: 900, color: '#1E1B4B', lineHeight: 1.1, marginTop: 2 }}>
-                1,250
+                {records.reduce((s, r: any) => s + Number(r.qty || 0), 0)}
               </div>
             </div>
           </div>
@@ -315,7 +338,7 @@ export const ServiceWisePartsUsagePage: React.FC = () => {
             <div>
               <div style={{ fontSize: 11.5, color: '#6B7280', fontWeight: 700 }}>Total Parts Cost</div>
               <div style={{ fontSize: 21, fontWeight: 900, color: '#1E1B4B', lineHeight: 1.1, marginTop: 2 }}>
-                ₹1,48,750
+                ₹{records.reduce((s, r) => s + Number(r.totalAmount || 0), 0).toLocaleString('en-IN')}
               </div>
             </div>
           </div>
@@ -363,7 +386,7 @@ export const ServiceWisePartsUsagePage: React.FC = () => {
             <div>
               <div style={{ fontSize: 11.5, color: '#6B7280', fontWeight: 700 }}>Avg Parts per Service</div>
               <div style={{ fontSize: 21, fontWeight: 900, color: '#1E1B4B', lineHeight: 1.1, marginTop: 2 }}>
-                5.1
+                {records.length > 0 ? (records.reduce((s, r: any) => s + Number(r.qty || 0), 0) / records.length).toFixed(1) : '0.0'}
               </div>
             </div>
           </div>

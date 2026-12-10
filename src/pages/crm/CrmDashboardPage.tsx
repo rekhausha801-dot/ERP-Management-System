@@ -567,7 +567,7 @@ export const CrmDashboardPage: React.FC = () => {
               value={pipelinePeriod}
               onChange={setPipelinePeriod}
               size="small"
-              bordered={false}
+              variant="borderless"
               style={{
                 backgroundColor: '#F9FAFB',
                 borderRadius: 8,
@@ -715,7 +715,7 @@ export const CrmDashboardPage: React.FC = () => {
               value={sourcesPeriod}
               onChange={setSourcesPeriod}
               size="small"
-              bordered={false}
+              variant="borderless"
               style={{
                 backgroundColor: '#F9FAFB',
                 borderRadius: 8,

@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { sparePartsService } from '../../../services/sparePartsService';
 import {
   Button,
   message,
@@ -109,7 +110,61 @@ const INITIAL_HISTORY: StockHistoryRecord[] = [
 ];
 
 export const ServiceStockHistoryPage: React.FC = () => {
-  const [historyList] = useState<StockHistoryRecord[]>(INITIAL_HISTORY);
+  const [historyList, setHistoryList] = useState<StockHistoryRecord[]>([]);
+
+  useEffect(() => {
+    Promise.all([
+      sparePartsService.getStockInList(),
+      sparePartsService.getStockOutList(),
+      sparePartsService.getAdjustments(),
+    ]).then(([inRows, outRows, adjRows]) => {
+      const combined: any[] = [
+        ...(Array.isArray(inRows) ? inRows : []).map((r: any) => ({
+          id: r.id,
+          date: r.date ? String(r.date).split('T')[0] : '-',
+          transactionId: r.grnNo,
+          type: 'Stock In' as const,
+          partCode: r.partId || '-',
+          partName: r.partName,
+          category: r.category || 'Spare Parts',
+          quantity: Number(r.quantity) || 0,
+          unitPrice: Number(r.unitPrice) || 0,
+          totalAmount: Number(r.totalValue) || 0,
+          remarks: r.notes || `Supplier: ${r.supplier}`,
+          status: r.status || 'Completed',
+        })),
+        ...(Array.isArray(outRows) ? outRows : []).map((r: any) => ({
+          id: r.id,
+          date: r.date ? String(r.date).split('T')[0] : '-',
+          transactionId: r.issueNo,
+          type: 'Stock Out' as const,
+          partCode: r.partId || '-',
+          partName: r.partName,
+          category: 'Spare Parts',
+          quantity: Number(r.quantity) || 0,
+          unitPrice: Number(r.unitPrice) || 0,
+          totalAmount: Number(r.totalValue) || 0,
+          remarks: r.notes || `Technician: ${r.technician}`,
+          status: r.status || 'Completed',
+        })),
+        ...(Array.isArray(adjRows) ? adjRows : []).map((r: any) => ({
+          id: r.id,
+          date: r.adjustmentDate ? String(r.adjustmentDate).split('T')[0] : '-',
+          transactionId: r.adjustmentId,
+          type: 'Stock Adjustment' as any,
+          partCode: r.partId || '-',
+          partName: r.partName,
+          category: 'Spare Parts',
+          quantity: Number(r.adjustmentQty) || 0,
+          unitPrice: 0,
+          totalAmount: 0,
+          remarks: r.reason || r.remarks || '-',
+          status: 'Completed',
+        })),
+      ].sort((a, b) => b.date.localeCompare(a.date));
+      setHistoryList(combined as any);
+    }).catch(() => {});
+  }, []);
   const [searchText, setSearchText] = useState('');
   const [dateRange, setDateRange] = useState('Last 3 Months');
   const [transactionType, setTransactionType] = useState('All Types');
@@ -313,7 +368,7 @@ export const ServiceStockHistoryPage: React.FC = () => {
             <div>
               <div style={{ fontSize: 11.5, color: '#6B7280', fontWeight: 700 }}>Total Transactions</div>
               <div style={{ fontSize: 21, fontWeight: 900, color: '#1E1B4B', lineHeight: 1.1, marginTop: 2 }}>
-                245
+                {historyList.length}
               </div>
             </div>
           </div>
@@ -361,7 +416,7 @@ export const ServiceStockHistoryPage: React.FC = () => {
             <div>
               <div style={{ fontSize: 11.5, color: '#6B7280', fontWeight: 700 }}>Total Stock In</div>
               <div style={{ fontSize: 21, fontWeight: 900, color: '#1E1B4B', lineHeight: 1.1, marginTop: 2 }}>
-                ₹3,45,000
+                ₹{historyList.filter((h) => h.type === 'Stock In').reduce((s, h) => s + Number(h.totalAmount || 0), 0).toLocaleString('en-IN')}
               </div>
             </div>
           </div>
@@ -409,7 +464,7 @@ export const ServiceStockHistoryPage: React.FC = () => {
             <div>
               <div style={{ fontSize: 11.5, color: '#6B7280', fontWeight: 700 }}>Total Stock Out</div>
               <div style={{ fontSize: 21, fontWeight: 900, color: '#1E1B4B', lineHeight: 1.1, marginTop: 2 }}>
-                ₹2,98,500
+                ₹{historyList.filter((h) => h.type === 'Stock Out').reduce((s, h) => s + Number(h.totalAmount || 0), 0).toLocaleString('en-IN')}
               </div>
             </div>
           </div>
@@ -457,7 +512,7 @@ export const ServiceStockHistoryPage: React.FC = () => {
             <div>
               <div style={{ fontSize: 11.5, color: '#6B7280', fontWeight: 700 }}>Current Stock Value</div>
               <div style={{ fontSize: 21, fontWeight: 900, color: '#1E1B4B', lineHeight: 1.1, marginTop: 2 }}>
-                ₹46,500
+                ₹{(historyList.filter((h) => h.type === 'Stock In').reduce((s, h) => s + Number(h.totalAmount || 0), 0) - historyList.filter((h) => h.type === 'Stock Out').reduce((s, h) => s + Number(h.totalAmount || 0), 0)).toLocaleString('en-IN')}
               </div>
             </div>
           </div>

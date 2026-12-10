@@ -20,6 +20,7 @@ import {
   InputNumber,
   Alert,
 } from 'antd';
+import type { ColumnsType } from 'antd/es/table';
 import {
   CreditCard,
   CheckCircle,

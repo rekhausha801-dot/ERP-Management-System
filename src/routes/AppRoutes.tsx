@@ -465,6 +465,7 @@ export const AppRoutes: React.FC = () => {
         <Route path="services/history" element={<ModuleAccessRoute><GenericModuleView title="Service History" /></ModuleAccessRoute>} />
         <Route path="services/parts-consumption" element={<ModuleAccessRoute><ServiceWisePartsUsagePage /></ModuleAccessRoute>} />
         <Route path="services/spare-parts" element={<ModuleAccessRoute><ServiceSparesPage /></ModuleAccessRoute>} />
+        <Route path="services/spares-parts" element={<ModuleAccessRoute><ServiceSparesPage /></ModuleAccessRoute>} />
         <Route path="services/billing" element={<ModuleAccessRoute><ServiceBillingPage /></ModuleAccessRoute>} />
         <Route path="services/service-invoices" element={<ModuleAccessRoute><GenericModuleView title="Service Invoices" /></ModuleAccessRoute>} />
 

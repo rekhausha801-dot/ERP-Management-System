@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { amcService } from '../../services/amcService';
 import {
   Table,
   Button,
@@ -7,7 +8,7 @@ import {
   Form,
   Select,
   DatePicker,
-  message,
+  App,
   Space,
   Tag,
 } from 'antd';
@@ -110,7 +111,9 @@ const INITIAL_AMCS: AMCRecord[] = [
 ];
 
 export const ServiceAmcPage: React.FC = () => {
-  const [amcList, setAmcList] = useState<AMCRecord[]>(INITIAL_AMCS);
+  const { message } = App.useApp();
+  const [amcList, setAmcList] = useState<AMCRecord[]>([]);
+  const [loading, setLoading] = useState(false);
   const [selectedAmc, setSelectedAmc] = useState<AMCRecord | null>(null);
   const [isViewModalOpen, setIsViewModalOpen] = useState(false);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
@@ -120,28 +123,60 @@ export const ServiceAmcPage: React.FC = () => {
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [editForm] = Form.useForm();
 
-  const handleCreateNew = (values: any) => {
-    const nextSeq = String(amcList.length + 1).padStart(3, '0');
-    const newRecord: AMCRecord = {
-      id: String(Date.now()),
-      amcId: `AMC${nextSeq}`,
-      customer: values.customer,
-      contractType: values.contractType || 'Comprehensive',
-      serviceType: values.serviceType || 'AC Maintenance',
-      startDate: values.startDate || '01-01-2026',
-      endDate: values.endDate || '31-12-2026',
-      contractAmount: Number(values.contractAmount) || 25000,
-      totalVisits: Number(values.totalVisits) || 4,
-      completedVisits: Number(values.completedVisits) || 0,
-      nextServiceDate: values.nextServiceDate || '15-12-2026',
-      status: values.status || 'Active',
-      scopeNotes: values.scopeNotes || 'Comprehensive preventive maintenance agreement.',
-    };
+  const fetchContracts = async () => {
+    setLoading(true);
+    try {
+      const rows = await amcService.getAll();
+      setAmcList(
+        (Array.isArray(rows) ? rows : []).map((c: any) => ({
+          id: c.id,
+          amcId: c.amcId,
+          customer: c.customerName || c.customer || '-',
+          contractType: c.contractType || 'Comprehensive',
+          serviceType: c.serviceType || '-',
+          startDate: c.startDate ? String(c.startDate).split('T')[0] : '-',
+          endDate: c.endDate ? String(c.endDate).split('T')[0] : '-',
+          contractAmount: Number(c.contractAmount) || 0,
+          totalVisits: Number(c.totalVisits) || 0,
+          completedVisits: Number(c.completedVisits) || 0,
+          nextServiceDate: c.nextServiceDate ? String(c.nextServiceDate).split('T')[0] : '-',
+          status: c.status || 'Active',
+          scopeNotes: c.description || c.scopeNotes || '',
+        }))
+      );
+    } catch {
+      message.error('Failed to load AMC contracts');
+    } finally {
+      setLoading(false);
+    }
+  };
 
-    setAmcList([newRecord, ...amcList]);
-    message.success(`AMC Contract ${newRecord.amcId} for ${newRecord.customer} registered successfully!`);
-    setIsAddModalOpen(false);
-    form.resetFields();
+  useEffect(() => {
+    fetchContracts();
+  }, []);
+
+  const handleCreateNew = async (values: any) => {
+    try {
+      const created = await amcService.create({
+        customerName: values.customer,
+        contractType: values.contractType || 'Comprehensive',
+        serviceType: values.serviceType || 'AC Maintenance',
+        startDate: values.startDate || undefined,
+        endDate: values.endDate || undefined,
+        contractAmount: Number(values.contractAmount) || 25000,
+        totalVisits: Number(values.totalVisits) || 4,
+        completedVisits: Number(values.completedVisits) || 0,
+        nextServiceDate: values.nextServiceDate || undefined,
+        status: values.status || 'Active',
+        description: values.scopeNotes || 'Comprehensive preventive maintenance agreement.',
+      });
+      message.success(`AMC Contract ${created?.amcId || ''} for ${values.customer} registered successfully!`);
+      setIsAddModalOpen(false);
+      form.resetFields();
+      fetchContracts();
+    } catch {
+      message.error('Failed to create AMC contract');
+    }
   };
 
   const handleOpenEdit = (record: AMCRecord) => {
@@ -152,23 +187,25 @@ export const ServiceAmcPage: React.FC = () => {
     setIsEditModalOpen(true);
   };
 
-  const handleSaveEdit = (values: any) => {
+  const handleSaveEdit = async (values: any) => {
     if (!editingAmc) return;
-    setAmcList(
-      amcList.map((item) =>
-        item.id === editingAmc.id
-          ? {
-              ...item,
-              ...values,
-              contractAmount: Number(values.contractAmount) || item.contractAmount,
-              totalVisits: Number(values.totalVisits) || item.totalVisits,
-              completedVisits: Number(values.completedVisits) || item.completedVisits,
-            }
-          : item
-      )
-    );
-    message.success(`AMC Contract ${editingAmc.amcId} updated successfully!`);
-    setIsEditModalOpen(false);
+    try {
+      await amcService.update(editingAmc.id, {
+        customerName: values.customer,
+        contractType: values.contractType,
+        serviceType: values.serviceType,
+        contractAmount: Number(values.contractAmount) || editingAmc.contractAmount,
+        totalVisits: Number(values.totalVisits) || editingAmc.totalVisits,
+        completedVisits: Number(values.completedVisits) ?? editingAmc.completedVisits,
+        status: values.status,
+        description: values.scopeNotes,
+      });
+      message.success(`AMC Contract ${editingAmc.amcId} updated successfully!`);
+      setIsEditModalOpen(false);
+      fetchContracts();
+    } catch {
+      message.error('Failed to update AMC contract');
+    }
   };
 
   return (

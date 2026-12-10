@@ -185,14 +185,37 @@ export const CustomerManagementPage: React.FC = () => {
     setIsAddEditModalOpen(true);
   };
 
-  const handleSaveCustomer = (values: any) => {
-    if (!editingCustomer) {
-      const isDuplicate = customers.some(
-        c => c.email.toLowerCase() === values.email.toLowerCase() || c.phone === values.phone
-      );
-      if (isDuplicate) {
-        message.error('A customer with this email or phone number already exists!');
-        return;
+  const handleSaveCustomer = async (values: any) => {
+    try {
+      if (!editingCustomer) {
+        await customerService.create({
+          name: values.companyName || values.name,
+          email: values.email || undefined,
+          phone: values.phone || undefined,
+          mobile: values.alternatePhone || undefined,
+          address: values.address || undefined,
+          city: values.city || undefined,
+          state: values.state || undefined,
+          country: values.country || 'India',
+        });
+        message.success('New customer account created successfully!');
+      } else {
+        await customerService.update(editingCustomer.id, {
+          name: values.companyName || values.name,
+          companyName: values.companyName || values.name,
+          contactPerson: values.contactPerson,
+          email: values.email,
+          phone: values.phone,
+          alternatePhone: values.alternatePhone,
+          gstNumber: values.gstNumber,
+          address: values.address,
+          city: values.city,
+          state: values.state,
+          country: values.country,
+          pincode: values.pincode,
+          notes: values.notes,
+        });
+        message.success('Customer details updated successfully!');
       }
 
       const newCust: ExtendedCustomer = {
@@ -256,12 +279,17 @@ export const CustomerManagementPage: React.FC = () => {
       okText: 'Yes, Delete',
       okType: 'danger',
       cancelText: 'Cancel',
-      onOk: () => {
-        setCustomers(prev => prev.filter(c => c.id !== id));
-        if (selectedCustomer?.id === id) {
-          setIsProfileDrawerOpen(false);
+      onOk: async () => {
+        try {
+          await customerService.remove(id);
+          if (selectedCustomer?.id === id) {
+            setIsProfileDrawerOpen(false);
+          }
+          message.success('Customer removed successfully.');
+          fetchCustomers();
+        } catch {
+          message.error('Failed to delete customer.');
         }
-        message.success('Customer removed successfully.');
       },
     });
   };
