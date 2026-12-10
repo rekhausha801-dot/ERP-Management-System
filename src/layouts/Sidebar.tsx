@@ -130,7 +130,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 }) => {
   const navigate = useNavigate();
   const location = useLocation();
-  const { logout, user, selectedCompany } = useAuth();
+  const { logout, user, selectedCompany, allowedModules } = useAuth() as any;
   const [navVersion, setNavVersion] = React.useState(0);
 
   // Always determine active package directly from company state or props
@@ -149,8 +149,45 @@ export const Sidebar: React.FC<SidebarProps> = ({
   }, []);
 
   const menuGroups = React.useMemo(() => {
-    return getMenuGroupsForPackage(packageType, user?.role);
-  }, [packageType, user?.role, navVersion]);
+    const groups = getMenuGroupsForPackage(packageType, user?.role);
+    const roleUpper = String(user?.role || '').toUpperCase();
+    if (
+      !allowedModules ||
+      allowedModules.length === 0 ||
+      roleUpper === 'SUPER_ADMIN' ||
+      roleUpper === 'ADMIN'
+    ) {
+      return groups;
+    }
+
+    const segmentModuleMap: Record<string, string[]> = {
+      sales: ['sales', 'crm', 'enquiry', 'quotation', 'orders'],
+      products: ['products'],
+      inventory: ['inventory', 'stock'],
+      purchases: ['purchase', 'suppliers'],
+      finance: ['finance', 'sales-finance', 'payments'],
+      hr: ['hr', 'employees', 'attendance', 'leave', 'payroll'],
+      customers: ['customers'],
+      reports: ['reports'],
+    };
+
+    const isItemAllowed = (item: any): boolean => {
+      if (!item.path) return true;
+      const seg = String(item.path).split('/')[2] || '';
+      if (!seg || seg === 'dashboard') return true;
+      const required = segmentModuleMap[seg];
+      if (!required) return true;
+      return required.some((m) => allowedModules.includes(m));
+    };
+
+    return groups
+      .map((g) => {
+        if (!g.children) return g;
+        const filteredChildren = g.children.filter(isItemAllowed);
+        return { ...g, children: filteredChildren };
+      })
+      .filter((g) => (g.children ? g.children.length > 0 : isItemAllowed(g)));
+  }, [packageType, user?.role, navVersion, allowedModules]);
   const pkgMeta = ERP_PACKAGES[packageType] || ERP_PACKAGES.COMPLETE;
 
   const buildAntMenuItem = (item: any): any => {

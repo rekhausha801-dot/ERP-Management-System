@@ -27,7 +27,7 @@ export const ChartCard: React.FC<ChartCardProps> = ({
         </div>
       }
       extra={extra}
-      bordered={false}
+      variant="borderless"
       style={{
         borderRadius: 20,
         backgroundColor: '#FFFFFF',

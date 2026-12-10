@@ -47,7 +47,6 @@ export const safeStorage = {
         // Log once per session per key without polluting console
         if (!reportedKeys.has(key)) {
           reportedKeys.add(key);
-          console.info(`[ERP Storage] Storing "${key}" in high-performance memory cache.`);
         }
 
         // Try clearing old large temporary items if needed

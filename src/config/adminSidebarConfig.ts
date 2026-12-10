@@ -221,6 +221,7 @@ export const ADMIN_FULL_SIDEBAR_GROUPS: MenuGroupConfig[] = [
     children: [
       { key: 'hr-employees', label: 'Employees Master', path: '/app/hr/employees', iconName: 'Users' },
       { key: 'hr-attendance', label: 'Attendance, Shifts & Holidays', path: '/app/hr/attendance', iconName: 'Clock' },
+      { key: 'hr-employee-attendance', label: 'Employee Attendance', path: '/app/hr/employee-attendance', iconName: 'UserCheck' },
       { key: 'hr-leave', label: 'Leave Management', path: '/app/hr/leave', iconName: 'Calendar' },
       { key: 'hr-payroll', label: 'Payroll Management', path: '/app/hr/payroll', iconName: 'CreditCard' },
       { key: 'hr-recruitment', label: 'Recruitment & Onboarding', path: '/app/hr/recruitment', iconName: 'Briefcase' },

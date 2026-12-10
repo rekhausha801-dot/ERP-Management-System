@@ -1009,7 +1009,7 @@ export const TaskManagementPage: React.FC = () => {
 
       {/* 2. SUMMARY METRIC CARDS (ULTRA-PREMIUM GLASS & ACCENT BADGES) */}
       {viewRole === 'manager' ? (
-        <Row gutter={[12, 12]} style={{ marginBottom: 20 }}>
+        <Row gutter={[14, 14]} style={{ marginBottom: 20 }}>
           {[
             {
               title: 'TOTAL TASKS',
@@ -1056,41 +1056,14 @@ export const TaskManagementPage: React.FC = () => {
               border: '#FECACA',
               badge: 'Needs Action',
             },
-            {
-              title: 'OPEN QUERIES',
-              value: metrics.openQueriesCount,
-              icon: <MessageSquare size={16} color="#D97706" />,
-              color: '#D97706',
-              bgLight: '#FFFBEB',
-              border: '#FDE68A',
-              badge: 'Employee Doubts',
-            },
-            {
-              title: 'ON HOLD',
-              value: metrics.onHold,
-              icon: <Pause size={16} color="#64748B" />,
-              color: '#64748B',
-              bgLight: '#F8FAFC',
-              border: '#E2E8F0',
-              badge: 'Paused',
-            },
-            {
-              title: 'NOT STARTED',
-              value: metrics.notStarted,
-              icon: <Play size={16} color="#3B82F6" />,
-              color: '#3B82F6',
-              bgLight: '#EFF6FF',
-              border: '#BFDBFE',
-              badge: 'Queued',
-            },
           ].map((item, idx) => (
-            <Col xs={12} sm={6} lg={3} key={idx}>
+            <Col xs={12} sm={8} lg={{ flex: '1 1 0' }} key={idx}>
               <div
                 style={{
-                  background: '#FFFFFF',
-                  borderRadius: 14,
+                  background: `linear-gradient(135deg, ${item.bgLight} 0%, #FFFFFF 100%)`,
+                  borderRadius: 16,
                   padding: '14px 16px',
-                  border: `1px solid ${item.border}`,
+                  border: `1.5px solid ${item.border}`,
                   boxShadow: '0 2px 10px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(15, 23, 42, 0.02)',
                   transition: 'all 0.25s cubic-bezier(0.4, 0, 0.2, 1)',
                   cursor: 'pointer',
@@ -1169,7 +1142,7 @@ export const TaskManagementPage: React.FC = () => {
           ))}
         </Row>
       ) : (
-        <Row gutter={[12, 12]} style={{ marginBottom: 20 }}>
+        <Row gutter={[14, 14]} style={{ marginBottom: 20 }}>
           {[
             {
               title: 'MY TOTAL TASKS',
@@ -1377,7 +1350,7 @@ export const TaskManagementPage: React.FC = () => {
           columns={columns}
           rowKey="id"
           pagination={{ pageSize: 7, showTotal: (t) => `Total ${t} tasks` }}
-          scroll={{ x: 1100 }}
+          scroll={{ x: 'max-content' }}
           size="middle"
         />
       </Card>
@@ -2179,19 +2152,50 @@ export const TaskManagementPage: React.FC = () => {
                       )}
                     </div>
 
-                    {/* Messages in Thread */}
-                    <div style={{ background: '#F8FAFC', padding: 10, borderRadius: 8, marginBottom: 10 }}>
-                      {q.messages.map((m) => (
-                        <div key={m.id} style={{ marginBottom: 8, paddingBottom: 8, borderBottom: '1px dashed #E2E8F0' }}>
-                          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, color: '#64748B' }}>
-                            <strong style={{ color: m.senderRole === 'Manager' ? '#4F46E5' : '#059669' }}>
-                              {m.senderName} ({m.senderRole})
-                            </strong>
-                            <span>{m.timestamp}</span>
+                    {/* Messages in Thread (Chat Box Style) */}
+                    <div style={{ background: '#F8FAFC', padding: 12, borderRadius: 12, marginBottom: 10, display: 'flex', flexDirection: 'column', gap: 10, maxHeight: 280, overflowY: 'auto', border: '1px solid #E2E8F0' }}>
+                      {q.messages.map((m) => {
+                        const isManager = m.senderRole === 'Manager';
+                        return (
+                          <div key={m.id} style={{ display: 'flex', flexDirection: isManager ? 'row-reverse' : 'row', alignItems: 'flex-start', gap: 8 }}>
+                            <div
+                              style={{
+                                width: 28,
+                                height: 28,
+                                borderRadius: '50%',
+                                backgroundColor: isManager ? '#4F46E5' : '#059669',
+                                color: '#FFFFFF',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                fontSize: 11.5,
+                                fontWeight: 800,
+                                flexShrink: 0,
+                              }}
+                            >
+                              {(m.senderName || 'U').charAt(0).toUpperCase()}
+                            </div>
+                            <div
+                              style={{
+                                maxWidth: '82%',
+                                backgroundColor: isManager ? '#EEF2FF' : '#FFFFFF',
+                                border: isManager ? '1px solid #C7D2FE' : '1px solid #E2E8F0',
+                                borderRadius: isManager ? '12px 2px 12px 12px' : '2px 12px 12px 12px',
+                                padding: '8px 12px',
+                                boxShadow: '0 1px 3px rgba(15, 23, 42, 0.04)',
+                              }}
+                            >
+                              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, fontSize: 11, marginBottom: 3 }}>
+                                <strong style={{ color: isManager ? '#4338CA' : '#047857' }}>
+                                  {m.senderName} &bull; {m.senderRole}
+                                </strong>
+                                <span style={{ color: '#94A3B8', fontSize: 10.5 }}>{m.timestamp}</span>
+                              </div>
+                              <div style={{ fontSize: 12.5, color: '#0F172A', lineHeight: 1.45 }}>{m.message}</div>
+                            </div>
                           </div>
-                          <div style={{ fontSize: 12.5, color: '#0F172A', marginTop: 2 }}>{m.message}</div>
-                        </div>
-                      ))}
+                        );
+                      })}
                     </div>
 
                     {/* Quick Thread Reply */}

@@ -45,7 +45,7 @@ export const KPICard: React.FC<KPICardProps> = ({
 
   return (
     <Card
-      bordered={false}
+      variant="borderless"
       loading={loading}
       onClick={onClick}
       style={{

@@ -1,4 +1,4 @@
-﻿import React, { useState } from 'react';
+import React, { useState } from 'react';
 import { Card, Table, Button, Input, Tag, Space, Typography, Modal, Form, Select, DatePicker, message, Tooltip, Row, Col, Descriptions } from 'antd';
 import { Plus, Search, Filter, Download, FileSpreadsheet, FileText, ArrowLeft, CheckCircle, XCircle, Clock, AlertTriangle, Eye, Edit, Trash2, Plug, Bell } from 'lucide-react';
 import { useNavigate, useLocation } from 'react-router-dom';
@@ -81,6 +81,7 @@ export const GenericModuleView: React.FC<{
   const navigate = useNavigate();
   const location = useLocation();
   const [search, setSearch] = useState('');
+  const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [viewModalOpen, setViewModalOpen] = useState(false);
   const [selectedRecord, setSelectedRecord] = useState<any>(null);
@@ -249,6 +250,8 @@ export const GenericModuleView: React.FC<{
             />
             <Button
               icon={<Filter size={14} />}
+              onClick={() => setShowAdvancedFilters((prev) => !prev)}
+              type={showAdvancedFilters ? 'primary' : 'default'}
               style={{
                 borderRadius: 12,
                 fontWeight: 600,

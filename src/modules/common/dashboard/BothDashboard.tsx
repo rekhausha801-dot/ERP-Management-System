@@ -308,7 +308,7 @@ export const UnifiedDashboard: React.FC = () => {
         {/* Financial Overview Card */}
         <Col xs={24} lg={8}>
           <Card
-            bordered={false}
+            variant="borderless"
             title={
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <ReceiptIcon />
@@ -356,7 +356,7 @@ export const UnifiedDashboard: React.FC = () => {
         {/* Sales Management Overview */}
         <Col xs={24} lg={12}>
           <Card
-            bordered={false}
+            variant="borderless"
             title={
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <div style={{ width: 32, height: 32, borderRadius: 10, backgroundColor: '#EFEBFF', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -431,7 +431,7 @@ export const UnifiedDashboard: React.FC = () => {
         {/* Service Management Overview */}
         <Col xs={24} lg={12}>
           <Card
-            bordered={false}
+            variant="borderless"
             title={
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <div style={{ width: 32, height: 32, borderRadius: 10, backgroundColor: '#E6FDF4', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -511,7 +511,7 @@ export const UnifiedDashboard: React.FC = () => {
         {/* Inventory & Stock Watch */}
         <Col xs={24} lg={12}>
           <Card
-            bordered={false}
+            variant="borderless"
             title={
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <Boxes size={18} color="#6E56CF" />
@@ -560,7 +560,7 @@ export const UnifiedDashboard: React.FC = () => {
         {/* Top Sales & Service Performers */}
         <Col xs={24} lg={12}>
           <Card
-            bordered={false}
+            variant="borderless"
             title={
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -611,7 +611,7 @@ export const UnifiedDashboard: React.FC = () => {
           SECTION 5: OPERATIONAL MONITORING (SCHEDULED DISPATCHES & CALENDAR)
           ========================================================================= */}
       <Card
-        bordered={false}
+        variant="borderless"
         title={
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <CalendarIcon size={18} color="#6E56CF" />
