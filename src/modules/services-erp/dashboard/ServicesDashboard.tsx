@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import { serviceDashboardService } from '../../../services/serviceDashboardService';
 import { Row, Col, Card, Table, Typography, Button, Tag, Progress } from 'antd';
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid, Cell, AreaChart, Area } from 'recharts';
 import {
@@ -40,7 +41,36 @@ const SERVICE_TICKET_TRENDS = [
 export const ServicesDashboard: React.FC = () => {
   const navigate = useNavigate();
   const { selectedCompany } = useAuth();
-  const { kpis, technicianPerformance } = MOCK_SERVICES_DATA;
+  const [overview, setOverview] = useState<any>(null);
+  const [monthlyTickets, setMonthlyTickets] = useState<any[]>([]);
+  const [topEngineers, setTopEngineers] = useState<any[]>([]);
+  const [workOrders, setWorkOrders] = useState<any[]>([]);
+
+  useEffect(() => {
+    serviceDashboardService.getOverview().then((d) => d && setOverview(d)).catch(() => null);
+    serviceDashboardService.getMonthlyTickets().then((d) => Array.isArray(d) && setMonthlyTickets(d)).catch(() => null);
+    serviceDashboardService.getTopEngineers().then((d) => Array.isArray(d) && setTopEngineers(d)).catch(() => null);
+    serviceDashboardService.listWorkOrders({ limit: 10 }).then((r) => setWorkOrders(r?.items || [])).catch(() => null);
+  }, []);
+  const kpis = {
+    openTickets: overview?.activeComplaints ?? 0,
+    fieldJobsToday: overview?.fieldJobsToday ?? 0,
+    todaysFieldJobs: overview?.fieldJobsToday ?? 0,
+    slaCompliance: overview?.slaComplianceRate ?? 0,
+    csatScore: overview?.customerCsatScore ?? 0,
+    activeAmc: overview?.activeAmcContracts ?? 0,
+    serviceRevenue: overview?.serviceRevenueInr ?? 0,
+    firstTimeFix: overview?.firstTimeFixRate ?? 0,
+    firstTimeFixRate: overview?.firstTimeFixRate ?? 0,
+    sparePartsUsed: overview?.sparePartsConsumptionInr ?? 0,
+  };
+  const technicianPerformance = topEngineers.map((e) => ({
+    name: e.name,
+    specialty: e.specialization,
+    jobsDone: e.completedJobs,
+    rating: e.averageRating ?? 'No Ratings',
+    progress: e.performancePercentage ?? 0,
+  }));
 
   const [storedRequests, setStoredRequests] = React.useState<ServiceRequestRecord[]>([]);
 
@@ -189,7 +219,7 @@ export const ServicesDashboard: React.FC = () => {
               SLA Compliance Rate
             </div>
             <div style={{ fontSize: 22, fontWeight: 900, color: '#1D4ED8', marginTop: 1, lineHeight: 1.2 }}>
-              98.4%
+              {kpis.slaCompliance}%
             </div>
             <div style={{ fontSize: 10.5, color: '#9CA3AF', fontWeight: 600, marginTop: 2 }}>
               +1.2% this quarter
@@ -231,7 +261,7 @@ export const ServicesDashboard: React.FC = () => {
               Customer CSAT Score
             </div>
             <div style={{ fontSize: 22, fontWeight: 900, color: '#6D28D9', marginTop: 1, lineHeight: 1.2 }}>
-              4.85 / 5
+              {kpis.csatScore} / 5
             </div>
             <div style={{ fontSize: 10.5, color: '#9CA3AF', fontWeight: 600, marginTop: 2 }}>
               94% 5-Star Ratings
@@ -273,7 +303,7 @@ export const ServicesDashboard: React.FC = () => {
               Active AMC Contracts
             </div>
             <div style={{ fontSize: 22, fontWeight: 900, color: '#7E22CE', marginTop: 1, lineHeight: 1.2 }}>
-              184 Active
+              {kpis.activeAmc} Active
             </div>
             <div style={{ fontSize: 10.5, color: '#9CA3AF', fontWeight: 600, marginTop: 2 }}>
               14 due for renewal
@@ -315,7 +345,7 @@ export const ServicesDashboard: React.FC = () => {
               Service Revenue (INR)
             </div>
             <div style={{ fontSize: 22, fontWeight: 900, color: '#B45309', marginTop: 1, lineHeight: 1.2 }}>
-              ₹48.20 L
+              ₹{Number(kpis.serviceRevenue || 0).toLocaleString('en-IN')}
             </div>
             <div style={{ fontSize: 10.5, color: '#9CA3AF', fontWeight: 600, marginTop: 2 }}>
               +12% vs target
@@ -399,7 +429,7 @@ export const ServicesDashboard: React.FC = () => {
               Spare Parts Consumption
             </div>
             <div style={{ fontSize: 22, fontWeight: 900, color: '#C2410C', marginTop: 1, lineHeight: 1.2 }}>
-              ₹8.45 L
+              ₹{Number(kpis.sparePartsUsed || 0).toLocaleString('en-IN')}
             </div>
             <div style={{ fontSize: 10.5, color: '#9CA3AF', fontWeight: 600, marginTop: 2 }}>
               184 parts utilized
@@ -414,7 +444,7 @@ export const ServicesDashboard: React.FC = () => {
           <ChartCard title="Monthly Service Tickets: Incoming vs Resolved" subtitle="Field breakdown ticket clearance efficiency">
             <div style={{ height: 260, width: '100%', marginTop: 8 }}>
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={SERVICE_TICKET_TRENDS} margin={{ top: 10, right: 20, left: 0, bottom: 0 }}>
+                <BarChart data={monthlyTickets} margin={{ top: 10, right: 20, left: 0, bottom: 0 }}>
                   <CartesianGrid vertical={false} stroke="rgba(110, 86, 207, 0.08)" strokeDasharray="3 3" />
                   <XAxis dataKey="month" stroke="#A5A1BE" fontSize={11} axisLine={false} tickLine={false} />
                   <YAxis stroke="#A5A1BE" fontSize={11} axisLine={false} tickLine={false} />
@@ -433,7 +463,7 @@ export const ServicesDashboard: React.FC = () => {
         {/* Technician Field Dispatch & Performance */}
         <Col xs={24} lg={9}>
           <Card
-            bordered={false}
+            variant="borderless"
             title={<span style={{ fontWeight: 800, color: '#181433', fontSize: 16 }}>Top Field Engineers</span>}
             extra={<Button type="link" size="small" onClick={() => navigate('/app/services/technicians')} style={{ color: '#4C1D95', fontWeight: 700 }}>Team &gt;</Button>}
             style={{

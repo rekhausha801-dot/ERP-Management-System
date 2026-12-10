@@ -1,4 +1,5 @@
-﻿import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { warrantyService } from '../../services/warrantyService';
 import {
   Table,
   Button,
@@ -35,71 +36,88 @@ export interface WarrantyClaimRecord {
   customerName: string;
   defectCategory: string;
   claimDate: string;
-  status: 'Under Inspection' | 'Approved' | 'Rejected' | 'Replacement Dispatched';
+  status: string;
   description?: string;
+  defectDescription?: string;
+  customerPhone?: string;
+  customerEmail?: string;
+  warrantyId?: string;
+  warrantyStatus?: string;
+  inspectionRemarks?: string;
+  technicianName?: string;
+  workOrderId?: string;
+  history?: Array<{ id: string; status: string; updatedBy?: string; remarks?: string; updatedAt: string }>;
 }
 
-const INITIAL_CLAIMS: WarrantyClaimRecord[] = [
-  {
-    id: '1',
-    claimNumber: 'WAR-CLAIM-501',
-    productName: '15KW Variable Frequency Drive',
-    productSerial: 'SN-VFD-998822',
-    customerName: 'Apex Precision Tools Ltd',
-    defectCategory: 'IGBT Module Burnout',
-    claimDate: '2026-11-15',
-    status: 'Under Inspection',
-    description: 'Internal gate driver breakdown observed causing phase short-circuit.',
-  },
-  {
-    id: '2',
-    claimNumber: 'WAR-CLAIM-502',
-    productName: 'High Precision Servo Motor 3.5KW',
-    productSerial: 'SN-SM-774411',
-    customerName: 'ABC Industries',
-    defectCategory: 'Encoder Feedback Error',
-    claimDate: '2026-11-12',
-    status: 'Approved',
-    description: 'Optical encoder disc misalignment eligible for full manufacturer replacement.',
-  },
-  {
-    id: '3',
-    claimNumber: 'WAR-CLAIM-503',
-    productName: 'Digital PLC Controller Unit',
-    productSerial: 'SN-PLC-552200',
-    customerName: 'Sri Traders',
-    defectCategory: 'Power Surge Failure',
-    claimDate: '2026-11-10',
-    status: 'Replacement Dispatched',
-    description: 'RMA authorized. Replacement board dispatched via express courier.',
-  },
-];
-
 export const ServiceWarrantyPage: React.FC = () => {
-  const [claims, setClaims] = useState<WarrantyClaimRecord[]>(INITIAL_CLAIMS);
+  const [claims, setClaims] = useState<WarrantyClaimRecord[]>([]);
+  const [loading, setLoading] = useState(false);
   const [selectedClaim, setSelectedClaim] = useState<WarrantyClaimRecord | null>(null);
   const [isViewModalOpen, setIsViewModalOpen] = useState(false);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [form] = Form.useForm();
 
-  const handleCreateNew = (values: any) => {
-    const nextSeq = String(500 + claims.length + 1);
-    const newRecord: WarrantyClaimRecord = {
-      id: String(Date.now()),
-      claimNumber: `WAR-CLAIM-${nextSeq}`,
-      productName: values.productName,
-      productSerial: values.productSerial || 'SN-GEN-001122',
-      customerName: values.customerName,
-      defectCategory: values.defectCategory || 'Component Breakdown',
-      claimDate: new Date().toISOString().split('T')[0],
-      status: values.status || 'Under Inspection',
-      description: values.description || 'Manufacturer warranty verification initiated.',
-    };
+  const fetchClaims = async () => {
+    setLoading(true);
+    try {
+      const rows = await warrantyService.getAll();
+      setClaims(
+        (Array.isArray(rows) ? rows : []).map((c: any) => ({
+          ...c,
+          claimDate: c.claimDate ? String(c.claimDate).split('T')[0] : '-',
+          description: c.defectDescription || c.description || '',
+        }))
+      );
+    } catch {
+      message.error('Failed to load warranty claims');
+    } finally {
+      setLoading(false);
+    }
+  };
 
-    setClaims([...claims, newRecord]);
-    message.success(`Warranty Claim ${newRecord.claimNumber} logged successfully!`);
-    setIsAddModalOpen(false);
-    form.resetFields();
+  useEffect(() => {
+    fetchClaims();
+  }, []);
+
+  const handleCreateNew = async (values: any) => {
+    try {
+      const created = await warrantyService.create({
+        productName: values.productName,
+        productSerial: values.productSerial || 'SN-GEN-001122',
+        customerName: values.customerName,
+        defectCategory: values.defectCategory || 'Component Breakdown',
+        defectDescription: values.description || 'Manufacturer warranty verification initiated.',
+        status: values.status || 'SUBMITTED',
+      });
+      message.success(`Warranty Claim ${created?.claimNumber || ''} logged successfully!`);
+      setIsAddModalOpen(false);
+      form.resetFields();
+      fetchClaims();
+    } catch {
+      message.error('Failed to create warranty claim');
+    }
+  };
+
+  const handleApproveClaim = async (id: string) => {
+    try {
+      await warrantyService.approve(id, 'Approved by Admin');
+      message.success('Warranty claim approved');
+      setIsViewModalOpen(false);
+      fetchClaims();
+    } catch (err: any) {
+      message.error(err?.response?.data?.message || 'Failed to approve claim');
+    }
+  };
+
+  const handleRejectClaim = async (id: string) => {
+    try {
+      await warrantyService.reject(id, 'Rejected by Admin');
+      message.success('Warranty claim rejected');
+      setIsViewModalOpen(false);
+      fetchClaims();
+    } catch {
+      message.error('Failed to reject claim');
+    }
   };
 
   const renderStatus = (status: WarrantyClaimRecord['status']) => {

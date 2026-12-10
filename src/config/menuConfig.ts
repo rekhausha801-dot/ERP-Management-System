@@ -43,7 +43,15 @@ import { SERVICE_SIDEBAR_MENU_GROUPS } from './serviceSidebarConfig';
 import { SERVICE_EMPLOYEE_MENU_GROUPS } from './serviceEmployeeSidebarConfig';
 
 export function getMenuGroupsForPackage(packageType: ErpPackageId, userRole?: string): MenuGroupConfig[] {
-  // Always provide the complete full Service ERP navigation
+  const roleLower = (userRole || '').toLowerCase();
+  const isEmployee = roleLower === 'employee' || roleLower === 'technician';
+
+  // If logged in as an employee or technician in Service package (or general employee), show the Employee Sidebar
+  if (isEmployee) {
+    return SERVICE_EMPLOYEE_MENU_GROUPS;
+  }
+
+  // Always provide the complete full Service ERP navigation for Admin / Superadmin
   if (packageType === 'SERVICE') {
     return SERVICE_SIDEBAR_MENU_GROUPS;
   }

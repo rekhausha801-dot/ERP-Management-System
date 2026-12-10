@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import apiClient from '../../services/apiClient';
 import {
   Table,
   Button,
@@ -8,7 +9,7 @@ import {
   Modal,
   Form,
   Space,
-  message,
+  App,
 } from 'antd';
 import {
   IndianRupee,
@@ -90,7 +91,29 @@ const INITIAL_SERVICE_INCOME: ServiceIncomeRecord[] = [
 ];
 
 export const ServiceIncomePage: React.FC = () => {
-  const [incomeList, setIncomeList] = useState<ServiceIncomeRecord[]>(INITIAL_SERVICE_INCOME);
+  const { message } = App.useApp();
+  const [incomeList, setIncomeList] = useState<ServiceIncomeRecord[]>([]);
+
+  useEffect(() => {
+    apiClient.get<any>('/invoices').then((res) => {
+      const rows = res.data?.data ?? res.data;
+      if (Array.isArray(rows)) {
+        setIncomeList(
+          rows.map((inv: any, idx: number) => ({
+            id: inv.id,
+            incomeId: inv.invoiceNumber || `INC-${String(idx + 1).padStart(3, '0')}`,
+            customerName: inv.customer?.name || inv.customerName || '-',
+            serviceOrder: inv.serviceOrder?.orderNumber || inv.invoiceNumber || '-',
+            incomeType: inv.type === 'SERVICE' ? 'Maintenance' : 'Machine Repair',
+            amount: Number(inv.totalAmount) || 0,
+            paymentStatus: inv.status === 'PAID' ? 'Received' : inv.status === 'PARTIAL' ? 'Partial' : 'Pending',
+            date: inv.invoiceDate ? String(inv.invoiceDate).split('T')[0] : '-',
+            notes: inv.notes || '',
+          })) as any
+        );
+      }
+    }).catch(() => {});
+  }, []);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [incomeTypeFilter, setIncomeTypeFilter] = useState('ALL');

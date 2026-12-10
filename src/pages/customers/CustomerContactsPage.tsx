@@ -1,4 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { customerContactService } from '../../services/customerContactService';
+import { customerService } from '../../services/customerService';
 import {
   Card,
   Table,
@@ -63,7 +65,35 @@ const defaultAvatar = 'https://images.unsplash.com/photo-1472099645785-5658abf4f
 
 export const CustomerContactsPage: React.FC = () => {
   const [contacts, setContacts] = useState<CustomerContactPerson[]>(INITIAL_CUSTOMER_CONTACTS);
-  const [customers, setCustomers] = useState<ExtendedCustomer[]>(INITIAL_CUSTOMERS);
+  const [customers, setCustomers] = useState<ExtendedCustomer[]>([]);
+
+  useEffect(() => {
+    Promise.all([
+      customerService.getAll({ limit: 100 }).catch(() => []),
+      customerContactService.list({ limit: 100 }).catch(() => ({ items: [] })),
+    ]).then(([custRes, contactRes]) => {
+      const custList = (custRes?.items || custRes || []).map((c: any) => ({
+        ...c,
+        companyName: c.name,
+        contactPersons: (contactRes?.items || [])
+          .filter((ct: any) => ct.customerId === c.id)
+          .map((ct: any) => ({
+            id: ct.id,
+            name: ct.name,
+            department: ct.department || '',
+            role: ct.role || 'Authorized Person',
+            designation: ct.role || '',
+            email: ct.email || '',
+            phone: ct.phone || '',
+            alternatePhone: ct.alternatePhone || '',
+            isPrimary: Boolean(ct.isPrimary),
+            status: ct.status === 'INACTIVE' ? 'Inactive' : 'Active',
+            notes: ct.notes || '',
+          })),
+      }));
+      setCustomers(custList);
+    });
+  }, []);
   const [search, setSearch] = useState('');
   const [companyFilter, setCompanyFilter] = useState('ALL');
   const [departmentFilter, setDepartmentFilter] = useState('ALL');

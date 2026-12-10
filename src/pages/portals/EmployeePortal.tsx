@@ -43,28 +43,28 @@ export const EmployeePortal: React.FC = () => {
       {/* Engineer Daily Status Strip */}
       <Row gutter={[14, 14]} style={{ marginBottom: 18 }}>
         <Col xs={24} sm={12} lg={6}>
-          <Card bordered={false} style={{ borderRadius: 16, backgroundColor: '#FFFFFF', boxShadow: '0 8px 24px rgba(25, 21, 59, 0.04)' }}>
+          <Card variant="borderless" style={{ borderRadius: 16, backgroundColor: '#FFFFFF', boxShadow: '0 8px 24px rgba(25, 21, 59, 0.04)' }}>
             <div style={{ fontSize: 11, color: '#7E7A9B', fontWeight: 600 }}>Assigned Jobs Today</div>
             <div style={{ fontSize: 24, fontWeight: 800, color: '#181433', marginTop: 4 }}>3 Work Orders</div>
             <Tag color="blue" style={{ marginTop: 6, borderRadius: 8 }}>2 Urgent Breakdown</Tag>
           </Card>
         </Col>
         <Col xs={24} sm={12} lg={6}>
-          <Card bordered={false} style={{ borderRadius: 16, backgroundColor: '#FFFFFF', boxShadow: '0 8px 24px rgba(25, 21, 59, 0.04)' }}>
+          <Card variant="borderless" style={{ borderRadius: 16, backgroundColor: '#FFFFFF', boxShadow: '0 8px 24px rgba(25, 21, 59, 0.04)' }}>
             <div style={{ fontSize: 11, color: '#7E7A9B', fontWeight: 600 }}>On-Field Attendance</div>
             <div style={{ fontSize: 24, fontWeight: 800, color: '#10B981', marginTop: 4 }}>99.2%</div>
             <Tag color="green" style={{ marginTop: 6, borderRadius: 8 }}>Punctual Dispatch</Tag>
           </Card>
         </Col>
         <Col xs={24} sm={12} lg={6}>
-          <Card bordered={false} style={{ borderRadius: 16, backgroundColor: '#FFFFFF', boxShadow: '0 8px 24px rgba(25, 21, 59, 0.04)' }}>
+          <Card variant="borderless" style={{ borderRadius: 16, backgroundColor: '#FFFFFF', boxShadow: '0 8px 24px rgba(25, 21, 59, 0.04)' }}>
             <div style={{ fontSize: 11, color: '#7E7A9B', fontWeight: 600 }}>SLA First-Time Fix</div>
             <div style={{ fontSize: 24, fontWeight: 800, color: '#181433', marginTop: 4 }}>96.5%</div>
             <Tag color="purple" style={{ marginTop: 6, borderRadius: 8 }}>Rated 4.95 ⭐</Tag>
           </Card>
         </Col>
         <Col xs={24} sm={12} lg={6}>
-          <Card bordered={false} style={{ borderRadius: 16, backgroundColor: '#FFFFFF', boxShadow: '0 8px 24px rgba(25, 21, 59, 0.04)' }}>
+          <Card variant="borderless" style={{ borderRadius: 16, backgroundColor: '#FFFFFF', boxShadow: '0 8px 24px rgba(25, 21, 59, 0.04)' }}>
             <div style={{ fontSize: 11, color: '#7E7A9B', fontWeight: 600 }}>Travel & Field Expenses</div>
             <div style={{ fontSize: 24, fontWeight: 800, color: '#181433', marginTop: 4 }}>₹2,450</div>
             <Tag color="orange" style={{ marginTop: 6, borderRadius: 8 }}>Pending Reimbursement</Tag>
@@ -73,7 +73,7 @@ export const EmployeePortal: React.FC = () => {
       </Row>
 
       <Card
-        bordered={false}
+        variant="borderless"
         style={{ borderRadius: 20, backgroundColor: '#FFFFFF', boxShadow: '0 8px 24px rgba(25, 21, 59, 0.04)' }}
         styles={{ body: { padding: '16px 20px 24px' } }}
       >

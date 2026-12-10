@@ -39,6 +39,8 @@ export const LoginPage: React.FC = () => {
     <div
       style={{
         minHeight: '100vh',
+        overflowY: 'auto',
+        padding: '16px 12px',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',

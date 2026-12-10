@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { sparePartsService } from '../../../services/sparePartsService';
 import {
   Button,
   message,
@@ -86,10 +87,42 @@ const INITIAL_LOW_STOCK_ITEMS: LowStockItem[] = [
 
 export const ServiceLowStockAlertsPage: React.FC = () => {
   const navigate = useNavigate();
-  const [items, setItems] = useState<LowStockItem[]>(INITIAL_LOW_STOCK_ITEMS);
+  const [items, setItems] = useState<LowStockItem[]>([]);
+  const [totalPartsCount, setTotalPartsCount] = useState(0);
+  const [totalStockValue, setTotalStockValue] = useState(0);
   const [selectedItem, setSelectedItem] = useState<LowStockItem | null>(null);
 
+  const fetchAlerts = async () => {
+    try {
+      const all = await sparePartsService.getAll();
+      const list = Array.isArray(all) ? all : [];
+      setTotalPartsCount(list.length);
+      setTotalStockValue(list.reduce((s: number, p: any) => s + Number(p.availableStock || 0) * Number(p.unitPrice || 0), 0));
+      const alerts = list
+        .filter((p: any) => Number(p.availableStock) <= Number(p.minimumStock))
+        .map((p: any) => ({
+          id: p.id,
+          partCode: p.partCode,
+          partName: p.partName,
+          category: p.category || '-',
+          currentStock: Number(p.availableStock) || 0,
+          minLevel: Number(p.minimumStock) || 0,
+          supplier: p.supplier || '-',
+          unitPrice: Number(p.unitPrice) || 0,
+          status: Number(p.availableStock) <= 0 ? 'Out of Stock' : 'Low Stock',
+        }));
+      setItems(alerts as any);
+    } catch {
+      message.error('Failed to load low stock alerts');
+    }
+  };
+
+  useEffect(() => {
+    fetchAlerts();
+  }, []);
+
   const handleRefresh = () => {
+    fetchAlerts();
     message.success('Stock alerts refreshed with latest inventory counts!');
   };
 
@@ -262,7 +295,7 @@ export const ServiceLowStockAlertsPage: React.FC = () => {
             <div>
               <div style={{ fontSize: 11.5, color: '#6B7280', fontWeight: 700 }}>Total Spare Parts</div>
               <div style={{ fontSize: 21, fontWeight: 900, color: '#1E1B4B', lineHeight: 1.1, marginTop: 2 }}>
-                1,250
+                {totalPartsCount}
               </div>
             </div>
           </div>
@@ -310,7 +343,7 @@ export const ServiceLowStockAlertsPage: React.FC = () => {
             <div>
               <div style={{ fontSize: 11.5, color: '#4B5563', fontWeight: 700 }}>Low Stock Items</div>
               <div style={{ fontSize: 21, fontWeight: 900, color: '#E11D48', lineHeight: 1.1, marginTop: 2 }}>
-                18
+                {items.filter((i) => i.currentStock > 0).length}
               </div>
             </div>
           </div>
@@ -358,7 +391,7 @@ export const ServiceLowStockAlertsPage: React.FC = () => {
             <div>
               <div style={{ fontSize: 11.5, color: '#6B7280', fontWeight: 700 }}>Out of Stock Items</div>
               <div style={{ fontSize: 21, fontWeight: 900, color: '#1E1B4B', lineHeight: 1.1, marginTop: 2 }}>
-                6
+                {items.filter((i) => i.currentStock <= 0).length}
               </div>
             </div>
           </div>
@@ -406,7 +439,7 @@ export const ServiceLowStockAlertsPage: React.FC = () => {
             <div>
               <div style={{ fontSize: 11.5, color: '#6B7280', fontWeight: 700 }}>Total Stock Value</div>
               <div style={{ fontSize: 21, fontWeight: 900, color: '#1E1B4B', lineHeight: 1.1, marginTop: 2 }}>
-                ₹2,48,750
+                ₹{totalStockValue.toLocaleString('en-IN')}
               </div>
             </div>
           </div>
@@ -459,7 +492,7 @@ export const ServiceLowStockAlertsPage: React.FC = () => {
               <AlertTriangle size={18} color="#DC2626" />
             </div>
             <span style={{ fontSize: 15, fontWeight: 900, color: '#DC2626' }}>
-              Low Stock Alert - 18 Items
+              Low Stock Alert - {items.length} Items
             </span>
           </div>
 
@@ -617,7 +650,7 @@ export const ServiceLowStockAlertsPage: React.FC = () => {
           <div>
             <div style={{ fontSize: 13, fontWeight: 900, color: '#1E1B4B' }}>Alert Info</div>
             <div style={{ fontSize: 12, color: '#4B5563', marginTop: 1 }}>
-              Total 18 spare parts are running low. Please consider restocking soon to avoid service delays.
+              Total {items.length} spare parts are running low. Please consider restocking soon to avoid service delays.
             </div>
           </div>
         </div>

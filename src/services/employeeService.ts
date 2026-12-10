@@ -48,23 +48,44 @@ export const employeeService = {
         ? raw
         : [];
       return {
-        items: items.map((e: any) => ({
-          key: e.id,
-          id: e.id,
-          empId: e.employeeCode || e.id,
-          name: `${e.firstName} ${e.lastName || ''}`.trim(),
-          firstName: e.firstName,
-          lastName: e.lastName,
-          department: e.department?.name || 'Service',
-          designation: e.designation?.name || 'Technician',
-          branch: e.city || e.branch || 'Head Office',
-          joiningDate: e.joiningDate ? e.joiningDate.split('T')[0] : 'Nov 2026',
-          status: e.isActive ? 'Active' : 'Inactive',
-          email: e.email,
-          phone: e.phone || '',
-          employeeType: e.employmentType || 'FULL_TIME',
-          salary: e.basicSalary ? `₹${Number(e.basicSalary).toLocaleString()}` : '₹45,000',
-        })),
+        items: items.map((e: any) => {
+          const deptName =
+            typeof e.department === 'string'
+              ? e.department
+              : e.department?.name || e.departmentName || 'Service';
+
+          const desigName =
+            typeof e.designation === 'string'
+              ? e.designation
+              : e.designation?.name || e.designationName || 'Technician';
+
+          const branchName =
+            typeof e.branch === 'string'
+              ? e.branch
+              : e.branch?.branchName || e.branch?.name || e.branchName || e.city || 'Head Office';
+
+          return {
+            key: e.id,
+            id: e.id,
+            empId: e.employeeCode || e.employeeId || e.id,
+            name: `${e.firstName || ''} ${e.lastName || ''}`.trim() || e.fullName || e.name || '',
+            firstName: e.firstName,
+            lastName: e.lastName,
+            department: deptName,
+            designation: desigName,
+            branch: branchName,
+            joiningDate: e.joiningDate
+              ? typeof e.joiningDate === 'string'
+                ? e.joiningDate.split('T')[0]
+                : new Date(e.joiningDate).toISOString().split('T')[0]
+              : 'Nov 2026',
+            status: e.isActive || e.status === 'Active' || e.status === 'ACTIVE' ? 'Active' : 'Inactive',
+            email: e.email,
+            phone: e.phone || '',
+            employeeType: e.employmentType || e.employeeType || 'FULL_TIME',
+            salary: e.basicSalary ? `₹${Number(e.basicSalary).toLocaleString()}` : '₹45,000',
+          };
+        }),
         total: raw?.meta?.totalRecords || items.length,
       };
     } catch (err) {

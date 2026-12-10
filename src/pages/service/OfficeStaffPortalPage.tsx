@@ -533,7 +533,7 @@ export const OfficeStaffPortalPage: React.FC = () => {
       </Row>
 
       {/* 3. Main Navigation Card with 4 Distinct Portal Views */}
-      <Card bordered={false}  style={{ borderRadius: 20 }}>
+      <Card variant="borderless"  style={{ borderRadius: 20 }}>
         <Tabs
           activeKey={activeTab}
           onChange={(k: any) => setActiveTab(k)}

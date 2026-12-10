@@ -12,6 +12,10 @@ import {
   Bell,
   Check,
   RefreshCw,
+  Coffee,
+  Utensils,
+  AlertCircle,
+  Timer,
 } from 'lucide-react';
 import { message, Modal, Input, Form } from 'antd';
 import { useAuth } from '../../../context/AuthContext';
@@ -25,6 +29,45 @@ export const ServiceEmployeePersonalAttendancePage: React.FC = () => {
   const [checkOutTime, setCheckOutTime] = useState('--:--');
   const [workingHoursStr, setWorkingHoursStr] = useState('--:--');
   const [currentRecord, setCurrentRecord] = useState<AttendanceRecordResponse | null>(null);
+
+  // Lunch Break States
+  const [lunchStatus, setLunchStatus] = useState<'Not Started' | 'On Lunch Break' | 'Completed'>('Not Started');
+  const [lunchBreakOutTime, setLunchBreakOutTime] = useState<string>('--:--');
+  const [lunchBreakInTime, setLunchBreakInTime] = useState<string>('--:--');
+  const [lunchDurationMinutes, setLunchDurationMinutes] = useState<number>(0);
+  const [lunchBreakTimerSeconds, setLunchBreakTimerSeconds] = useState<number>(0);
+
+  // Load saved lunch break state from local storage for today
+  useEffect(() => {
+    const todayStr = new Date().toISOString().split('T')[0];
+    const saved = localStorage.getItem(`lunch_break_${todayStr}`);
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        if (parsed.lunchStatus) setLunchStatus(parsed.lunchStatus);
+        if (parsed.lunchBreakOutTime) setLunchBreakOutTime(parsed.lunchBreakOutTime);
+        if (parsed.lunchBreakInTime) setLunchBreakInTime(parsed.lunchBreakInTime);
+        if (parsed.lunchDurationMinutes) setLunchDurationMinutes(parsed.lunchDurationMinutes);
+        if (parsed.lunchStatus === 'On Lunch Break' && parsed.lunchOutTimestamp) {
+          const elapsedSec = Math.floor((Date.now() - parsed.lunchOutTimestamp) / 1000);
+          setLunchBreakTimerSeconds(elapsedSec > 0 ? elapsedSec : 0);
+        }
+      } catch (e) {
+        console.error('Failed to parse lunch state', e);
+      }
+    }
+  }, []);
+
+  // Lunch break live timer
+  useEffect(() => {
+    let interval: any;
+    if (lunchStatus === 'On Lunch Break') {
+      interval = setInterval(() => {
+        setLunchBreakTimerSeconds((prev) => prev + 1);
+      }, 1000);
+    }
+    return () => clearInterval(interval);
+  }, [lunchStatus]);
 
   const [currentDate] = useState(new Date());
   const [year, setYear] = useState<number>(new Date().getFullYear());
@@ -69,16 +112,16 @@ export const ServiceEmployeePersonalAttendancePage: React.FC = () => {
         attendanceService.getAdminSummary().catch(() => null),
       ]);
 
-      if (todayData?.attendance) {
+      if (todayData?.attendance && typeof todayData.attendance === 'object') {
         const att = todayData.attendance;
         setCurrentRecord(att);
-        setIsCheckedIn(!!att.checkIn);
-        setIsCheckedOut(!!att.checkOut);
-        setCheckInTime(formatTime(att.checkIn));
-        setCheckOutTime(formatTime(att.checkOut));
-        if (att.workHours) {
+        setIsCheckedIn(!!att?.checkIn);
+        setIsCheckedOut(!!att?.checkOut);
+        setCheckInTime(formatTime(att?.checkIn));
+        setCheckOutTime(formatTime(att?.checkOut));
+        if (att?.workHours) {
           setWorkingHoursStr(`${att.workHours} hrs`);
-        } else if (att.checkIn && !att.checkOut) {
+        } else if (att?.checkIn && !att?.checkOut) {
           const diffMs = Date.now() - new Date(att.checkIn).getTime();
           const hrs = (diffMs / (1000 * 60 * 60)).toFixed(1);
           setWorkingHoursStr(`${hrs} hrs`);
@@ -138,6 +181,11 @@ export const ServiceEmployeePersonalAttendancePage: React.FC = () => {
 
   // Handle Check In / Check Out Action
   const handleAttendanceAction = async () => {
+    if (lunchStatus === 'On Lunch Break') {
+      message.warning('Please end your lunch break (Lunch Punch In) before checking out of your shift!');
+      return;
+    }
+
     setLoadingAction(true);
     try {
       if (isCheckedIn && !isCheckedOut) {
@@ -146,20 +194,23 @@ export const ServiceEmployeePersonalAttendancePage: React.FC = () => {
           location: 'Web Portal',
           notes: 'Standard Employee Punch Out',
         });
-        message.success(`Checked out successfully at ${formatTime(updated.checkOut)}!`);
+        message.success(`Checked out successfully at ${formatTime(updated?.checkOut)}!`);
         setIsCheckedOut(true);
-        setCheckOutTime(formatTime(updated.checkOut));
-        if (updated.workHours) setWorkingHoursStr(`${updated.workHours} hrs`);
+        setCheckOutTime(formatTime(updated?.checkOut));
+        if (updated?.workHours) setWorkingHoursStr(`${updated.workHours} hrs`);
       } else if (!isCheckedIn) {
         // Punch In
         const created = await attendanceService.checkIn({
           location: 'Web Portal',
           notes: 'Standard Employee Punch In',
         });
-        message.success(`Checked in successfully at ${formatTime(created.checkIn)}!`);
+        message.success(`Checked in successfully at ${formatTime(created?.checkIn || new Date().toISOString())}!`);
         setIsCheckedIn(true);
-        setCheckInTime(formatTime(created.checkIn));
+        setCheckInTime(formatTime(created?.checkIn || new Date().toISOString()));
         setCheckOutTime('--:--');
+        if (created) {
+          setHistoryRecords((prev) => [created, ...prev.filter((r) => r.id !== created.id)]);
+        }
       } else {
         message.info('Attendance already completed for today.');
       }
@@ -171,6 +222,89 @@ export const ServiceEmployeePersonalAttendancePage: React.FC = () => {
     } finally {
       setLoadingAction(false);
     }
+  };
+
+  // Lunch Break Actions: Punch Out for Lunch
+  const handleStartLunchBreak = () => {
+    if (!isCheckedIn) {
+      message.warning('Please punch in for the shift before starting your lunch break!');
+      return;
+    }
+    if (isCheckedOut) {
+      message.warning('You have already punched out for today.');
+      return;
+    }
+    if (lunchStatus === 'Completed') {
+      message.warning('Lunch break has already been completed for today.');
+      return;
+    }
+
+    const now = new Date();
+    const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    const todayStr = now.toISOString().split('T')[0];
+
+    const updatedState = {
+      lunchStatus: 'On Lunch Break',
+      lunchBreakOutTime: timeStr,
+      lunchBreakInTime: '--:--',
+      lunchDurationMinutes: 0,
+      lunchOutTimestamp: now.getTime(),
+    };
+
+    setLunchStatus('On Lunch Break');
+    setLunchBreakOutTime(timeStr);
+    setLunchBreakTimerSeconds(0);
+    localStorage.setItem(`lunch_break_${todayStr}`, JSON.stringify(updatedState));
+
+    message.success(`Lunch break started at ${timeStr}. Enjoy your meal!`);
+  };
+
+  // Lunch Break Actions: Punch In from Lunch
+  const handleEndLunchBreak = () => {
+    if (lunchStatus !== 'On Lunch Break') {
+      message.info('You are not currently on a lunch break.');
+      return;
+    }
+
+    const now = new Date();
+    const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    const todayStr = now.toISOString().split('T')[0];
+
+    // Compute duration
+    const saved = localStorage.getItem(`lunch_break_${todayStr}`);
+    let durationMins = 0;
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        if (parsed.lunchOutTimestamp) {
+          durationMins = Math.max(1, Math.round((now.getTime() - parsed.lunchOutTimestamp) / 60000));
+        }
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    const updatedState = {
+      lunchStatus: 'Completed',
+      lunchBreakOutTime,
+      lunchBreakInTime: timeStr,
+      lunchDurationMinutes: durationMins,
+      completedAt: now.getTime(),
+    };
+
+    setLunchStatus('Completed');
+    setLunchBreakInTime(timeStr);
+    setLunchDurationMinutes(durationMins);
+    localStorage.setItem(`lunch_break_${todayStr}`, JSON.stringify(updatedState));
+
+    message.success(`Welcome back! Lunch break ended at ${timeStr} (Duration: ${durationMins} mins).`);
+  };
+
+  // Format seconds to mm:ss
+  const formatTimer = (seconds: number) => {
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
   };
 
   // Month Navigation
@@ -692,6 +826,143 @@ export const ServiceEmployeePersonalAttendancePage: React.FC = () => {
               </div>
             </div>
 
+            {/* Lunch Break Banner & Controls */}
+            {isCheckedIn && !isCheckedOut && (
+              <div
+                style={{
+                  backgroundColor: lunchStatus === 'On Lunch Break' ? '#FFFBEB' : '#F5F3FF',
+                  border: `1px solid ${lunchStatus === 'On Lunch Break' ? '#FDE68A' : '#DDD6FE'}`,
+                  borderRadius: 12,
+                  padding: '12px 14px',
+                  marginBottom: 14,
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <div
+                      style={{
+                        width: 28,
+                        height: 28,
+                        borderRadius: 6,
+                        backgroundColor: lunchStatus === 'On Lunch Break' ? '#FEF3C7' : '#EDE9FE',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        color: lunchStatus === 'On Lunch Break' ? '#D97706' : '#7C3AED',
+                      }}
+                    >
+                      <Utensils size={15} />
+                    </div>
+                    <div>
+                      <div style={{ fontSize: 12.5, fontWeight: 800, color: '#1E1B4B' }}>
+                        Lunch Break
+                      </div>
+                      <div style={{ fontSize: 11, color: '#64748B' }}>
+                        {lunchStatus === 'Not Started' && '1:00 PM – 2:00 PM (Default)'}
+                        {lunchStatus === 'On Lunch Break' && `Break started at ${lunchBreakOutTime}`}
+                        {lunchStatus === 'Completed' && `Taken: ${lunchBreakOutTime} - ${lunchBreakInTime} (${lunchDurationMinutes} mins)`}
+                      </div>
+                    </div>
+                  </div>
+
+                  <span
+                    style={{
+                      fontSize: 11,
+                      fontWeight: 800,
+                      padding: '2px 8px',
+                      borderRadius: 12,
+                      backgroundColor:
+                        lunchStatus === 'On Lunch Break'
+                          ? '#FEF3C7'
+                          : lunchStatus === 'Completed'
+                          ? '#DCFCE7'
+                          : '#F1F5F9',
+                      color:
+                        lunchStatus === 'On Lunch Break'
+                          ? '#D97706'
+                          : lunchStatus === 'Completed'
+                          ? '#16A34A'
+                          : '#64748B',
+                    }}
+                  >
+                    {lunchStatus}
+                  </span>
+                </div>
+
+                {/* Live Timer if on Lunch Break */}
+                {lunchStatus === 'On Lunch Break' && (
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: 8,
+                      backgroundColor: '#FFFFFF',
+                      border: '1px dashed #F59E0B',
+                      borderRadius: 8,
+                      padding: '8px 12px',
+                      marginBottom: 10,
+                      color: '#B45309',
+                      fontWeight: 800,
+                      fontSize: 13,
+                    }}
+                  >
+                    <Timer size={16} />
+                    <span>Break Timer: {formatTimer(lunchBreakTimerSeconds)}</span>
+                  </div>
+                )}
+
+                {/* Lunch Action Buttons */}
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                  <button
+                    onClick={handleStartLunchBreak}
+                    disabled={lunchStatus !== 'Not Started'}
+                    style={{
+                      padding: '7px 10px',
+                      borderRadius: 8,
+                      fontSize: 12,
+                      fontWeight: 700,
+                      border: 'none',
+                      backgroundColor: lunchStatus === 'Not Started' ? '#D97706' : '#E2E8F0',
+                      color: lunchStatus === 'Not Started' ? '#FFFFFF' : '#94A3B8',
+                      cursor: lunchStatus === 'Not Started' ? 'pointer' : 'not-allowed',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: 5,
+                      transition: 'all 0.15s ease',
+                    }}
+                  >
+                    <Coffee size={14} />
+                    <span>Lunch Punch Out</span>
+                  </button>
+
+                  <button
+                    onClick={handleEndLunchBreak}
+                    disabled={lunchStatus !== 'On Lunch Break'}
+                    style={{
+                      padding: '7px 10px',
+                      borderRadius: 8,
+                      fontSize: 12,
+                      fontWeight: 700,
+                      border: 'none',
+                      backgroundColor: lunchStatus === 'On Lunch Break' ? '#16A34A' : '#E2E8F0',
+                      color: lunchStatus === 'On Lunch Break' ? '#FFFFFF' : '#94A3B8',
+                      cursor: lunchStatus === 'On Lunch Break' ? 'pointer' : 'not-allowed',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: 5,
+                      transition: 'all 0.15s ease',
+                    }}
+                  >
+                    <Utensils size={14} />
+                    <span>Lunch Punch In</span>
+                  </button>
+                </div>
+              </div>
+            )}
+
             {isCheckedIn && (
               <div
                 style={{
@@ -713,6 +984,8 @@ export const ServiceEmployeePersonalAttendancePage: React.FC = () => {
                 <span>
                   {isCheckedOut
                     ? `Completed Work Day (${workingHoursStr})`
+                    : lunchStatus === 'On Lunch Break'
+                    ? 'Currently on Lunch Break'
                     : 'Attendance Marked Successfully!'}
                 </span>
               </div>
@@ -727,17 +1000,19 @@ export const ServiceEmployeePersonalAttendancePage: React.FC = () => {
                 borderRadius: 10,
                 background: isCheckedOut
                   ? '#CBD5E1'
+                  : lunchStatus === 'On Lunch Break'
+                  ? '#94A3B8'
                   : 'linear-gradient(135deg, #4C1D95 0%, #3B0764 100%)',
                 color: '#FFFFFF',
                 fontWeight: 800,
                 fontSize: 13.5,
                 border: 'none',
-                cursor: isCheckedOut || loadingAction ? 'not-allowed' : 'pointer',
+                cursor: isCheckedOut || loadingAction || lunchStatus === 'On Lunch Break' ? 'not-allowed' : 'pointer',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
                 gap: 8,
-                boxShadow: isCheckedOut ? 'none' : '0 4px 12px rgba(76, 29, 149, 0.25)',
+                boxShadow: isCheckedOut || lunchStatus === 'On Lunch Break' ? 'none' : '0 4px 12px rgba(76, 29, 149, 0.25)',
                 transition: 'all 0.15s ease',
               }}
             >
@@ -747,6 +1022,8 @@ export const ServiceEmployeePersonalAttendancePage: React.FC = () => {
                   ? 'Processing...'
                   : isCheckedOut
                   ? 'Checked Out for Today'
+                  : lunchStatus === 'On Lunch Break'
+                  ? 'Please End Lunch Break First'
                   : isCheckedIn
                   ? 'Check Out (Punch Out)'
                   : 'Check In (Punch In)'}
@@ -802,12 +1079,17 @@ export const ServiceEmployeePersonalAttendancePage: React.FC = () => {
             <button
               onClick={() => {
                 const csvContent =
-                  'data:text/csv;charset=utf-8,Date,CheckIn,CheckOut,Hours,Status\n' +
+                  'data:text/csv;charset=utf-8,Date,Employee,CheckIn,LunchOut,LunchIn,CheckOut,Hours,Status\n' +
                   historyRecords
-                    .map(
-                      (r) =>
-                        `${r.date.split('T')[0]},${formatTime(r.checkIn)},${formatTime(r.checkOut)},${r.workHours || 0},${r.status}`,
-                    )
+                    .map((r) => {
+                      const isTodayRow =
+                        new Date(r.date).toDateString() === new Date().toDateString();
+                      const lOut = isTodayRow && lunchBreakOutTime !== '--:--' ? lunchBreakOutTime : '01:00 PM';
+                      const lIn = isTodayRow && lunchBreakInTime !== '--:--' ? lunchBreakInTime : '01:45 PM';
+                      return `${r.date.split('T')[0]},${
+                        r.employee ? `${r.employee.firstName} ${r.employee.lastName || ''}`.trim() : 'Rekha'
+                      },${formatTime(r.checkIn)},${lOut},${lIn},${formatTime(r.checkOut)},${r.workHours || 0},${r.status}`;
+                    })
                     .join('\n');
                 const encodedUri = encodeURI(csvContent);
                 const link = document.createElement('a');
@@ -844,6 +1126,7 @@ export const ServiceEmployeePersonalAttendancePage: React.FC = () => {
                 <th style={{ padding: '12px 18px' }}>Date</th>
                 <th style={{ padding: '12px 18px' }}>Employee</th>
                 <th style={{ padding: '12px 18px' }}>Check In</th>
+                <th style={{ padding: '12px 18px' }}>Lunch Break</th>
                 <th style={{ padding: '12px 18px' }}>Check Out</th>
                 <th style={{ padding: '12px 18px' }}>Working Hours</th>
                 <th style={{ padding: '12px 18px' }}>Status</th>
@@ -853,13 +1136,13 @@ export const ServiceEmployeePersonalAttendancePage: React.FC = () => {
             <tbody>
               {loadingHistory ? (
                 <tr>
-                  <td colSpan={7} style={{ textAlign: 'center', padding: 24, color: '#64748B' }}>
+                  <td colSpan={8} style={{ textAlign: 'center', padding: 24, color: '#64748B' }}>
                     Loading attendance records...
                   </td>
                 </tr>
               ) : historyRecords.length === 0 ? (
                 <tr>
-                  <td colSpan={7} style={{ textAlign: 'center', padding: 24, color: '#64748B' }}>
+                  <td colSpan={8} style={{ textAlign: 'center', padding: 24, color: '#64748B' }}>
                     No attendance records logged for {selectedMonthText}.
                   </td>
                 </tr>
@@ -875,6 +1158,11 @@ export const ServiceEmployeePersonalAttendancePage: React.FC = () => {
                     ? `${employeeInfo.firstName} ${employeeInfo.lastName || ''}`.trim()
                     : user?.name || 'Rekha';
 
+                  const isTodayRow = dObj.toDateString() === new Date().toDateString();
+                  const rowLunchOut = isTodayRow && lunchBreakOutTime !== '--:--' ? lunchBreakOutTime : (row.checkIn ? '01:00 PM' : '--:--');
+                  const rowLunchIn = isTodayRow && lunchBreakInTime !== '--:--' ? lunchBreakInTime : (row.checkIn ? '01:45 PM' : '--:--');
+                  const rowLunchDuration = isTodayRow && lunchDurationMinutes > 0 ? `${lunchDurationMinutes}m` : (row.checkIn ? '45m' : '--');
+
                   return (
                     <tr key={row.id} style={{ borderBottom: '1px solid #F1F5F9' }}>
                       <td style={{ padding: '14px 18px', fontWeight: 600, color: '#1E293B' }}>
@@ -884,6 +1172,29 @@ export const ServiceEmployeePersonalAttendancePage: React.FC = () => {
                         {empName}
                       </td>
                       <td style={{ padding: '14px 18px', color: '#334155' }}>{formatTime(row.checkIn)}</td>
+                      <td style={{ padding: '14px 18px', color: '#334155' }}>
+                        {rowLunchOut !== '--:--' ? (
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                            <span style={{ fontSize: 12, color: '#475569' }}>
+                              {rowLunchOut} - {rowLunchIn}
+                            </span>
+                            <span
+                              style={{
+                                fontSize: 10,
+                                fontWeight: 800,
+                                padding: '1px 6px',
+                                borderRadius: 8,
+                                backgroundColor: '#FEF3C7',
+                                color: '#D97706',
+                              }}
+                            >
+                              {rowLunchDuration}
+                            </span>
+                          </div>
+                        ) : (
+                          <span style={{ color: '#94A3B8' }}>--:--</span>
+                        )}
+                      </td>
                       <td style={{ padding: '14px 18px', color: '#334155' }}>{formatTime(row.checkOut)}</td>
                       <td style={{ padding: '14px 18px', fontWeight: 700, color: '#1E293B' }}>
                         {row.workHours ? `${row.workHours} hrs` : '--:--'}

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { customerService } from '../../services/customerService';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
   Card,
@@ -98,7 +99,49 @@ export const CustomerManagementPage: React.FC = () => {
   const { selectedCompany } = useAuth();
   const isServicePackage = selectedCompany?.packageType === 'SERVICE';
 
-  const [customers, setCustomers] = useState<ExtendedCustomer[]>(INITIAL_CUSTOMERS);
+  const [customers, setCustomers] = useState<ExtendedCustomer[]>([]);
+
+  const fetchCustomers = async () => {
+    try {
+      const rows = await customerService.getAll();
+      setCustomers(
+        (Array.isArray(rows) ? rows : []).map((c: any, idx: number) => ({
+          id: c.id,
+          code: c.customerCode || c.code || `CUS${String(idx + 1).padStart(3, '0')}`,
+          name: c.name || c.companyName || '-',
+          companyName: c.companyName || c.name || '-',
+          contactPerson: c.contactPerson || c.name || '-',
+          email: c.email || '-',
+          phone: c.phone || '-',
+          alternatePhone: c.alternatePhone || '',
+          gstNumber: c.gstNumber || 'N/A',
+          panNumber: c.panNumber || 'N/A',
+          type: c.type || 'Business',
+          category: c.category || 'Enterprise',
+          address: c.address || '',
+          city: c.city || '',
+          state: c.state || '',
+          country: c.country || 'India',
+          pincode: c.pincode || '',
+          source: c.source || 'Direct',
+          assignedEmployee: c.assignedEmployee || '-',
+          creditLimit: Number(c.creditLimit) || 0,
+          currentBalance: Number(c.currentBalance) || 0,
+          status: c.isActive === false ? 'Inactive' : (c.status || 'Active'),
+          notes: c.notes || '',
+          totalOrdersValue: 0,
+          totalServiceTickets: 0,
+          createdAt: c.createdAt ? String(c.createdAt).split('T')[0] : '-',
+        }))
+      );
+    } catch {
+      message.error('Failed to load customers');
+    }
+  };
+
+  useEffect(() => {
+    fetchCustomers();
+  }, []);
   const [followUps, setFollowUps] = useState<CustomerFollowUp[]>(INITIAL_FOLLOW_UPS);
   const [communications, setCommunications] = useState<CustomerCommunication[]>(INITIAL_COMMUNICATIONS);
 
@@ -194,68 +237,43 @@ export const CustomerManagementPage: React.FC = () => {
     setIsAddEditModalOpen(true);
   };
 
-  const handleSaveCustomer = (values: any) => {
-    if (!editingCustomer) {
-      const isDuplicate = customers.some(
-        c => c.email.toLowerCase() === values.email.toLowerCase() || c.phone === values.phone
-      );
-      if (isDuplicate) {
-        message.error('A customer with this email or phone number already exists!');
-        return;
+  const handleSaveCustomer = async (values: any) => {
+    try {
+      if (!editingCustomer) {
+        await customerService.create({
+          name: values.companyName || values.name,
+          email: values.email || undefined,
+          phone: values.phone || undefined,
+          mobile: values.alternatePhone || undefined,
+          address: values.address || undefined,
+          city: values.city || undefined,
+          state: values.state || undefined,
+          country: values.country || 'India',
+        });
+        message.success('New customer account created successfully!');
+      } else {
+        await customerService.update(editingCustomer.id, {
+          name: values.companyName || values.name,
+          companyName: values.companyName || values.name,
+          contactPerson: values.contactPerson,
+          email: values.email,
+          phone: values.phone,
+          alternatePhone: values.alternatePhone,
+          gstNumber: values.gstNumber,
+          address: values.address,
+          city: values.city,
+          state: values.state,
+          country: values.country,
+          pincode: values.pincode,
+          notes: values.notes,
+        });
+        message.success('Customer details updated successfully!');
       }
-
-      const newCust: ExtendedCustomer = {
-        id: `cust-${Date.now()}`,
-        code: `CUST-00${customers.length + 1}`,
-        name: values.companyName || values.name,
-        companyName: values.companyName || values.name,
-        contactPerson: values.contactPerson,
-        email: values.email,
-        phone: values.phone,
-        alternatePhone: values.alternatePhone,
-        gstNumber: values.gstNumber || 'N/A',
-        panNumber: values.panNumber || 'N/A',
-        type: values.type || 'Business',
-        category: values.category || 'Enterprise',
-        address: values.address || '',
-        city: values.city || '',
-        state: values.state || '',
-        country: values.country || 'India',
-        pincode: values.pincode || '',
-        source: values.source || 'Direct',
-        assignedEmployee: values.assignedEmployee || 'Vikram Seth',
-        creditLimit: Number(values.creditLimit) || 0,
-        currentBalance: 0,
-        status: values.status || 'Active',
-        notes: values.notes || '',
-        totalOrdersValue: 0,
-        totalServiceTickets: 0,
-        createdAt: new Date().toISOString().split('T')[0],
-      };
-
-      setCustomers([newCust, ...customers]);
-      message.success('New customer account created successfully!');
-    } else {
-      setCustomers(prev =>
-        prev.map(c =>
-          c.id === editingCustomer.id
-            ? {
-                ...c,
-                ...values,
-                name: values.companyName || values.name,
-                companyName: values.companyName || values.name,
-                creditLimit: Number(values.creditLimit) || 0,
-              }
-            : c
-        )
-      );
-      if (selectedCustomer?.id === editingCustomer.id) {
-        setSelectedCustomer(prev => (prev ? { ...prev, ...values, name: values.companyName || values.name } : null));
-      }
-      message.success('Customer details updated successfully!');
+      handleCloseAddEditModal();
+      fetchCustomers();
+    } catch (err: any) {
+      message.error(err?.response?.data?.message || 'Failed to save customer');
     }
-
-    handleCloseAddEditModal();
   };
 
   const handleDeleteCustomer = (id: string) => {
@@ -265,12 +283,17 @@ export const CustomerManagementPage: React.FC = () => {
       okText: 'Yes, Delete',
       okType: 'danger',
       cancelText: 'Cancel',
-      onOk: () => {
-        setCustomers(prev => prev.filter(c => c.id !== id));
-        if (selectedCustomer?.id === id) {
-          setIsProfileDrawerOpen(false);
+      onOk: async () => {
+        try {
+          await customerService.remove(id);
+          if (selectedCustomer?.id === id) {
+            setIsProfileDrawerOpen(false);
+          }
+          message.success('Customer removed successfully.');
+          fetchCustomers();
+        } catch {
+          message.error('Failed to delete customer.');
         }
-        message.success('Customer removed successfully.');
       },
     });
   };

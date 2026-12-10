@@ -1,12 +1,13 @@
-﻿import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { workOrderService } from '../../services/workOrderService';
 import {
+  App,
   Table,
   Button,
   Input,
   Modal,
   Form,
   Select,
-  message,
   Space,
   Tag,
   Dropdown,
@@ -35,64 +36,57 @@ import {
 export interface ServiceOrderItem {
   key: string;
   orderId: string;
+  quotationNumber?: string;
   customerName: string;
+  customerContact?: string;
+  serviceCategory?: string;
   serviceType: string;
   status: 'Active / Approved' | 'Pending Review' | 'In Progress' | 'Completed';
+  approvedAmount?: number;
   orderDate: string;
   assignedEmployee: string;
   details?: string;
 }
 
-const INITIAL_SERVICE_ORDERS: ServiceOrderItem[] = [
-  {
-    key: '1',
-    orderId: 'SO-001',
-    customerName: 'Apex Precision Tools',
-    serviceType: 'Machine Repair',
-    status: 'Active / Approved',
-    orderDate: '21-11-2026',
-    assignedEmployee: 'Murugan K',
-    details: 'Hydraulic leak inspection and high precision spindle repair.',
-  },
-  {
-    key: '2',
-    orderId: 'SO-002',
-    customerName: 'ABC Industries',
-    serviceType: 'AC Maintenance',
-    status: 'Pending Review',
-    orderDate: '21-11-2026',
-    assignedEmployee: 'Compliance HQ',
-    details: 'HVAC cooling tower chemical descaling and airflow compliance test.',
-  },
-  {
-    key: '3',
-    orderId: 'SO-003',
-    customerName: 'Sri Traders',
-    serviceType: 'Installation',
-    status: 'In Progress',
-    orderDate: '20-11-2026',
-    assignedEmployee: 'Suresh R',
-    details: 'Three-phase stabilizer and inverter installation work.',
-  },
-  {
-    key: '4',
-    orderId: 'SO-004',
-    customerName: 'Global Tech',
-    serviceType: 'Electrical Repair',
-    status: 'Completed',
-    orderDate: '19-11-2026',
-    assignedEmployee: 'Finance Lead',
-    details: 'Main circuit breaker replacement and load balancing signed off.',
-  },
-];
+const INITIAL_SERVICE_ORDERS: ServiceOrderItem[] = [];
 
 export const ServiceOrdersPage: React.FC = () => {
+  const { message } = App.useApp();
   const [orderList, setOrderList] = useState<ServiceOrderItem[]>(INITIAL_SERVICE_ORDERS);
   const [searchText, setSearchText] = useState('');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedOrder, setSelectedOrder] = useState<ServiceOrderItem | null>(null);
   const [isViewModalOpen, setIsViewModalOpen] = useState(false);
   const [form] = Form.useForm();
+
+  useEffect(() => {
+    workOrderService.getAll({ limit: 100 }).then((list) => {
+      if (Array.isArray(list)) {
+        const mapped: ServiceOrderItem[] = list.map((wo: any) => ({
+          key: String(wo.id),
+          orderId: wo.orderNumber || `SO-${String(wo.id).slice(-4).toUpperCase()}`,
+          quotationNumber: wo.quotationNumber || wo.serviceRequest?.requestNumber || '-',
+          customerName: wo.customerSite || wo.serviceRequest?.customerName || 'Customer',
+          customerContact: wo.serviceRequest?.customerPhone || '-',
+          serviceCategory: wo.serviceRequest?.serviceCategory || 'Service',
+          serviceType: wo.description || wo.serviceRequest?.serviceType || 'Service Work',
+          status:
+            wo.status === 'COMPLETED' || (wo.progress ?? 0) >= 100
+              ? 'Completed'
+              : wo.status === 'IN_PROGRESS'
+              ? 'In Progress'
+              : wo.status === 'ASSIGNED' || wo.status === 'ACCEPTED'
+              ? 'Active / Approved'
+              : 'Pending Review',
+          approvedAmount: Number(wo.totalCost || 0),
+          orderDate: wo.orderDate ? wo.orderDate.split('T')[0] : '-',
+          assignedEmployee: wo.employeeName || 'Assigned Technician',
+          details: wo.description || wo.notes || '',
+        }));
+        setOrderList(mapped);
+      }
+    }).catch(() => {});
+  }, []);
 
   const handleExportExcel = () => {
     message.success('Exporting Service Orders to Excel...');
@@ -433,160 +427,202 @@ export const ServiceOrdersPage: React.FC = () => {
           overflow: 'hidden',
         }}
       >
+        <div
+          style={{
+            padding: '14px 18px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 12,
+            flexWrap: 'wrap',
+            borderBottom: '1px solid #ECE8F6',
+            backgroundColor: '#FFFFFF',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <Wrench size={18} color="#4C1D95" />
+            <span style={{ fontSize: 16, fontWeight: 800, color: '#1E1B4B' }}>
+              Service Orders Directory
+            </span>
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+            <Input
+              placeholder="Search by Order No, Quotation, Customer..."
+              prefix={<Search size={14} color="#6B7280" />}
+              value={searchText}
+              onChange={(e) => setSearchText(e.target.value)}
+              style={{
+                width: 260,
+                borderRadius: 10,
+                border: '1px solid #E2E8F0',
+              }}
+            />
+          </div>
+        </div>
+
         <div style={{ overflowX: 'auto', width: '100%' }}>
           <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
             <thead>
-              <tr style={{ background: 'linear-gradient(135deg, #4C1D95 0%, #3B0764 100%)', color: '#FFFFFF' }}>
-                <th style={{ padding: '12px 14px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                  Order ID
-                </th>
-                <th style={{ padding: '12px 14px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                  Customer Name
-                </th>
-                <th style={{ padding: '12px 14px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                  Service Type
-                </th>
-                <th style={{ padding: '12px 14px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                  Status
-                </th>
-                <th style={{ padding: '12px 14px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                  Order Date
-                </th>
-                <th style={{ padding: '12px 14px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                  Assigned Employee
-                </th>
-                <th style={{ padding: '12px 14px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px', textAlign: 'center' }}>
-                  Actions
-                </th>
+              <tr style={{ background: 'linear-gradient(135deg, #5B21B6 0%, #4C1D95 100%)', color: '#FFFFFF' }}>
+                <th style={{ padding: '12px 14px', fontSize: 12, fontWeight: 700 }}>Service Order No</th>
+                <th style={{ padding: '12px 14px', fontSize: 12, fontWeight: 700 }}>Quotation No</th>
+                <th style={{ padding: '12px 14px', fontSize: 12, fontWeight: 700 }}>Customer Name</th>
+                <th style={{ padding: '12px 14px', fontSize: 12, fontWeight: 700 }}>Customer Contact</th>
+                <th style={{ padding: '12px 14px', fontSize: 12, fontWeight: 700 }}>Service Category</th>
+                <th style={{ padding: '12px 14px', fontSize: 12, fontWeight: 700 }}>Service Type</th>
+                <th style={{ padding: '12px 14px', fontSize: 12, fontWeight: 700 }}>Order Date</th>
+                <th style={{ padding: '12px 14px', fontSize: 12, fontWeight: 700 }}>Approved Amount</th>
+                <th style={{ padding: '12px 14px', fontSize: 12, fontWeight: 700 }}>Order Status</th>
+                <th style={{ padding: '12px 14px', fontSize: 12, fontWeight: 700, textAlign: 'center' }}>Action</th>
               </tr>
             </thead>
             <tbody>
               {filteredRecords.length === 0 ? (
                 <tr>
-                  <td colSpan={7} style={{ textAlign: 'center', padding: '36px 0', color: '#6B7280' }}>
+                  <td colSpan={10} style={{ textAlign: 'center', padding: '36px 0', color: '#6B7280' }}>
                     No matching service orders found.
                   </td>
                 </tr>
               ) : (
-                filteredRecords.map((item, index) => (
-                  <tr
-                    key={item.key}
-                    style={{
-                      borderBottom: '1px solid #F3F4F6',
-                      backgroundColor: index % 2 === 0 ? '#FFFFFF' : '#FAF9FE',
-                      transition: 'background-color 0.2s',
-                    }}
-                  >
-                    {/* Order ID */}
-                    <td style={{ padding: '12px 14px' }}>
-                      <span
-                        style={{
-                          backgroundColor: '#F3E8FF',
-                          color: '#4C1D95',
-                          fontWeight: 800,
-                          fontSize: 11,
-                          padding: '4px 10px',
-                          borderRadius: 14,
-                          display: 'inline-block',
-                          letterSpacing: '0.2px',
-                        }}
-                      >
+                filteredRecords.map((item, index) => {
+                  return (
+                    <tr
+                      key={item.key}
+                      style={{
+                        borderBottom: '1px solid #F3F4F6',
+                        backgroundColor: index % 2 === 0 ? '#FFFFFF' : '#FAF9FE',
+                        transition: 'background-color 0.2s',
+                      }}
+                    >
+                      <td style={{ padding: '12px 14px', fontSize: 13, fontWeight: 700, color: '#1E1B4B', whiteSpace: 'nowrap' }}>
                         {item.orderId}
-                      </span>
-                    </td>
-
-                    {/* Customer Name */}
-                    <td style={{ padding: '12px 14px' }}>
-                      <span style={{ fontWeight: 800, color: '#1E1B4B', fontSize: 12.5 }}>
+                      </td>
+                      <td style={{ padding: '12px 14px', fontSize: 13, fontWeight: 600, color: '#4C1D95', whiteSpace: 'nowrap' }}>
+                        {item.quotationNumber}
+                      </td>
+                      <td style={{ padding: '12px 14px', fontWeight: 600, color: '#1E1B4B', fontSize: 13 }}>
                         {item.customerName}
-                      </span>
-                    </td>
-
-                    {/* Service Type */}
-                    <td style={{ padding: '12px 14px' }}>
-                      <span
-                        style={{
-                          fontSize: 12,
-                          color: '#374151',
-                          fontWeight: 600,
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: 6,
-                        }}
-                      >
-                        <Wrench size={12} color="#4C1D95" />
+                      </td>
+                      <td style={{ padding: '12px 14px', fontSize: 13, color: '#374151' }}>
+                        {item.customerContact}
+                      </td>
+                      <td style={{ padding: '12px 14px', fontSize: 13, color: '#374151' }}>
+                        {item.serviceCategory}
+                      </td>
+                      <td style={{ padding: '12px 14px', fontSize: 13, fontWeight: 600, color: '#1F2937' }}>
                         {item.serviceType}
-                      </span>
-                    </td>
-
-                    {/* Status */}
-                    <td style={{ padding: '12px 14px' }}>
-                      {renderStatusBadge(item.status)}
-                    </td>
-
-                    {/* Order Date */}
-                    <td style={{ padding: '12px 14px' }}>
-                      <span
-                        style={{
-                          fontSize: 12,
-                          color: '#374151',
-                          fontWeight: 600,
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: 6,
-                        }}
-                      >
-                        <Calendar size={13} color="#9CA3AF" />
+                      </td>
+                      <td style={{ padding: '12px 14px', fontSize: 12.5, color: '#374151', whiteSpace: 'nowrap' }}>
                         {item.orderDate}
-                      </span>
-                    </td>
-
-                    {/* Assigned Employee */}
-                    <td style={{ padding: '12px 14px' }}>
-                      <span
-                        style={{
-                          fontSize: 12,
-                          color: '#374151',
-                          fontWeight: 600,
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: 6,
-                        }}
-                      >
-                        <User size={13} color="#4C1D95" />
-                        {item.assignedEmployee}
-                      </span>
-                    </td>
-
-                    {/* Actions */}
-                    <td style={{ padding: '12px 14px', textAlign: 'center' }}>
-                      <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                        <Button
-                          size="small"
-                          onClick={() => {
-                            setSelectedOrder(item);
-                            setIsViewModalOpen(true);
-                          }}
-                          style={{
-                            borderRadius: 16,
-                            borderColor: '#DDD6FE',
-                            color: '#4C1D95',
-                            fontSize: 11,
-                            fontWeight: 700,
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: 4,
-                            padding: '0 10px',
-                            height: 28,
-                            backgroundColor: '#FAF5FF',
-                          }}
-                        >
-                          <Eye size={12} /> View <ChevronDown size={11} />
-                        </Button>
-                      </div>
-                    </td>
-                  </tr>
-                ))
+                      </td>
+                      <td style={{ padding: '12px 14px', fontSize: 13, fontWeight: 700, color: '#1E1B4B', whiteSpace: 'nowrap' }}>
+                        ₹{Number(item.approvedAmount || 0).toLocaleString('en-IN')}
+                      </td>
+                      <td style={{ padding: '12px 14px' }}>
+                        {renderStatusBadge(item.status)}
+                      </td>
+                      <td style={{ padding: '12px 14px', textAlign: 'center', whiteSpace: 'nowrap' }}>
+                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                          <Button
+                            size="small"
+                            onClick={() => {
+                              setSelectedOrder(item);
+                              setIsViewModalOpen(true);
+                            }}
+                            style={{
+                              borderRadius: 8,
+                              border: 'none',
+                              color: '#FFFFFF',
+                              fontSize: 11.5,
+                              fontWeight: 700,
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: 4,
+                              padding: '0 10px',
+                              height: 28,
+                              backgroundColor: '#5B21B6',
+                            }}
+                          >
+                            <Eye size={12} /> View
+                          </Button>
+                          <Button
+                            size="small"
+                            onClick={() => {
+                              setSelectedOrder(item);
+                              setIsViewModalOpen(true);
+                            }}
+                            style={{
+                              borderRadius: 8,
+                              border: 'none',
+                              color: '#FFFFFF',
+                              fontSize: 11.5,
+                              fontWeight: 700,
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: 4,
+                              padding: '0 10px',
+                              height: 28,
+                              backgroundColor: '#0284C7',
+                            }}
+                          >
+                            Edit
+                          </Button>
+                          <Button
+                            size="small"
+                            onClick={() => message.success(`Downloading PDF for ${item.orderId}...`)}
+                            style={{
+                              borderRadius: 8,
+                              border: '1px solid #DDD6FE',
+                              color: '#4C1D95',
+                              fontSize: 11.5,
+                              fontWeight: 700,
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: 4,
+                              padding: '0 10px',
+                              height: 28,
+                              backgroundColor: '#FAF5FF',
+                            }}
+                          >
+                            <Download size={12} /> PDF
+                          </Button>
+                          <Button
+                            size="small"
+                            onClick={async () => {
+                              try {
+                                await workOrderService.create({
+                                  customerSite: item.customerName,
+                                  orderDate: new Date().toISOString().split('T')[0],
+                                  priority: 'MEDIUM',
+                                  description: item.serviceType,
+                                  notes: `From Service Order ${item.orderId}`,
+                                });
+                                message.success(`Work Order created for ${item.orderId}`);
+                              } catch {
+                                message.error('Failed to create Work Order');
+                              }
+                            }}
+                            style={{
+                              borderRadius: 8,
+                              border: 'none',
+                              color: '#FFFFFF',
+                              fontSize: 11.5,
+                              fontWeight: 700,
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: 4,
+                              padding: '0 10px',
+                              height: 28,
+                              backgroundColor: '#059669',
+                            }}
+                          >
+                            Create Work Order
+                          </Button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })
               )}
             </tbody>
           </table>

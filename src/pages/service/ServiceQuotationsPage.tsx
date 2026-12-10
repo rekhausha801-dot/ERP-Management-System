@@ -1,4 +1,5 @@
-﻿import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { quotationService } from '../../services/quotationService';
 import {
   Row,
   Col,
@@ -13,7 +14,7 @@ import {
   Select,
   DatePicker,
   Descriptions,
-  message,
+  App,
   Dropdown,
   Tooltip,
 } from 'antd';
@@ -133,12 +134,39 @@ const INITIAL_QUOTATIONS: ServiceQuotation[] = [
 ];
 
 export const ServiceQuotationsPage: React.FC = () => {
-  const [data, setData] = useState<ServiceQuotation[]>(INITIAL_QUOTATIONS);
+  const { message } = App.useApp();
+  const [data, setData] = useState<ServiceQuotation[]>([]);
   const [search, setSearch] = useState('');
   const [selectedQuote, setSelectedQuote] = useState<ServiceQuotation | null>(null);
   const [viewModalOpen, setViewModalOpen] = useState(false);
   const [addModalOpen, setAddModalOpen] = useState(false);
   const [form] = Form.useForm();
+
+  useEffect(() => {
+    quotationService.getAll({ limit: 100 }).then((list) => {
+      if (Array.isArray(list)) {
+        const mapped: ServiceQuotation[] = list.map((q: any) => ({
+          key: String(q.id),
+          quotationNo: q.quotationNumber || `SQ-${String(q.id).slice(-4).toUpperCase()}`,
+          quotationType: q.quotationType === 'Purchasing' ? 'Purchasing' : 'Providing',
+          customerName: q.customer?.name || 'Customer',
+          serviceCategory: q.serviceCategory || 'Service',
+          serviceType: q.serviceType || q.notes || 'Service Work',
+          quotationDate: q.quotationDate ? q.quotationDate.split('T')[0] : '-',
+          validUntil: q.validUntil ? q.validUntil.split('T')[0] : '-',
+          totalAmount: `₹${Number(q.total || 0).toLocaleString('en-IN')}`,
+          rawAmount: Number(q.total || 0),
+          status:
+            q.status === 'CONFIRMED'
+              ? 'Approved'
+              : q.status === 'CANCELLED'
+              ? 'Rejected'
+              : 'Draft',
+        }));
+        setData(mapped);
+      }
+    }).catch(() => {});
+  }, []);
 
   // Filtered
   const filtered = data.filter((item) =>
@@ -149,12 +177,12 @@ export const ServiceQuotationsPage: React.FC = () => {
   );
 
   // Statistics Calculation
-  const totalCount = 48; // Preserving enterprise total
-  const draftCount = data.filter((d) => d.status === 'Draft').length + 7;
-  const sentCount = data.filter((d) => d.status === 'Sent').length + 11;
-  const approvedCount = data.filter((d) => d.status === 'Approved').length + 23;
-  const rejectedCount = data.filter((d) => d.status === 'Rejected').length + 5;
-  const expiredCount = data.filter((d) => d.status === 'Expired').length + 3;
+  const totalCount = data.length;
+  const draftCount = data.filter((d) => d.status === 'Draft').length;
+  const sentCount = data.filter((d) => d.status === 'Sent').length;
+  const approvedCount = data.filter((d) => d.status === 'Approved').length;
+  const rejectedCount = data.filter((d) => d.status === 'Rejected').length;
+  const expiredCount = data.filter((d) => d.status === 'Expired').length;
 
   const handleAccept = (quote: ServiceQuotation) => {
     setData((prev) =>
@@ -178,24 +206,125 @@ export const ServiceQuotationsPage: React.FC = () => {
     setViewModalOpen(false);
   };
 
-  const handleAddSubmit = (values: any) => {
-    const newQuote: ServiceQuotation = {
-      key: String(Date.now()),
-      quotationNo: `SQ-2026-00${data.length + 1}`,
-      quotationType: values.quotationType || 'Providing',
-      customerName: values.customerName,
-      serviceCategory: values.serviceCategory,
-      serviceType: values.serviceType,
-      quotationDate: values.quotationDate ? values.quotationDate.format('DD-MM-YYYY') : '18-11-2026',
-      validUntil: values.validUntil ? values.validUntil.format('DD-MM-YYYY') : '30-11-2026',
-      totalAmount: `₹${Number(values.totalAmount).toLocaleString()}`,
-      rawAmount: Number(values.totalAmount),
-      status: 'Draft',
-    };
-    setData([newQuote, ...data]);
-    message.success('New service quotation created successfully!');
-    setAddModalOpen(false);
-    form.resetFields();
+  const handleAddSubmit = async (values: any) => {
+    try {
+      const created = await quotationService.create({
+        customerId: values.customerId || 'default-customer',
+        quotationDate: values.quotationDate ? values.quotationDate.format('YYYY-MM-DD') : new Date().toISOString().split('T')[0],
+        validUntil: values.validUntil ? values.validUntil.format('YYYY-MM-DD') : undefined,
+        quotationType: values.quotationType || 'Providing',
+        serviceCategory: values.serviceCategory,
+        serviceType: values.serviceType,
+        serviceLocation: values.serviceLocation,
+        priority: values.priority || 'MEDIUM',
+        terms: values.terms,
+        notes: values.notes || values.serviceDescription,
+        items: [
+          {
+            description: values.serviceDescription || values.serviceType || 'Service Quotation',
+            quantity: Number(values.quantity) || 1,
+            unitPrice: Number(values.totalAmount) || 0,
+            taxRate: Number(values.taxRate) || 0,
+            discount: Number(values.discount) || 0,
+          },
+        ],
+      });
+      const newQuote: ServiceQuotation = {
+        key: String(created?.id || Date.now()),
+        quotationNo: created?.quotationNumber || `SQ-2026-00${data.length + 1}`,
+        quotationType: values.quotationType || 'Providing',
+        customerName: values.customerName,
+        serviceCategory: values.serviceCategory,
+        serviceType: values.serviceType,
+        quotationDate: values.quotationDate ? values.quotationDate.format('DD-MM-YYYY') : new Date().toISOString().split('T')[0],
+        validUntil: values.validUntil ? values.validUntil.format('DD-MM-YYYY') : '-',
+        totalAmount: `₹${Number(values.totalAmount).toLocaleString()}`,
+        rawAmount: Number(values.totalAmount),
+        status: 'Draft',
+      };
+      setData([newQuote, ...data]);
+      message.success('New service quotation created successfully!');
+      setAddModalOpen(false);
+      form.resetFields();
+    } catch {
+      message.error('Failed to create quotation');
+    }
+  };
+
+  const handleDownloadPdf = (record: ServiceQuotation) => {
+    const win = window.open('', '_blank', 'width=850,height=900');
+    if (!win) {
+      message.error('Please allow popups to download the PDF');
+      return;
+    }
+    win.document.write(`
+      <html>
+        <head>
+          <title>Quotation - ${record.quotationNo}</title>
+          <style>
+            body { font-family: Arial, sans-serif; padding: 36px; color: #1E293B; }
+            .header { display: flex; justify-content: space-between; border-bottom: 2px solid #5B21B6; padding-bottom: 16px; margin-bottom: 24px; }
+            .title { color: #5B21B6; font-size: 24px; font-weight: bold; }
+            .meta { text-align: right; font-size: 13px; }
+            table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+            th, td { border: 1px solid #E2E8F0; padding: 10px 14px; text-align: left; font-size: 13px; }
+            th { background: #F5F3FF; color: #4C1D95; }
+            .total { text-align: right; font-size: 18px; font-weight: bold; color: #4C1D95; margin-top: 20px; }
+            .footer { margin-top: 48px; display: flex; justify-content: space-between; font-size: 12px; color: #64748B; }
+            .actions { display: flex; gap: 10px; justify-content: flex-end; margin-bottom: 20px; }
+            .btn { padding: 8px 16px; border-radius: 8px; border: none; font-weight: bold; cursor: pointer; font-size: 13px; text-decoration: none; }
+            .btn-pdf { background: #5B21B6; color: #fff; }
+            .btn-wa { background: #16A34A; color: #fff; }
+            @media print { .actions { display: none; } }
+          </style>
+        </head>
+        <body>
+          <div class="actions">
+            <button class="btn btn-pdf" onclick="window.print()">Print / Save PDF</button>
+            <button class="btn btn-wa" onclick="window.open('https://wa.me/?text=${encodeURIComponent(
+              `*Service Quotation: ${record.quotationNo}*\nCustomer: ${record.customerName}\nService: ${record.serviceCategory} - ${record.serviceType}\nTotal Amount: ${record.totalAmount}\nValid Until: ${record.validUntil}\nStatus: ${record.status}`
+            )}', '_blank')">Share on WhatsApp</button>
+          </div>
+          <div class="header">
+            <div>
+              <div class="title">SERVICE QUOTATION</div>
+              <div>PQR Solutions &amp; Services</div>
+            </div>
+            <div class="meta">
+              <div><strong>Quotation No:</strong> ${record.quotationNo}</div>
+              <div><strong>Date:</strong> ${record.quotationDate}</div>
+              <div><strong>Valid Until:</strong> ${record.validUntil}</div>
+              <div><strong>Status:</strong> ${record.status}</div>
+            </div>
+          </div>
+          <div><strong>Customer:</strong> ${record.customerName}</div>
+          <div><strong>Quotation Type:</strong> ${record.quotationType}</div>
+          <table>
+            <thead>
+              <tr>
+                <th>Service Category</th>
+                <th>Service Type</th>
+                <th>Total Amount</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>${record.serviceCategory}</td>
+                <td>${record.serviceType}</td>
+                <td>${record.totalAmount}</td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="total">Grand Total: ${record.totalAmount}</div>
+          <div class="footer">
+            <div>Terms &amp; Conditions apply.</div>
+            <div>Authorized Signature</div>
+          </div>
+          <script>window.onload = function() { window.print(); };</script>
+        </body>
+      </html>
+    `);
+    win.document.close();
   };
 
   const columns = [
@@ -376,7 +505,20 @@ export const ServiceQuotationsPage: React.FC = () => {
                 type="text"
                 size="small"
                 icon={<Download size={16} color="#3B82F6" />}
-                onClick={() => message.success(`Downloading ${record.quotationNo}...`)}
+                onClick={() => handleDownloadPdf(record)}
+              />
+            </Tooltip>
+            <Tooltip title="Share via WhatsApp">
+              <Button
+                type="text"
+                size="small"
+                icon={<Send size={15} color="#16A34A" />}
+                onClick={() => {
+                  const text = encodeURIComponent(
+                    `*Service Quotation: ${record.quotationNo}*\nCustomer: ${record.customerName}\nService: ${record.serviceCategory} - ${record.serviceType}\nTotal Amount: ${record.totalAmount}\nValid Until: ${record.validUntil}\nStatus: ${record.status}`
+                  );
+                  window.open(`https://wa.me/?text=${text}`, '_blank');
+                }}
               />
             </Tooltip>
             <Dropdown menu={{ items: moreItems }} placement="bottomRight" trigger={['click']}>
@@ -473,7 +615,7 @@ export const ServiceQuotationsPage: React.FC = () => {
         }}
       >
         {/* Total Quotations */}
-        <Card bordered={false}  style={{
+        <Card variant="borderless"  style={{
             borderRadius: 20,
             boxShadow: '0 10px 30px rgba(15, 23, 42, 0.08), 0 2px 8px rgba(15, 23, 42, 0.04)',
             border: '1px solid rgba(226, 232, 240, 0.8)',
@@ -503,7 +645,7 @@ export const ServiceQuotationsPage: React.FC = () => {
         </Card>
 
         {/* Draft Quotations */}
-        <Card bordered={false}  style={{
+        <Card variant="borderless"  style={{
             borderRadius: 20,
             boxShadow: '0 10px 30px rgba(15, 23, 42, 0.08), 0 2px 8px rgba(15, 23, 42, 0.04)',
             border: '1px solid rgba(226, 232, 240, 0.8)',
@@ -533,7 +675,7 @@ export const ServiceQuotationsPage: React.FC = () => {
         </Card>
 
         {/* Sent Quotations */}
-        <Card bordered={false}  style={{
+        <Card variant="borderless"  style={{
             borderRadius: 20,
             boxShadow: '0 10px 30px rgba(15, 23, 42, 0.08), 0 2px 8px rgba(15, 23, 42, 0.04)',
             border: '1px solid rgba(226, 232, 240, 0.8)',
@@ -563,7 +705,7 @@ export const ServiceQuotationsPage: React.FC = () => {
         </Card>
 
         {/* Approved Quotations */}
-        <Card bordered={false}  style={{
+        <Card variant="borderless"  style={{
             borderRadius: 20,
             boxShadow: '0 10px 30px rgba(15, 23, 42, 0.08), 0 2px 8px rgba(15, 23, 42, 0.04)',
             border: '1px solid rgba(226, 232, 240, 0.8)',
@@ -593,7 +735,7 @@ export const ServiceQuotationsPage: React.FC = () => {
         </Card>
 
         {/* Rejected Quotations */}
-        <Card bordered={false}  style={{
+        <Card variant="borderless"  style={{
             borderRadius: 20,
             boxShadow: '0 10px 30px rgba(15, 23, 42, 0.08), 0 2px 8px rgba(15, 23, 42, 0.04)',
             border: '1px solid rgba(226, 232, 240, 0.8)',
@@ -623,7 +765,7 @@ export const ServiceQuotationsPage: React.FC = () => {
         </Card>
 
         {/* Expired Quotations */}
-        <Card bordered={false}  style={{
+        <Card variant="borderless"  style={{
             borderRadius: 20,
             boxShadow: '0 10px 30px rgba(15, 23, 42, 0.08), 0 2px 8px rgba(15, 23, 42, 0.04)',
             border: '1px solid rgba(226, 232, 240, 0.8)',
@@ -653,7 +795,7 @@ export const ServiceQuotationsPage: React.FC = () => {
         </Card>
 
         {/* Total Quotation Value */}
-        <Card bordered={false}  style={{
+        <Card variant="borderless"  style={{
             borderRadius: 20,
             boxShadow: '0 10px 30px rgba(15, 23, 42, 0.08), 0 2px 8px rgba(15, 23, 42, 0.04)',
             border: '1px solid rgba(226, 232, 240, 0.8)',
@@ -1063,7 +1205,7 @@ export const ServiceQuotationsPage: React.FC = () => {
 
                           <Tooltip title="Download PDF">
                             <button
-                              onClick={() => message.success(`Downloading ${record.quotationNo}...`)}
+                              onClick={() => handleDownloadPdf(record)}
                               style={{
                                 border: 'none',
                                 background: '#EFF6FF',
@@ -1210,7 +1352,28 @@ export const ServiceQuotationsPage: React.FC = () => {
         footer={null}
         width={620}
       >
-        <Form form={form} layout="vertical" onFinish={handleAddSubmit} style={{ marginTop: 16 }}>
+        <Form
+          form={form}
+          layout="vertical"
+          onFinish={handleAddSubmit}
+          onValuesChange={(changed, all) => {
+            if ('totalAmount' in changed) return;
+            const num = (v: any) => parseFloat(String(v ?? 0).replace(/[^\d.-]/g, '')) || 0;
+            const qty = num(all.quantity) || 1;
+            const unitPrice = num(all.unitPrice);
+            const serviceCharges = num(all.serviceCharges);
+            const labourCharges = num(all.labourCharges);
+            const spareParts = num(all.sparePartsCharges);
+            const additional = num(all.additionalCharges);
+            const discount = num(all.discount);
+            const taxRate = num(all.taxRate);
+            const subtotal = qty * unitPrice + serviceCharges + labourCharges + spareParts + additional;
+            const taxable = Math.max(0, subtotal - discount);
+            const grandTotal = Math.round(taxable + (taxable * taxRate) / 100);
+            form.setFieldsValue({ totalAmount: grandTotal });
+          }}
+          style={{ marginTop: 16 }}
+        >
           <Row gutter={12}>
             <Col span={12}>
               <Form.Item label="Quotation Type" name="quotationType" initialValue="Providing" rules={[{ required: true }]}>
@@ -1258,14 +1421,121 @@ export const ServiceQuotationsPage: React.FC = () => {
             </Col>
           </Row>
 
-          <Form.Item label="Total Estimated Amount (₹)" name="totalAmount" rules={[{ required: true }]}>
-            <Input type="number" placeholder="15000" prefix="₹" />
+          <Row gutter={12}>
+            <Col span={8}>
+              <Form.Item label="Customer Contact" name="customerContact">
+                <Input placeholder="e.g. +91 9876543210" />
+              </Form.Item>
+            </Col>
+            <Col span={8}>
+              <Form.Item label="Email" name="customerEmail">
+                <Input placeholder="e.g. contact@company.com" />
+              </Form.Item>
+            </Col>
+            <Col span={8}>
+              <Form.Item label="Address" name="customerAddress">
+                <Input placeholder="Customer address" />
+              </Form.Item>
+            </Col>
+          </Row>
+
+          <Row gutter={12}>
+            <Col span={12}>
+              <Form.Item label="Service Location" name="serviceLocation">
+                <Input placeholder="e.g. Plant 2, Ambattur" />
+              </Form.Item>
+            </Col>
+            <Col span={6}>
+              <Form.Item label="Priority" name="priority" initialValue="MEDIUM">
+                <Select>
+                  <Select.Option value="LOW">Low</Select.Option>
+                  <Select.Option value="MEDIUM">Medium</Select.Option>
+                  <Select.Option value="HIGH">High</Select.Option>
+                  <Select.Option value="CRITICAL">Critical</Select.Option>
+                </Select>
+              </Form.Item>
+            </Col>
+            <Col span={3}>
+              <Form.Item label="Qty" name="quantity" initialValue={1}>
+                <Input inputMode="numeric" />
+              </Form.Item>
+            </Col>
+            <Col span={3}>
+              <Form.Item label="Unit Price" name="unitPrice" initialValue={0}>
+                <Input inputMode="numeric" />
+              </Form.Item>
+            </Col>
+          </Row>
+
+          <Form.Item label="Service Description" name="serviceDescription">
+            <Input.TextArea rows={2} placeholder="Describe the service scope..." />
+          </Form.Item>
+
+          <Row gutter={12}>
+            <Col span={6}>
+              <Form.Item label="Service Charges (₹)" name="serviceCharges" initialValue={0}>
+                <Input inputMode="numeric" prefix="₹" />
+              </Form.Item>
+            </Col>
+            <Col span={6}>
+              <Form.Item label="Labour Charges (₹)" name="labourCharges" initialValue={0}>
+                <Input inputMode="numeric" prefix="₹" />
+              </Form.Item>
+            </Col>
+            <Col span={6}>
+              <Form.Item label="Spare Parts (₹)" name="sparePartsCharges" initialValue={0}>
+                <Input inputMode="numeric" prefix="₹" />
+              </Form.Item>
+            </Col>
+            <Col span={6}>
+              <Form.Item label="Additional (₹)" name="additionalCharges" initialValue={0}>
+                <Input inputMode="numeric" prefix="₹" />
+              </Form.Item>
+            </Col>
+          </Row>
+
+          <Row gutter={12}>
+            <Col span={8}>
+              <Form.Item label="Discount (₹)" name="discount" initialValue={0}>
+                <Input inputMode="numeric" prefix="₹" />
+              </Form.Item>
+            </Col>
+            <Col span={8}>
+              <Form.Item label="Tax / GST (%)" name="taxRate" initialValue={18}>
+                <Input inputMode="numeric" suffix="%" />
+              </Form.Item>
+            </Col>
+            <Col span={8}>
+              <Form.Item label="Total Estimated Amount (₹)" name="totalAmount" rules={[{ required: true }]}>
+                <Input placeholder="15000" prefix="₹" inputMode="numeric" />
+              </Form.Item>
+            </Col>
+          </Row>
+
+          <Row gutter={12}>
+            <Col span={12}>
+              <Form.Item label="Payment Terms" name="paymentTerms">
+                <Input placeholder="e.g. 50% Advance, 50% on Completion" />
+              </Form.Item>
+            </Col>
+            <Col span={12}>
+              <Form.Item label="Terms and Conditions" name="terms">
+                <Input placeholder="Standard warranty & service terms" />
+              </Form.Item>
+            </Col>
+          </Row>
+
+          <Form.Item label="Notes" name="notes">
+            <Input.TextArea rows={2} placeholder="Additional notes (optional)" />
           </Form.Item>
 
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 24 }}>
             <Button onClick={() => setAddModalOpen(false)}>Cancel</Button>
+            <Button htmlType="submit" style={{ borderRadius: 8 }}>
+              Save as Draft
+            </Button>
             <Button type="primary" htmlType="submit" style={{ backgroundColor: '#6E56CF', borderColor: '#6E56CF', borderRadius: 8 }}>
-              Create Quotation
+              Send Quotation
             </Button>
           </div>
         </Form>

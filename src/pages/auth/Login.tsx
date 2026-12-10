@@ -22,6 +22,7 @@ export const Login: React.FC = () => {
   const { login, companies, selectCompany } = useAuth();
   const [form] = Form.useForm();
   const [loading, setLoading] = useState(false);
+  const [loginMode, setLoginMode] = useState<'ADMIN' | 'EMPLOYEE'>('ADMIN');
   const serviceCompany = SAMPLE_COMPANIES.find((c) => c.packageType === 'SERVICE') || SAMPLE_COMPANIES[2];
   const [selectedCompId, setSelectedCompId] = useState<string>(serviceCompany.id);
 
@@ -37,11 +38,20 @@ export const Login: React.FC = () => {
     const password = values.password || '';
 
     try {
-      // 1. Attempt Employee / General Login via Backend REST API
-      const res = await fetch('http://localhost:5000/api/v1/auth/employee/login', {
+      // 1. Attempt Admin or Employee Login via Backend REST API
+      const endpoint =
+        loginMode === 'ADMIN'
+          ? 'http://localhost:5000/api/v1/auth/login'
+          : 'http://localhost:5000/api/v1/auth/employee/login';
+      const payload =
+        loginMode === 'ADMIN'
+          ? { email, password }
+          : { loginId: email, password, companyId: selectedCompId };
+
+      const res = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ loginId: email, password, companyId: selectedCompId }),
+        body: JSON.stringify(payload),
       });
 
       const data = await res.json();
@@ -51,7 +61,13 @@ export const Login: React.FC = () => {
         localStorage.setItem('access_token', authData.tokens.accessToken);
         localStorage.setItem('universal_erp_token', authData.tokens.accessToken);
 
-        const role = authData.user?.role?.toLowerCase() || 'employee';
+        const rawRole = authData.user?.role?.toLowerCase();
+        const role =
+          loginMode === 'EMPLOYEE'
+            ? 'employee'
+            : rawRole === 'admin' || rawRole === 'super_admin'
+            ? 'company_admin'
+            : rawRole || 'company_admin';
         selectCompany(selectedCompId);
         login(authData.user?.email || email, role as any, selectedCompId);
 
@@ -254,6 +270,44 @@ export const Login: React.FC = () => {
               <Layers size={11} color="#6335C2" />
             </div>
             <span>Select Operating Environment</span>
+          </div>
+
+          {/* Admin / Employee Login Toggle */}
+          <div style={{ display: 'flex', gap: 8, marginBottom: 14 }}>
+            <button
+              type="button"
+              onClick={() => setLoginMode('ADMIN')}
+              style={{
+                flex: 1,
+                padding: '9px 12px',
+                borderRadius: 10,
+                border: loginMode === 'ADMIN' ? 'none' : '1px solid #E2E8F0',
+                backgroundColor: loginMode === 'ADMIN' ? '#5B21B6' : '#F8FAFC',
+                color: loginMode === 'ADMIN' ? '#FFFFFF' : '#475569',
+                fontWeight: 700,
+                fontSize: 13,
+                cursor: 'pointer',
+              }}
+            >
+              Admin Login
+            </button>
+            <button
+              type="button"
+              onClick={() => setLoginMode('EMPLOYEE')}
+              style={{
+                flex: 1,
+                padding: '9px 12px',
+                borderRadius: 10,
+                border: loginMode === 'EMPLOYEE' ? 'none' : '1px solid #E2E8F0',
+                backgroundColor: loginMode === 'EMPLOYEE' ? '#5B21B6' : '#F8FAFC',
+                color: loginMode === 'EMPLOYEE' ? '#FFFFFF' : '#475569',
+                fontWeight: 700,
+                fontSize: 13,
+                cursor: 'pointer',
+              }}
+            >
+              Employee Login
+            </button>
           </div>
 
           {/* 3 Environment Tabs matching screenshot */}

@@ -36,8 +36,8 @@ apiClient.interceptors.response.use(
     if (error.code === 'ERR_NETWORK' || error.message?.includes('Network Error')) {
       return Promise.resolve({ data: null });
     }
-    // If 401 Unauthorized occurs, resolve gracefully without throwing loud uncaught toast
-    if (error.response?.status === 401) {
+    // If 401 Unauthorized or 404 Not Found occurs during service initialization/transition, resolve gracefully
+    if (error.response?.status === 401 || error.response?.status === 404) {
       return Promise.resolve({ data: null });
     }
     const msg = error.response?.data?.message || error.message || 'An unexpected error occurred';

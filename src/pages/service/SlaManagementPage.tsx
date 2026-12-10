@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { slaService } from '../../services/slaService';
 import {
   Table,
   Button,
@@ -6,7 +7,7 @@ import {
   Modal,
   Form,
   Select,
-  message,
+  App,
   Space,
   Tag,
 } from 'antd';
@@ -96,31 +97,75 @@ const INITIAL_SLAS: SLARecord[] = [
 ];
 
 export const SlaManagementPage: React.FC = () => {
-  const [slaList, setSlaList] = useState<SLARecord[]>(INITIAL_SLAS);
+  const { message } = App.useApp();
+  const [slaList, setSlaList] = useState<SLARecord[]>([]);
+  const [loading, setLoading] = useState(false);
   const [selectedSla, setSelectedSla] = useState<SLARecord | null>(null);
   const [isViewModalOpen, setIsViewModalOpen] = useState(false);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [form] = Form.useForm();
 
-  const handleCreateNew = (values: any) => {
-    const nextSeq = String(slaList.length + 1).padStart(3, '0');
-    const newRecord: SLARecord = {
-      id: String(Date.now()),
-      slaId: `SLA-${nextSeq}`,
-      serviceType: values.serviceType,
-      slaName: values.slaName,
-      responseTime: values.responseTime || '2 Hours',
-      resolutionTime: values.resolutionTime || '24 Hours',
-      workHours: values.workHours || '9:00 AM - 7:00 PM',
-      priority: values.priority || 'Medium',
-      status: 'Active',
-      description: values.description || 'Service level commitment policy.',
-    };
+  const fetchSlas = async () => {
+    setLoading(true);
+    try {
+      const rows = await slaService.getAll();
+      setSlaList(
+        (Array.isArray(rows) ? rows : []).map((s: any, idx: number) => ({
+          id: s.id,
+          slaId: s.slaId || s.code || `SLA-${String(idx + 1).padStart(3, '0')}`,
+          serviceType: s.serviceType || 'General Maintenance',
+          slaName: s.slaName || s.name || 'SLA Policy',
+          responseTime: s.responseTime ? `${s.responseTime}` : '4 Hours',
+          resolutionTime: s.resolutionTime ? `${s.resolutionTime}` : '24 Hours',
+          workHours: s.workHours || '9:00 AM - 7:00 PM',
+          priority: s.priority || 'Medium',
+          status: s.isActive === false ? 'Inactive' : (s.status || 'Active'),
+          description: s.description || '',
+        }))
+      );
+    } catch {
+      message.error('Failed to load SLA policies');
+    } finally {
+      setLoading(false);
+    }
+  };
 
-    setSlaList([...slaList, newRecord]);
-    message.success(`SLA ${newRecord.slaId} created successfully!`);
-    setIsAddModalOpen(false);
-    form.resetFields();
+  useEffect(() => {
+    fetchSlas();
+  }, []);
+
+  const parseMinutes = (val: any, fallback: number): number => {
+    if (typeof val === 'number') return Math.max(1, Math.round(val));
+    const str = String(val || '').toLowerCase();
+    const num = parseInt(str.replace(/[^0-9]/g, ''), 10);
+    if (!num || isNaN(num)) return fallback;
+    if (str.includes('hour') || str.includes('hr')) return num * 60;
+    if (str.includes('day')) return num * 1440;
+    return num;
+  };
+
+  const handleCreateNew = async (values: any) => {
+    try {
+      const priorityMap: Record<string, string> = {
+        Low: 'LOW',
+        Medium: 'MEDIUM',
+        High: 'HIGH',
+        Critical: 'CRITICAL',
+      };
+      const created = await slaService.create({
+        name: values.slaName,
+        responseTime: parseMinutes(values.responseTime, 120),
+        resolutionTime: parseMinutes(values.resolutionTime, 1440),
+        priority: priorityMap[values.priority] || 'MEDIUM',
+        description: values.description || `${values.serviceType || 'Service'} (${values.workHours || '9:00 AM - 7:00 PM'})`,
+      });
+      message.success(`SLA ${created?.name || ''} created successfully!`);
+      setIsAddModalOpen(false);
+      form.resetFields();
+      fetchSlas();
+    } catch {
+      message.error('Failed to create SLA policy');
+    }
   };
 
   const renderServiceType = (t: string) => {

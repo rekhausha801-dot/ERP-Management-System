@@ -120,28 +120,28 @@ export const TaskManagementPage: React.FC = () => {
       {/* KPI Cards */}
       <Row gutter={[16, 16]} style={{ marginBottom: 20 }}>
         <Col xs={12} sm={6}>
-          <Card bordered={false} style={{ borderRadius: 12 }}>
+          <Card variant="borderless" style={{ borderRadius: 12 }}>
             <Statistic title="Total Work Orders" value={tasks.length} prefix={<CheckSquare size={16} color="#6E56CF" />} valueStyle={{ color: '#19153B', fontWeight: 700 }} />
           </Card>
         </Col>
         <Col xs={12} sm={6}>
-          <Card bordered={false} style={{ borderRadius: 12 }}>
+          <Card variant="borderless" style={{ borderRadius: 12 }}>
             <Statistic title="In Progress" value={tasks.filter(t => t.status === 'In Progress').length} prefix={<Clock size={16} color="#3B82F6" />} valueStyle={{ color: '#3B82F6', fontWeight: 700 }} />
           </Card>
         </Col>
         <Col xs={12} sm={6}>
-          <Card bordered={false} style={{ borderRadius: 12 }}>
+          <Card variant="borderless" style={{ borderRadius: 12 }}>
             <Statistic title="High / Urgent Priority" value={tasks.filter(t => t.priority === 'High' || t.priority === 'Urgent').length} prefix={<AlertTriangle size={16} color="#EF4444" />} valueStyle={{ color: '#EF4444', fontWeight: 700 }} />
           </Card>
         </Col>
         <Col xs={12} sm={6}>
-          <Card bordered={false} style={{ borderRadius: 12 }}>
+          <Card variant="borderless" style={{ borderRadius: 12 }}>
             <Statistic title="Completed Tasks" value={tasks.filter(t => t.status === 'Completed').length} prefix={<CheckSquare size={16} color="#10B981" />} valueStyle={{ color: '#10B981', fontWeight: 700 }} />
           </Card>
         </Col>
       </Row>
 
-      <Card bordered={false} style={{ borderRadius: 14 }}>
+      <Card variant="borderless" style={{ borderRadius: 14 }}>
         <Tabs
           activeKey={activeTab}
           onChange={setActiveTab}

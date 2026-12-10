@@ -1,4 +1,5 @@
-﻿import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
+import { paymentService } from '../../services/paymentService';
 import {
   Table,
   Button,
@@ -114,10 +115,30 @@ export const INITIAL_PAYMENTS: PaymentReceivedRecord[] = [
 ];
 
 export const PaymentsReceivedPage: React.FC = () => {
-  const [payments, setPayments] = useState<PaymentReceivedRecord[]>(() => {
-    const raw = localStorage.getItem('erp_payments_received_list');
-    return raw ? JSON.parse(raw) : INITIAL_PAYMENTS;
-  });
+  const [payments, setPayments] = useState<PaymentReceivedRecord[]>([]);
+
+  const fetchPayments = async () => {
+    try {
+      const rows = await paymentService.getAll();
+      setPayments(
+        (Array.isArray(rows) ? rows : []).map((p: any, idx: number) => ({
+          id: p.id,
+          receiptNo: p.receiptNumber || p.paymentNumber || `RCP-${1001 + idx}`,
+          customerName: p.customer?.name || p.customerName || '-',
+          invoiceRef: p.invoice?.invoiceNumber || p.invoiceId || '-',
+          amount: Number(p.amount) || 0,
+          method: p.paymentMethod || p.method || 'Bank Transfer',
+          date: p.paymentDate ? String(p.paymentDate).split('T')[0] : '-',
+          status: p.status === 'COMPLETED' || p.status === 'PAID' ? 'Paid' : p.status === 'PARTIAL' ? 'Partial' : 'Pending',
+          notes: p.notes || '',
+        })) as any
+      );
+    } catch {}
+  };
+
+  useEffect(() => {
+    fetchPayments();
+  }, []);
   const [searchText, setSearchText] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [createModalOpen, setCreateModalOpen] = useState(false);
@@ -129,12 +150,13 @@ export const PaymentsReceivedPage: React.FC = () => {
   // Filters
   const filteredData = useMemo(() => {
     return payments.filter((item) => {
+      const q = (searchText || '').toLowerCase();
       const matchSearch =
-        item.receiptNumber.toLowerCase().includes(searchText.toLowerCase()) ||
-        item.customerName.toLowerCase().includes(searchText.toLowerCase()) ||
-        item.customerCode.toLowerCase().includes(searchText.toLowerCase()) ||
-        item.invoiceNumber.toLowerCase().includes(searchText.toLowerCase()) ||
-        item.referenceTransactionId.toLowerCase().includes(searchText.toLowerCase());
+        (item.receiptNumber || '').toLowerCase().includes(q) ||
+        (item.customerName || '').toLowerCase().includes(q) ||
+        (item.customerCode || '').toLowerCase().includes(q) ||
+        (item.invoiceNumber || '').toLowerCase().includes(q) ||
+        (item.referenceTransactionId || '').toLowerCase().includes(q);
 
       const matchStatus =
         statusFilter === 'ALL' ||
@@ -145,46 +167,46 @@ export const PaymentsReceivedPage: React.FC = () => {
     });
   }, [payments, searchText, statusFilter]);
 
-  const handleSavePayment = (values: any) => {
-    const newRecord: PaymentReceivedRecord = {
-      id: `PAY-REC-${payments.length + 1}`,
-      receiptNumber: `RCP-2026-${100 + payments.length + 1}`,
-      paymentDate: values.paymentDate ? values.paymentDate.format('YYYY-MM-DD') : dayjs().format('YYYY-MM-DD'),
-      customerName: values.customerName,
-      customerCode: `CUST-${1000 + payments.length + 1}`,
-      invoiceNumber: values.invoiceNumber || 'INV-2026-090',
-      amountReceived: Number(values.amountReceived) || 10000,
-      paymentMode: values.paymentMode || 'Bank Transfer (NEFT/RTGS)',
-      referenceTransactionId: values.referenceTransactionId || `UTR-BANK-${Math.floor(1000000 + Math.random() * 9000000)}`,
-      status: values.status || 'Completed',
-      allocatedAmount: Number(values.amountReceived) || 10000,
-      unallocatedAmount: 0,
-      bankAccount: values.bankAccount || 'HDFC Corporate Current A/C #5020',
-      notes: values.notes,
-    };
-
-    const updated = [newRecord, ...payments];
-    setPayments(updated);
-    localStorage.setItem('erp_payments_received_list', JSON.stringify(updated));
-    message.success(`Payment collection receipt ${newRecord.receiptNumber} recorded!`);
-    setCreateModalOpen(false);
-    form.resetFields();
+  const handleSavePayment = async (values: any) => {
+    try {
+      const pmMap: Record<string, string> = {
+        Cash: 'CASH',
+        UPI: 'UPI',
+        Card: 'CARD',
+        'Bank Transfer': 'BANK_TRANSFER',
+        'Bank Transfer (NEFT/RTGS)': 'BANK_TRANSFER',
+        Cheque: 'CHEQUE',
+      };
+      const created = await paymentService.create({
+        amount: Number(values.amountReceived) || 10000,
+        method: pmMap[values.paymentMode] || 'BANK_TRANSFER',
+        paymentDate: values.paymentDate ? values.paymentDate.format('YYYY-MM-DD') : dayjs().format('YYYY-MM-DD'),
+        notes: values.notes || (values.customerName ? `Customer: ${values.customerName}` : undefined),
+      });
+      message.success(`Payment collection receipt ${created?.receiptNumber || ''} recorded!`);
+      setCreateModalOpen(false);
+      form.resetFields();
+      fetchPayments();
+    } catch (err: any) {
+      message.error(err?.response?.data?.message || 'Failed to record payment');
+    }
   };
 
-  const renderPaymentMethod = (pm: PaymentReceivedRecord['paymentMode']) => {
+  const renderPaymentMethod = (pm?: PaymentReceivedRecord['paymentMode']) => {
+    const mode = pm || '';
     let icon = <Wallet size={13} color="#4C1D95" />;
     let label = 'Cash';
 
-    if (pm.includes('UPI')) {
+    if (mode.includes('UPI')) {
       icon = <span style={{ fontSize: 11, fontWeight: 900, color: '#059669' }}>▲</span>;
       label = 'UPI';
-    } else if (pm.includes('Credit Card')) {
+    } else if (mode.includes('Credit Card')) {
       icon = <CreditCard size={13} color="#4C1D95" />;
       label = 'Card';
-    } else if (pm.includes('Bank Transfer') || pm.includes('NEFT')) {
+    } else if (mode.includes('Bank Transfer') || mode.includes('NEFT')) {
       icon = <Building size={13} color="#4C1D95" />;
       label = 'Bank Transfer';
-    } else if (pm.includes('Cheque')) {
+    } else if (mode.includes('Cheque')) {
       icon = <Building size={13} color="#4C1D95" />;
       label = 'Cheque';
     }
@@ -456,7 +478,7 @@ export const PaymentsReceivedPage: React.FC = () => {
                   {/* Amount */}
                   <td style={{ padding: '14px 18px' }}>
                     <span style={{ fontWeight: 800, color: '#4C1D95', fontSize: 13.5 }}>
-                      ₹{item.amountReceived.toLocaleString()}
+                      ₹{Number(item.amountReceived ?? (item as any).amount ?? 0).toLocaleString()}
                     </span>
                   </td>
 

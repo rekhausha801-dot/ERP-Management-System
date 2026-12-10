@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { calendarService } from '../../services/calendarService';
 import {
   Table,
   Button,
@@ -88,7 +89,7 @@ const INITIAL_EVENTS: CalendarEventItem[] = [
 ];
 
 export const CompanyCalendarPage: React.FC = () => {
-  const [events, setEvents] = useState<CalendarEventItem[]>(INITIAL_EVENTS);
+  const [events, setEvents] = useState<CalendarEventItem[]>([]);
   const [activeTab, setActiveTab] = useState<'All' | 'Upcoming' | 'Completed'>('All');
   const [searchText, setSearchText] = useState('');
   const [monthFilter, setMonthFilter] = useState('This Month');
@@ -96,6 +97,34 @@ export const CompanyCalendarPage: React.FC = () => {
   const [selectedEvent, setSelectedEvent] = useState<CalendarEventItem | null>(null);
   const [isViewModalOpen, setIsViewModalOpen] = useState(false);
   const [form] = Form.useForm();
+
+  const fetchEvents = async () => {
+    try {
+      const res = await calendarService.listEvents({ limit: 50 });
+      setEvents(
+        (res?.items || []).map((ev: any) => ({
+          key: ev.id,
+          code: ev.eventCode,
+          name: ev.eventName,
+          category: (['Meeting', 'Project', 'Personal', 'Audit'].includes(ev.category) ? ev.category : 'Meeting') as any,
+          status:
+            ev.status === 'COMPLETED'
+              ? 'Completed'
+              : ev.status === 'ONGOING'
+              ? 'Active'
+              : 'Upcoming',
+          date: (ev.startDate || '').split('T')[0],
+          updatedBy: ev.updatedBy || 'Admin',
+        }))
+      );
+    } catch (err) {
+      console.error('Failed to load company events:', err);
+    }
+  };
+
+  useEffect(() => {
+    fetchEvents();
+  }, []);
 
   // Filtered Events
   const filteredEvents = events.filter((item) => {
@@ -117,20 +146,28 @@ export const CompanyCalendarPage: React.FC = () => {
     return true;
   });
 
-  const handleCreateEvent = (values: any) => {
-    const newEntry: CalendarEventItem = {
-      key: String(Date.now()),
-      code: `EVT-00${events.length + 1}`,
-      name: values.name,
-      category: values.category,
-      status: values.status || 'Upcoming',
-      date: values.date ? values.date.format('YYYY-MM-DD') : '2026-11-20',
-      updatedBy: 'Admin Team',
-    };
-    setEvents([newEntry, ...events]);
-    message.success('New event added successfully!');
-    setIsModalOpen(false);
-    form.resetFields();
+  const handleCreateEvent = async (values: any) => {
+    try {
+      const dateStr = values.date ? values.date.format('YYYY-MM-DD') : new Date().toISOString().split('T')[0];
+      await calendarService.createEvent({
+        eventCode: values.code || `EVT-${Date.now().toString().slice(-4)}`,
+        eventName: values.name,
+        category: values.category || 'Meeting',
+        startDate: `${dateStr}T00:00:00.000Z`,
+        endDate: `${dateStr}T23:59:59.000Z`,
+        description: values.description,
+        location: values.location,
+        targetAudience: values.targetAudience || 'ALL_EMPLOYEES',
+        departmentId: values.departmentId,
+        employeeIds: values.employeeIds,
+      });
+      message.success('New event added successfully!');
+      setIsModalOpen(false);
+      form.resetFields();
+      await fetchEvents();
+    } catch (err: any) {
+      message.error(err?.response?.data?.message || 'Failed to create event');
+    }
   };
 
   const handleExportExcel = () => {
@@ -1074,7 +1111,7 @@ export const CompanyCalendarPage: React.FC = () => {
             </button>
             <Select
               defaultValue="10"
-              bordered={false}
+              variant="borderless"
               style={{ width: 95, backgroundColor: '#FFFFFF', border: '1px solid #E5E7EB', borderRadius: 20, padding: '2px 4px' }}
               options={[
                 { value: '10', label: '10 / page' },

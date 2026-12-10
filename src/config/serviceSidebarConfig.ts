@@ -164,7 +164,7 @@ export const SERVICE_SIDEBAR_MENU_GROUPS: MenuGroupConfig[] = [
       { key: 'emp-add', label: 'Add Employee', path: '/app/services/employee/add', iconName: 'UserCheck' },
       { key: 'emp-departments', label: 'Departments', path: '/app/services/employee/departments', iconName: 'Building2' },
       { key: 'emp-designations', label: 'Designations', path: '/app/services/employee/designations', iconName: 'Briefcase' },
-      { key: 'emp-payslips', label: 'Payslips', path: '/app/services/employee/payslips', iconName: 'CreditCard' },
+      { key: 'emp-payslips', label: 'Payroll', path: '/app/services/employee/payslips', iconName: 'CreditCard' },
       { key: 'emp-leave', label: 'Leave Management', path: '/app/services/employee/leave', iconName: 'Calendar' },
       { key: 'emp-pf', label: 'PF Management', path: '/app/services/employee/pf', iconName: 'FileText' },
       { key: 'emp-attendance', label: 'Attendance', path: '/app/services/employee/attendance', iconName: 'Clock' },

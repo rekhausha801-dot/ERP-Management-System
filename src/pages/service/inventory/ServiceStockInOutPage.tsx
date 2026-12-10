@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { sparePartsService } from '../../../services/sparePartsService';
 import {
   Button,
   message,
@@ -129,8 +130,49 @@ const INITIAL_STOCK_OUT_LIST: StockOutItem[] = [
 export const ServiceStockInOutPage: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'all' | 'in' | 'out' | 'history'>('all');
   const [timeFilter, setTimeFilter] = useState('This Month');
-  const [stockInList, setStockInList] = useState<StockInItem[]>(INITIAL_STOCK_IN_LIST);
-  const [stockOutList, setStockOutList] = useState<StockOutItem[]>(INITIAL_STOCK_OUT_LIST);
+  const [stockInList, setStockInList] = useState<StockInItem[]>([]);
+  const [stockOutList, setStockOutList] = useState<StockOutItem[]>([]);
+
+  const fetchStockData = async () => {
+    try {
+      const [inRows, outRows] = await Promise.all([
+        sparePartsService.getStockInList(),
+        sparePartsService.getStockOutList(),
+      ]);
+      setStockInList(
+        (Array.isArray(inRows) ? inRows : []).map((r: any) => ({
+          id: r.id,
+          grnNo: r.grnNo,
+          date: r.date ? String(r.date).split('T')[0] : '-',
+          supplier: r.supplier,
+          partName: r.partName,
+          category: r.category || '-',
+          quantity: Number(r.quantity) || 0,
+          unitPrice: `₹${Number(r.unitPrice || 0).toFixed(2)}`,
+          totalValue: `₹${Number(r.totalValue || 0).toLocaleString('en-IN')}.00`,
+          status: r.status || 'Received',
+        })) as any
+      );
+      setStockOutList(
+        (Array.isArray(outRows) ? outRows : []).map((r: any) => ({
+          id: r.id,
+          issueNo: r.issueNo,
+          date: r.date ? String(r.date).split('T')[0] : '-',
+          serviceRequest: r.serviceRequest || '-',
+          technician: r.technician,
+          partName: r.partName,
+          quantity: Number(r.quantity) || 0,
+          unitPrice: `₹${Number(r.unitPrice || 0).toFixed(2)}`,
+          totalValue: `₹${Number(r.totalValue || 0).toLocaleString('en-IN')}.00`,
+          status: r.status || 'Issued',
+        })) as any
+      );
+    } catch {}
+  };
+
+  useEffect(() => {
+    fetchStockData();
+  }, []);
 
   // Modals
   const [isStockInModalOpen, setIsStockInModalOpen] = useState(false);

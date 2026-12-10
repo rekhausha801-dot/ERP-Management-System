@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import { serviceDashboardService } from '../../services/serviceDashboardService';
 import { Row, Col, Card, Table, Typography, Progress, Button, Space, Tag } from 'antd';
 import {
   TrendingUp,
@@ -15,8 +16,8 @@ import {
 import { useNavigate } from 'react-router-dom';
 import { PageHeader, KpiCard, PackageBadge, StatusBadge } from '../../components';
 import { useAuth } from '../../context/AuthContext';
-import { MOCK_SALES_STATS, MOCK_SERVICE_STATS } from '../../mock/erpData';
-import { MOCK_LEADS, MOCK_SERVICE_TICKETS } from '../../mock/salesServiceData';
+import { MOCK_SALES_STATS, serviceStats } from '../../mock/erpData';
+import { MOCK_LEADS, liveWorkOrders } from '../../mock/salesServiceData';
 
 const { Title, Text, Paragraph } = Typography;
 
@@ -24,6 +25,23 @@ export const UnifiedDashboardPage: React.FC = () => {
   const navigate = useNavigate();
   const { selectedCompany } = useAuth();
   const pkgType: any = selectedCompany?.packageType || 'COMPLETE';
+
+  const [serviceStats, setServiceStats] = useState<any>({
+    activeComplaints: 0,
+    fieldJobsToday: 0,
+    slaComplianceRate: 0,
+    customerCsatScore: 0,
+    activeAmcContracts: 0,
+    serviceRevenueInr: 0,
+    firstTimeFixRate: 0,
+    sparePartsConsumptionInr: 0,
+  });
+  const [liveWorkOrders, setLiveWorkOrders] = useState<any[]>([]);
+
+  useEffect(() => {
+    serviceDashboardService.getOverview().then((d) => d && setServiceStats(d)).catch(() => null);
+    serviceDashboardService.listWorkOrders({ limit: 5 }).then((r) => setLiveWorkOrders(r?.items || [])).catch(() => null);
+  }, []);
 
   const showSales = pkgType === 'COMPLETE' || pkgType === 'BOTH' || pkgType === 'SALES';
   const showService = pkgType === 'COMPLETE' || pkgType === 'BOTH' || pkgType === 'SERVICE';
@@ -175,7 +193,7 @@ export const UnifiedDashboardPage: React.FC = () => {
             <Col xs={24} sm={12} lg={6}>
               <KpiCard
                 title="Open Service Tickets"
-                value={MOCK_SERVICE_STATS.openTickets}
+                value={serviceStats.openTickets}
                 subtitle="Active incidents / requests"
                 icon={<LifeBuoy size={22} />}
                 iconBgColor="rgba(5, 150, 105, 0.1)"
@@ -184,7 +202,7 @@ export const UnifiedDashboardPage: React.FC = () => {
             <Col xs={24} sm={12} lg={6}>
               <KpiCard
                 title="Jobs Scheduled Today"
-                value={MOCK_SERVICE_STATS.activeJobsToday}
+                value={serviceStats.activeJobsToday}
                 subtitle="Field technician dispatches"
                 icon={<Wrench size={22} />}
                 iconBgColor="rgba(5, 150, 105, 0.1)"
@@ -193,7 +211,7 @@ export const UnifiedDashboardPage: React.FC = () => {
             <Col xs={24} sm={12} lg={6}>
               <KpiCard
                 title="Active AMC Contracts"
-                value={MOCK_SERVICE_STATS.activeAMCs}
+                value={serviceStats.activeAMCs}
                 subtitle="Equipment under maintenance"
                 icon={<Package size={22} />}
                 iconBgColor="rgba(5, 150, 105, 0.1)"
@@ -203,7 +221,7 @@ export const UnifiedDashboardPage: React.FC = () => {
             <Col xs={24} sm={12} lg={6}>
               <KpiCard
                 title="CSAT Rating"
-                value={MOCK_SERVICE_STATS.customerSatisfaction}
+                value={serviceStats.customerSatisfaction}
                 subtitle="Based on customer feedback"
                 icon={<Users size={22} />}
                 iconBgColor="rgba(5, 150, 105, 0.1)"
@@ -249,7 +267,7 @@ export const UnifiedDashboardPage: React.FC = () => {
               }
             >
               <Table
-                dataSource={MOCK_SERVICE_TICKETS}
+                dataSource={liveWorkOrders}
                 columns={ticketColumns}
                 rowKey="id"
                 pagination={false}

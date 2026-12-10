@@ -1,4 +1,5 @@
-﻿import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { userService } from '../../services/userService';
 import { Table, Tag, Typography, Button, Space, Card, Modal, Form, Input, Select, message, Pagination } from 'antd';
 import {
   UserCheck,
@@ -92,7 +93,30 @@ const INITIAL_USERS: SystemUserItem[] = [
 ];
 
 export const UserManagementPage: React.FC = () => {
-  const [users, setUsers] = useState<SystemUserItem[]>(INITIAL_USERS);
+  const [users, setUsers] = useState<SystemUserItem[]>([]);
+
+  const fetchUsers = async () => {
+    try {
+      const rows = await userService.getAll();
+      setUsers(
+        (Array.isArray(rows) ? rows : [])
+          .filter((u: any) => !String(u.email || '').endsWith('@abctraders.com') && !String(u.email || '').endsWith('@universalerp.com'))
+          .map((u: any) => ({
+          id: u.id,
+          name: `${u.firstName || ''} ${u.lastName || ''}`.trim() || u.email,
+          email: u.email,
+          role: u.role || 'ADMIN',
+          tenant: u.company?.name || 'PQR Solutions & Services',
+          lastLogin: u.lastLoginAt ? String(u.lastLoginAt).replace('T', ' ').slice(0, 16) : 'Never',
+          status: u.isActive === false ? 'INACTIVE' : 'ACTIVE',
+        })) as any
+      );
+    } catch {}
+  };
+
+  useEffect(() => {
+    fetchUsers();
+  }, []);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [form] = Form.useForm();
   const [searchTerm, setSearchTerm] = useState('');
@@ -106,34 +130,35 @@ export const UserManagementPage: React.FC = () => {
       u.assignedTenant.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
-  const handleCreateUser = (values: any) => {
-    const names = values.name.trim().split(' ');
-    const initials =
-      names.length > 1
-        ? `${names[0][0]}${names[1][0]}`.toUpperCase()
-        : names[0].substring(0, 2).toUpperCase();
-
-    const newUser: SystemUserItem = {
-      id: 'u-' + Date.now(),
-      name: values.name,
-      email: values.email,
-      initials,
-      avatarBg: '#EDE9FE',
-      avatarColor: '#4C1D95',
-      role: values.role.toUpperCase(),
-      roleType: values.role,
-      assignedTenant: values.assignedTenant,
-      status: 'active',
-      lastLogin: '2026-11-20 11:50',
-    };
-    setUsers((prev) => [...prev, newUser]);
-    message.success(`User ${values.name} provisioned!`);
-    setIsModalOpen(false);
-    form.resetFields();
+  const handleCreateUser = async (values: any) => {
+    try {
+      const names = String(values.name || 'User').trim().split(/\s+/);
+      const firstName = names[0] || 'User';
+      const lastName = names.slice(1).join(' ') || 'Account';
+      const roleMap: Record<string, string> = {
+        superadmin: 'SUPER_ADMIN',
+        admin: 'ADMIN',
+        sales_manager: 'SALES',
+        service_manager: 'SUPERVISOR',
+      };
+      await userService.create({
+        email: values.email,
+        password: values.password || 'Password@123',
+        firstName,
+        lastName,
+        role: roleMap[String(values.role || '').toLowerCase()] || 'ADMIN',
+      });
+      message.success(`User ${values.name} provisioned!`);
+      setIsModalOpen(false);
+      form.resetFields();
+      fetchUsers();
+    } catch (err: any) {
+      message.error(err?.response?.data?.message || 'Failed to provision user');
+    }
   };
 
-  const renderRoleBadge = (roleType: string, roleText: string) => {
-    switch (roleType.toLowerCase()) {
+  const renderRoleBadge = (roleType?: string, roleText?: string) => {
+    switch ((roleType || '').toLowerCase()) {
       case 'superadmin':
         return (
           <span

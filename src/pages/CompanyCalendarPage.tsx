@@ -706,7 +706,7 @@ export const CompanyCalendarPage: React.FC = () => {
 
       {/* 3. Hero Banner Card: "Stay Organized!" with 3 KPI Cards */}
       <Card
-        bordered={false}
+        variant="borderless"
         style={{
           backgroundColor: '#FFFFFF',
           borderRadius: 20,
@@ -839,7 +839,7 @@ export const CompanyCalendarPage: React.FC = () => {
 
       {/* 4. Main Event Table Card */}
       <Card
-        bordered={false}
+        variant="borderless"
         style={{
           backgroundColor: 'transparent',
           borderRadius: 0,

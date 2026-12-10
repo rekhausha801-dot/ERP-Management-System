@@ -429,6 +429,7 @@ export const AppRoutes: React.FC = () => {
         <Route path="services/history" element={<ModuleAccessRoute><GenericModuleView title="Service History" /></ModuleAccessRoute>} />
         <Route path="services/parts-consumption" element={<ModuleAccessRoute><ServiceWisePartsUsagePage /></ModuleAccessRoute>} />
         <Route path="services/spare-parts" element={<ModuleAccessRoute><ServiceSparesPage /></ModuleAccessRoute>} />
+        <Route path="services/spares-parts" element={<ModuleAccessRoute><ServiceSparesPage /></ModuleAccessRoute>} />
         <Route path="services/billing" element={<ModuleAccessRoute><ServiceBillingPage /></ModuleAccessRoute>} />
         <Route path="services/service-invoices" element={<ModuleAccessRoute><GenericModuleView title="Service Invoices" /></ModuleAccessRoute>} />
 
@@ -478,7 +479,7 @@ export const AppRoutes: React.FC = () => {
         <Route path="services/employee/attendance" element={<ModuleAccessRoute><AttendanceManagementPage /></ModuleAccessRoute>} />
         <Route path="services/employee/my-attendance" element={<ModuleAccessRoute><ServiceEmployeePersonalAttendancePage /></ModuleAccessRoute>} />
         <Route path="services/employee/payroll" element={<ModuleAccessRoute><PayrollManagementPage /></ModuleAccessRoute>} />
-        <Route path="services/employee/payslips" element={<ModuleAccessRoute><PayslipManagementPage /></ModuleAccessRoute>} />
+        <Route path="services/employee/payslips" element={<ModuleAccessRoute><PayrollManagementPage /></ModuleAccessRoute>} />
         <Route path="services/employee/payroll-processing" element={<ModuleAccessRoute><PayrollManagementPage /></ModuleAccessRoute>} />
         <Route path="services/employee/my-salary" element={<ModuleAccessRoute><ServiceEmployeeSalaryPage /></ModuleAccessRoute>} />
         <Route path="services/employee/expenses" element={<ModuleAccessRoute><ServiceEmployeeExpensesPage /></ModuleAccessRoute>} />
@@ -650,7 +651,7 @@ export const AppRoutes: React.FC = () => {
         <Route path="hr/attendance" element={<AttendanceManagementPage />} />
         <Route path="hr/leave" element={<LeaveManagementPage />} />
         <Route path="hr/payroll" element={<PayrollManagementPage />} />
-        <Route path="hr/payslips" element={<PayslipManagementPage />} />
+        <Route path="hr/payslips" element={<PayrollManagementPage />} />
         <Route path="hr/tasks" element={<TaskManagementPage />} />
         <Route path="hr/performance" element={<PerformanceManagementPage />} />
         <Route path="hr/expenses" element={<ExpenseManagementPage />} />

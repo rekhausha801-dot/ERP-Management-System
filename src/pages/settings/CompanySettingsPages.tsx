@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import apiClient from '../../services/apiClient';
 import { Card, Form, Input, Button, Typography, Row, Col, Tag, message, Modal } from 'antd';
 import {
   Building2,
@@ -27,10 +28,20 @@ const { Title, Text } = Typography;
 
 export const CompanyProfileSettingsPage: React.FC = () => {
   const { selectedCompany, updateCompanyProfile } = useAuth() as any;
+  const [liveCompany, setLiveCompany] = useState<any>(null);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [form] = Form.useForm();
 
-  const comp = selectedCompany || {
+  useEffect(() => {
+    if (selectedCompany?.id) {
+      apiClient.get<any>(`/companies/${selectedCompany.id}`).then((res) => {
+        const data = res.data?.data ?? res.data;
+        if (data) setLiveCompany(data);
+      }).catch(() => {});
+    }
+  }, [selectedCompany?.id]);
+
+  const comp = liveCompany || selectedCompany || {
     name: 'PQR Solutions & Services',
     code: 'PQR',
     packageType: 'SERVICE',
@@ -55,12 +66,32 @@ export const CompanyProfileSettingsPage: React.FC = () => {
     businessSupport: '24/7 Support',
   };
 
-  const handleEditSave = (values: any) => {
-    if (updateCompanyProfile) {
-      updateCompanyProfile(values);
+  const handleEditSave = async (values: any) => {
+    try {
+      const targetId = comp?.id || selectedCompany?.id;
+      if (targetId) {
+        const res = await apiClient.patch<any>(`/companies/${targetId}`, {
+          name: values.name,
+          email: values.email,
+          phone: values.phone,
+          website: values.website,
+          address: values.address,
+          city: values.city,
+          state: values.state,
+          country: values.country,
+          taxId: values.taxId,
+        });
+        const updated = res.data?.data ?? res.data;
+        if (updated) setLiveCompany(updated);
+      }
+      if (updateCompanyProfile) {
+        updateCompanyProfile(values);
+      }
+      message.success('Company profile updated successfully!');
+      setIsEditModalOpen(false);
+    } catch {
+      message.error('Failed to update company profile');
     }
-    message.success('Company profile updated successfully!');
-    setIsEditModalOpen(false);
   };
 
   const headerCardStyle: React.CSSProperties = {

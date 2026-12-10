@@ -158,7 +158,7 @@ export const HrDashboardPage: React.FC = () => {
       <Row gutter={[16, 16]} style={{ marginBottom: 18 }}>
         <Col xs={24} lg={15}>
           <Card
-            bordered={false}
+            variant="borderless"
             title={<span style={{ fontWeight: 800, color: '#181433', fontSize: 16 }}>Weekly Workforce Attendance Trends</span>}
             extra={<span style={{ fontSize: 11, color: '#7E7A9B' }}>Biometric Sync (Current Week)</span>}
             style={{ borderRadius: 20, backgroundColor: '#FFFFFF', boxShadow: '0 8px 24px rgba(25, 21, 59, 0.04)' }}
@@ -187,7 +187,7 @@ export const HrDashboardPage: React.FC = () => {
         {/* Department Distribution */}
         <Col xs={24} lg={9}>
           <Card
-            bordered={false}
+            variant="borderless"
             title={<span style={{ fontWeight: 800, color: '#181433', fontSize: 16 }}>Department Headcount</span>}
             extra={<span style={{ fontSize: 11, color: '#7E7A9B' }}>152 Total</span>}
             style={{ borderRadius: 20, backgroundColor: '#FFFFFF', boxShadow: '0 8px 24px rgba(25, 21, 59, 0.04)', height: '100%' }}
@@ -225,7 +225,7 @@ export const HrDashboardPage: React.FC = () => {
       <Row gutter={[16, 16]} style={{ display: 'flex', alignItems: 'stretch' }}>
         <Col xs={24} lg={15} style={{ display: 'flex', flexDirection: 'column' }}>
           <Card
-            bordered={false}
+            variant="borderless"
             title={<span style={{ fontWeight: 800, color: '#181433', fontSize: 16 }}>Pending Leave Requests (Awaiting Action)</span>}
             extra={<Button type="link" size="small" onClick={() => navigate('/app/hr/leave-approval')} style={{ color: '#4C1D95', fontWeight: 700 }}>Leave Desk &gt;</Button>}
             style={{ borderRadius: 20, backgroundColor: '#FFFFFF', boxShadow: '0 8px 24px rgba(25, 21, 59, 0.04)', height: '100%', display: 'flex', flexDirection: 'column' }}
@@ -266,7 +266,7 @@ export const HrDashboardPage: React.FC = () => {
         {/* Upcoming Service Schedules & Milestones */}
         <Col xs={24} lg={9} style={{ display: 'flex', flexDirection: 'column' }}>
           <Card
-            bordered={false}
+            variant="borderless"
             title={<span style={{ fontWeight: 800, color: '#181433', fontSize: 16 }}>Upcoming Events & Milestones</span>}
             style={{ borderRadius: 20, backgroundColor: '#FFFFFF', boxShadow: '0 8px 24px rgba(25, 21, 59, 0.04)', height: '100%', display: 'flex', flexDirection: 'column' }}
             styles={{ header: { borderBottom: 'none', padding: '18px 22px 0' }, body: { padding: '12px 22px 20px', flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'space-around' } }}

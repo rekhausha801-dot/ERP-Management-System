@@ -38,28 +38,28 @@ export const SupplierPortal: React.FC = () => {
       {/* Supplier Performance Metrics */}
       <Row gutter={[14, 14]} style={{ marginBottom: 18 }}>
         <Col xs={24} sm={12} lg={6}>
-          <Card bordered={false} style={{ borderRadius: 16, backgroundColor: '#FFFFFF', boxShadow: '0 8px 24px rgba(25, 21, 59, 0.04)' }}>
+          <Card variant="borderless" style={{ borderRadius: 16, backgroundColor: '#FFFFFF', boxShadow: '0 8px 24px rgba(25, 21, 59, 0.04)' }}>
             <div style={{ fontSize: 11, color: '#7E7A9B', fontWeight: 600 }}>Active Purchase Orders</div>
             <div style={{ fontSize: 24, fontWeight: 800, color: '#181433', marginTop: 4 }}>4 POs</div>
             <Tag color="blue" style={{ marginTop: 6, borderRadius: 8 }}>Total Value ₹34.4L</Tag>
           </Card>
         </Col>
         <Col xs={24} sm={12} lg={6}>
-          <Card bordered={false} style={{ borderRadius: 16, backgroundColor: '#FFFFFF', boxShadow: '0 8px 24px rgba(25, 21, 59, 0.04)' }}>
+          <Card variant="borderless" style={{ borderRadius: 16, backgroundColor: '#FFFFFF', boxShadow: '0 8px 24px rgba(25, 21, 59, 0.04)' }}>
             <div style={{ fontSize: 11, color: '#7E7A9B', fontWeight: 600 }}>Goods Received (GRN) Rate</div>
             <div style={{ fontSize: 24, fontWeight: 800, color: '#181433', marginTop: 4 }}>99.2%</div>
             <Tag color="green" style={{ marginTop: 6, borderRadius: 8 }}>Zero QC Rejections</Tag>
           </Card>
         </Col>
         <Col xs={24} sm={12} lg={6}>
-          <Card bordered={false} style={{ borderRadius: 16, backgroundColor: '#FFFFFF', boxShadow: '0 8px 24px rgba(25, 21, 59, 0.04)' }}>
+          <Card variant="borderless" style={{ borderRadius: 16, backgroundColor: '#FFFFFF', boxShadow: '0 8px 24px rgba(25, 21, 59, 0.04)' }}>
             <div style={{ fontSize: 11, color: '#7E7A9B', fontWeight: 600 }}>Pending Disbursements</div>
             <div style={{ fontSize: 24, fontWeight: 800, color: '#181433', marginTop: 4 }}>₹8,40,000</div>
             <Tag color="orange" style={{ marginTop: 6, borderRadius: 8 }}>Scheduled for Friday</Tag>
           </Card>
         </Col>
         <Col xs={24} sm={12} lg={6}>
-          <Card bordered={false} style={{ borderRadius: 16, backgroundColor: '#FFFFFF', boxShadow: '0 8px 24px rgba(25, 21, 59, 0.04)' }}>
+          <Card variant="borderless" style={{ borderRadius: 16, backgroundColor: '#FFFFFF', boxShadow: '0 8px 24px rgba(25, 21, 59, 0.04)' }}>
             <div style={{ fontSize: 11, color: '#7E7A9B', fontWeight: 600 }}>Vendor Rating</div>
             <div style={{ fontSize: 24, fontWeight: 800, color: '#181433', marginTop: 4 }}>Tier 1 Gold</div>
             <Tag color="purple" style={{ marginTop: 6, borderRadius: 8 }}>Verified Partner</Tag>
@@ -68,7 +68,7 @@ export const SupplierPortal: React.FC = () => {
       </Row>
 
       <Card
-        bordered={false}
+        variant="borderless"
         style={{ borderRadius: 20, backgroundColor: '#FFFFFF', boxShadow: '0 8px 24px rgba(25, 21, 59, 0.04)' }}
         styles={{ body: { padding: '16px 20px 24px' } }}
       >

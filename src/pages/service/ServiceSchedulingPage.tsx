@@ -1,4 +1,6 @@
-﻿import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { serviceScheduleService } from '../../services/serviceScheduleService';
+import { workOrderService } from '../../services/workOrderService';
 import {
   Table,
   Button,
@@ -129,24 +131,69 @@ const INITIAL_SCHEDULES: ScheduleItem[] = [
 ];
 
 export const ServiceSchedulingPage: React.FC = () => {
-  const [schedules, setSchedules] = useState<ScheduleItem[]>(INITIAL_SCHEDULES);
+  const [schedules, setSchedules] = useState<ScheduleItem[]>([]);
+  const [workOrders, setWorkOrders] = useState<any[]>([]);
   const [searchSchedule, setSearchSchedule] = useState('');
   const [scheduleModalOpen, setScheduleModalOpen] = useState(false);
   const [selectedRecord, setSelectedRecord] = useState<ScheduleItem | null>(null);
   const [viewModalOpen, setViewModalOpen] = useState(false);
   const [form] = Form.useForm();
 
-  const handleFinish = (values: any) => {
+  useEffect(() => {
+    workOrderService.getAll({ limit: 100 }).then((list) => {
+      if (Array.isArray(list)) setWorkOrders(list);
+    }).catch(() => {});
+
+    serviceScheduleService.getAll().then((list) => {
+      if (Array.isArray(list)) {
+        setSchedules(
+          list.map((s: any, idx: number) => ({
+            key: String(s.id),
+            idNum: String(idx + 1),
+            scheduleId: s.scheduleNumber || `SCH-${idx + 1}`,
+            serviceOrder: s.serviceOrderNumber || '-',
+            customerName: s.customerName || 'Customer',
+            serviceType: s.serviceType || 'Service',
+            technician: s.employeeId || 'Technician',
+            dateTime: `${s.scheduledDate ? s.scheduledDate.split('T')[0] : '-'} ${s.startTime} - ${s.endTime}`,
+            serviceDate: s.scheduledDate ? s.scheduledDate.split('T')[0] : '-',
+            startTime: s.startTime,
+            endTime: s.endTime,
+            priority: s.priority === 'HIGH' ? 'High' : s.priority === 'LOW' ? 'Low' : 'Medium',
+            status: (s.status as any) || 'Scheduled',
+            location: s.serviceLocation || '-',
+            remarks: s.instructions || '',
+          }))
+        );
+      }
+    }).catch(() => {});
+  }, []);
+
+  const handleFinish = async (values: any) => {
     const nextIdx = schedules.length + 1;
-    const dateStr = values.serviceDate ? values.serviceDate.format('DD-MM-YYYY') : '20-11-2026';
+    const dateIso = values.serviceDate ? values.serviceDate.format('YYYY-MM-DD') : new Date().toISOString().split('T')[0];
+    const dateStr = values.serviceDate ? values.serviceDate.format('DD-MM-YYYY') : dateIso;
+    const start24 = values.startTime ? values.startTime.format('HH:mm') : '10:00';
+    const end24 = values.endTime ? values.endTime.format('HH:mm') : '12:00';
     const startStr = values.startTime ? values.startTime.format('hh:mm A') : '10:00 AM';
     const endStr = values.endTime ? values.endTime.format('hh:mm A') : '12:00 PM';
     const rawOrder = values.serviceOrder || `SO-${1000 + nextIdx}`;
+    const targetWo = workOrders.find((w) => w.orderNumber === rawOrder || w.id === rawOrder) || workOrders[0];
 
-    const newSchedule: ScheduleItem = {
-      key: String(Date.now()),
-      idNum: String(nextIdx),
-      scheduleId: `SCH-00${nextIdx}`,
+    try {
+      const created = await serviceScheduleService.create({
+        workOrderId: targetWo?.id || rawOrder,
+        scheduledDate: dateIso,
+        startTime: start24,
+        endTime: end24,
+        serviceLocation: values.location,
+        priority: (values.priority || 'MEDIUM').toUpperCase(),
+        instructions: values.remarks,
+      });
+      const newSchedule: ScheduleItem = {
+        key: String(created?.id || Date.now()),
+        idNum: String(nextIdx),
+        scheduleId: created?.scheduleNumber || `SCH-00${nextIdx}`,
       serviceOrder: rawOrder,
       customerName: values.customerName || 'ABC Industries',
       serviceType: values.serviceType || 'AC Maintenance',
@@ -165,6 +212,9 @@ export const ServiceSchedulingPage: React.FC = () => {
     message.success('Service successfully scheduled!');
     setScheduleModalOpen(false);
     form.resetFields();
+    } catch (err: any) {
+      message.error(err?.response?.data?.message || 'Failed to create schedule');
+    }
   };
 
   const filteredSchedules = schedules.filter(
@@ -428,7 +478,7 @@ export const ServiceSchedulingPage: React.FC = () => {
                   Total Schedules
                 </div>
                 <div style={{ fontSize: 22, fontWeight: 900, color: '#1D4ED8', lineHeight: 1 }}>
-                  45
+                  {schedules.length}
                 </div>
               </div>
             </div>
@@ -483,7 +533,7 @@ export const ServiceSchedulingPage: React.FC = () => {
                   Completed
                 </div>
                 <div style={{ fontSize: 22, fontWeight: 900, color: '#059669', lineHeight: 1 }}>
-                  28
+                  {schedules.filter((s) => s.status === 'Completed').length}
                 </div>
               </div>
             </div>
@@ -538,7 +588,7 @@ export const ServiceSchedulingPage: React.FC = () => {
                   Upcoming
                 </div>
                 <div style={{ fontSize: 22, fontWeight: 900, color: '#D97706', lineHeight: 1 }}>
-                  10
+                  {schedules.filter((s) => s.status === 'Scheduled').length}
                 </div>
               </div>
             </div>
@@ -593,7 +643,7 @@ export const ServiceSchedulingPage: React.FC = () => {
                   Cancelled
                 </div>
                 <div style={{ fontSize: 22, fontWeight: 900, color: '#4C1D95', lineHeight: 1 }}>
-                  7
+                  {schedules.filter((s) => s.status === 'Cancelled').length}
                 </div>
               </div>
             </div>

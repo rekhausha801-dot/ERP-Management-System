@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { sparePartsService } from '../../../services/sparePartsService';
 import {
   Button,
   message,
@@ -73,7 +74,27 @@ const INITIAL_ADJUSTMENTS: AdjustmentItem[] = [
 ];
 
 export const ServiceStockAdjustmentPage: React.FC = () => {
-  const [adjustments, setAdjustments] = useState<AdjustmentItem[]>(INITIAL_ADJUSTMENTS);
+  const [adjustments, setAdjustments] = useState<AdjustmentItem[]>([]);
+
+  useEffect(() => {
+    sparePartsService.getAdjustments().then((rows) => {
+      if (Array.isArray(rows)) {
+        setAdjustments(
+          rows.map((a: any) => ({
+            id: a.id,
+            adjId: a.adjustmentId,
+            date: a.adjustmentDate ? String(a.adjustmentDate).split('T')[0] : '-',
+            partName: a.partName,
+            type: a.adjustmentType,
+            quantity: a.adjustmentType === 'Decrease' ? `-${a.adjustmentQty}` : `+${a.adjustmentQty}`,
+            reason: a.reason || '-',
+            status: 'Approved',
+            remarks: a.remarks || '',
+          })) as any
+        );
+      }
+    }).catch(() => {});
+  }, []);
   const [adjustmentType, setAdjustmentType] = useState<'Increase' | 'Decrease' | 'Correction'>('Correction');
   const [selectedAdjustment, setSelectedAdjustment] = useState<AdjustmentItem | null>(null);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);

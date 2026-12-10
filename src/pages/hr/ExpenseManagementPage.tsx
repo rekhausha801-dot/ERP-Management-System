@@ -1,4 +1,5 @@
-﻿import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { expenseService } from '../../services/expenseService';
 import {
   Table,
   Button,
@@ -8,7 +9,7 @@ import {
   Modal,
   Form,
   Space,
-  message,
+  App,
 } from 'antd';
 import {
   FileText,
@@ -27,6 +28,10 @@ import {
   ChevronRight,
   Search,
   Calendar,
+  Hash,
+  LayoutGrid,
+  IndianRupee,
+  Zap,
 } from 'lucide-react';
 
 export interface ExpenseRecord {
@@ -89,7 +94,33 @@ const INITIAL_EXPENSES: ExpenseRecord[] = [
 ];
 
 export const ExpenseManagementPage: React.FC = () => {
-  const [expenses, setExpenses] = useState<ExpenseRecord[]>(INITIAL_EXPENSES);
+  const { message } = App.useApp();
+  const [expenses, setExpenses] = useState<ExpenseRecord[]>([]);
+
+  const fetchExpenses = async () => {
+    try {
+      const rows = await expenseService.getAll();
+      setExpenses(
+        (Array.isArray(rows) ? rows : []).map((e: any, idx: number) => ({
+          id: e.id,
+          expenseId: e.expenseNumber || e.expenseId || `EXP-${String(idx + 1).padStart(3, '0')}`,
+          category: e.category || 'Travel',
+          description: e.description || e.title || '-',
+          amount: Number(e.amount) || 0,
+          paymentMethod: e.paymentMethod || 'Cash',
+          date: e.expenseDate ? String(e.expenseDate).split('T')[0] : (e.createdAt ? String(e.createdAt).split('T')[0] : '-'),
+          status: e.status || 'Pending',
+          notes: e.notes || '',
+        })) as any
+      );
+    } catch {
+      message.error('Failed to load expenses');
+    }
+  };
+
+  useEffect(() => {
+    fetchExpenses();
+  }, []);
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('ALL');
   const [statusFilter, setStatusFilter] = useState('ALL');
@@ -114,23 +145,30 @@ export const ExpenseManagementPage: React.FC = () => {
     return matchSearch && matchCategory && matchStatus;
   });
 
-  const handleAddExpense = (values: any) => {
-    const newRecord: ExpenseRecord = {
-      id: `${expenses.length + 1}`,
-      expenseId: `EXP-${String(expenses.length + 1).padStart(3, '0')}`,
-      category: values.category || 'Travel',
-      description: values.description,
-      amount: Number(values.amount) || 500,
-      paymentMethod: values.paymentMethod || 'Cash',
-      date: new Date().toLocaleDateString('en-GB').replace(/\//g, '-'),
-      status: values.status || 'Paid',
-      notes: values.notes || 'Expense logged successfully.',
-    };
-
-    setExpenses([newRecord, ...expenses]);
-    message.success(`Expense ${newRecord.expenseId} created successfully!`);
-    setIsAddModalOpen(false);
-    form.resetFields();
+  const handleAddExpense = async (values: any) => {
+    try {
+      const pmMap: Record<string, string> = {
+        Cash: 'CASH',
+        UPI: 'UPI',
+        Card: 'CARD',
+        'Bank Transfer': 'BANK_TRANSFER',
+        Cheque: 'CHEQUE',
+      };
+      await expenseService.create({
+        category: values.category || 'Travel',
+        description: values.description,
+        amount: Number(values.amount) || 500,
+        paymentMethod: pmMap[values.paymentMethod] || 'CASH',
+        expenseDate: new Date().toISOString().split('T')[0],
+        notes: values.notes || 'Expense logged successfully.',
+      });
+      message.success('Expense created successfully!');
+      setIsAddModalOpen(false);
+      form.resetFields();
+      fetchExpenses();
+    } catch {
+      message.error('Failed to create expense');
+    }
   };
 
   const renderCategory = (c: ExpenseRecord['category']) => {
@@ -342,28 +380,44 @@ export const ExpenseManagementPage: React.FC = () => {
             <thead>
               <tr style={{ background: 'linear-gradient(135deg, #4C1D95 0%, #3B0764 100%)', color: '#FFFFFF' }}>
                 <th style={{ padding: '14px 18px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                  📄 Expense ID
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <Hash size={13} /> Expense ID
+                  </div>
                 </th>
                 <th style={{ padding: '14px 18px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                  ⚏ Expense Category
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <LayoutGrid size={13} /> Expense Category
+                  </div>
                 </th>
                 <th style={{ padding: '14px 18px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                  📄 Description
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <FileText size={13} /> Description
+                  </div>
                 </th>
                 <th style={{ padding: '14px 18px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                  ₹ Amount
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <IndianRupee size={13} /> Amount
+                  </div>
                 </th>
                 <th style={{ padding: '14px 18px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                  💳 Payment Method
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <CreditCard size={13} /> Payment Method
+                  </div>
                 </th>
                 <th style={{ padding: '14px 18px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                  📅 Date
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <Calendar size={13} /> Date
+                  </div>
                 </th>
                 <th style={{ padding: '14px 18px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                  ⚡ Status
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <Zap size={13} /> Status
+                  </div>
                 </th>
                 <th style={{ padding: '14px 18px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px', textAlign: 'center' }}>
-                  ⚙ Actions
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, justifyContent: 'center' }}>
+                    <Settings size={13} /> Actions
+                  </div>
                 </th>
               </tr>
             </thead>
