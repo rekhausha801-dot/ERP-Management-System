@@ -1,6 +1,4 @@
-import React, { useState, useEffect } from 'react';
-import { customerService } from '../../services/customerService';
-import { useLocation, useNavigate } from 'react-router-dom';
+import React, { useState } from 'react';
 import {
   Card,
   Table,
@@ -51,7 +49,6 @@ import {
   HelpCircle,
   Bell,
   ChevronDown,
-  ChevronRight,
   Layers,
   Award,
   Sparkles,
@@ -63,7 +60,6 @@ import {
   DollarSign,
   ShieldAlert,
   Percent,
-  IndianRupee,
 } from 'lucide-react';
 import { StatusBadge } from '../../components';
 import {
@@ -84,7 +80,9 @@ import {
 } from '../../mock/salesServiceData';
 import { INITIAL_SALES_ACTIVITIES } from '../../mock/crmCustomerStore';
 import type { Enquiry, Quotation, SalesOrder, Payment, ServiceTicket, Invoice } from '../../types';
-import { useAuth } from '../../context/AuthContext';
+import { CustomerGroupsPage } from './CustomerGroupsPage';
+import { CustomerContactsPage } from './CustomerContactsPage';
+import { Boxes, UserCheck } from 'lucide-react';
 
 const avatarMap: Record<string, string> = {
   'Vikram Seth': 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=60&auto=format&fit=crop&q=80',
@@ -94,54 +92,8 @@ const avatarMap: Record<string, string> = {
 const defaultAvatar = 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=60&auto=format&fit=crop&q=80';
 
 export const CustomerManagementPage: React.FC = () => {
-  const location = useLocation();
-  const navigate = useNavigate();
-  const { selectedCompany } = useAuth();
-  const isServicePackage = selectedCompany?.packageType === 'SERVICE';
-
-  const [customers, setCustomers] = useState<ExtendedCustomer[]>([]);
-
-  const fetchCustomers = async () => {
-    try {
-      const rows = await customerService.getAll();
-      setCustomers(
-        (Array.isArray(rows) ? rows : []).map((c: any, idx: number) => ({
-          id: c.id,
-          code: c.customerCode || c.code || `CUS${String(idx + 1).padStart(3, '0')}`,
-          name: c.name || c.companyName || '-',
-          companyName: c.companyName || c.name || '-',
-          contactPerson: c.contactPerson || c.name || '-',
-          email: c.email || '-',
-          phone: c.phone || '-',
-          alternatePhone: c.alternatePhone || '',
-          gstNumber: c.gstNumber || 'N/A',
-          panNumber: c.panNumber || 'N/A',
-          type: c.type || 'Business',
-          category: c.category || 'Enterprise',
-          address: c.address || '',
-          city: c.city || '',
-          state: c.state || '',
-          country: c.country || 'India',
-          pincode: c.pincode || '',
-          source: c.source || 'Direct',
-          assignedEmployee: c.assignedEmployee || '-',
-          creditLimit: Number(c.creditLimit) || 0,
-          currentBalance: Number(c.currentBalance) || 0,
-          status: c.isActive === false ? 'Inactive' : (c.status || 'Active'),
-          notes: c.notes || '',
-          totalOrdersValue: 0,
-          totalServiceTickets: 0,
-          createdAt: c.createdAt ? String(c.createdAt).split('T')[0] : '-',
-        }))
-      );
-    } catch {
-      message.error('Failed to load customers');
-    }
-  };
-
-  useEffect(() => {
-    fetchCustomers();
-  }, []);
+  const [activeCustomerTab, setActiveCustomerTab] = useState<'all' | 'groups' | 'contacts'>('all');
+  const [customers, setCustomers] = useState<ExtendedCustomer[]>(INITIAL_CUSTOMERS);
   const [followUps, setFollowUps] = useState<CustomerFollowUp[]>(INITIAL_FOLLOW_UPS);
   const [communications, setCommunications] = useState<CustomerCommunication[]>(INITIAL_COMMUNICATIONS);
 
@@ -224,10 +176,6 @@ export const CustomerManagementPage: React.FC = () => {
     setIsAddEditModalOpen(true);
   };
 
-  const handleCloseAddEditModal = () => {
-    setIsAddEditModalOpen(false);
-  };
-
   const handleOpenEditModal = (cust: ExtendedCustomer) => {
     setEditingCustomer(cust);
     form.setFieldsValue({
@@ -269,11 +217,59 @@ export const CustomerManagementPage: React.FC = () => {
         });
         message.success('Customer details updated successfully!');
       }
-      handleCloseAddEditModal();
-      fetchCustomers();
-    } catch (err: any) {
-      message.error(err?.response?.data?.message || 'Failed to save customer');
+
+      const newCust: ExtendedCustomer = {
+        id: `cust-${Date.now()}`,
+        code: `CUST-00${customers.length + 1}`,
+        name: values.companyName || values.name,
+        companyName: values.companyName || values.name,
+        contactPerson: values.contactPerson,
+        email: values.email,
+        phone: values.phone,
+        alternatePhone: values.alternatePhone,
+        gstNumber: values.gstNumber || 'N/A',
+        panNumber: values.panNumber || 'N/A',
+        type: values.type || 'Business',
+        category: values.category || 'Enterprise',
+        address: values.address || '',
+        city: values.city || '',
+        state: values.state || '',
+        country: values.country || 'India',
+        pincode: values.pincode || '',
+        source: values.source || 'Direct',
+        assignedEmployee: values.assignedEmployee || 'Vikram Seth',
+        creditLimit: Number(values.creditLimit) || 0,
+        currentBalance: 0,
+        status: values.status || 'Active',
+        notes: values.notes || '',
+        totalOrdersValue: 0,
+        totalServiceTickets: 0,
+        createdAt: new Date().toISOString().split('T')[0],
+      };
+
+      setCustomers([newCust, ...customers]);
+      message.success('New customer account created successfully!');
+    } else {
+      setCustomers(prev =>
+        prev.map(c =>
+          c.id === editingCustomer.id
+            ? {
+              ...c,
+              ...values,
+              name: values.companyName || values.name,
+              companyName: values.companyName || values.name,
+              creditLimit: Number(values.creditLimit) || 0,
+            }
+            : c
+        )
+      );
+      if (selectedCustomer?.id === editingCustomer.id) {
+        setSelectedCustomer(prev => (prev ? { ...prev, ...values, name: values.companyName || values.name } : null));
+      }
+      message.success('Customer details updated successfully!');
     }
+
+    setIsAddEditModalOpen(false);
   };
 
   const handleDeleteCustomer = (id: string) => {
@@ -400,85 +396,93 @@ export const CustomerManagementPage: React.FC = () => {
     commForm.resetFields();
   };
 
-  // Top 4 KPI Cards matching the exact color scheme (Service-tailored when in Service ERP)
+  // Top 4 KPI Cards matching the exact CRM Dashboard color scheme
   const kpiCards = [
     {
       title: 'Total Customers',
       value: totalCustomersCount.toString(),
-      bg: 'linear-gradient(135deg, #F8FAFF 0%, #EEF4FF 100%)',
-      border: '1px solid #DCE7FF',
-      iconBg: '#DBEAFE',
-      iconColor: '#2563EB',
-      valColor: '#1D4ED8',
-      chevronBg: 'rgba(37, 99, 235, 0.08)',
-      icon: <Users size={22} />,
+      growth: '+18% MoM',
+      isDark: true,
+      cardBg: 'linear-gradient(135deg, #3A1078 0%, #5421A8 50%, #43148F 100%)',
+      titleColor: 'rgba(255, 255, 255, 0.85)',
+      valueColor: '#FFFFFF',
+      growthColor: '#4ADE80',
+      icon: <Users size={20} color="#5421A8" />,
+      iconBg: '#FFFFFF',
+      boxShadow: '0 8px 20px rgba(58, 16, 120, 0.22)',
     },
     {
-      title: isServicePackage ? 'Active Service Clients' : 'Active Customers',
+      title: 'Active Customers',
       value: activeCustomersCount.toString(),
-      bg: 'linear-gradient(135deg, #F6FDF9 0%, #E8F8F0 100%)',
-      border: '1px solid #CEF1DF',
-      iconBg: '#10B981',
-      iconColor: '#FFFFFF',
-      valColor: '#059669',
-      chevronBg: 'rgba(16, 185, 129, 0.1)',
-      icon: <CheckCircle size={22} />,
+      growth: `${Math.round((activeCustomersCount / (totalCustomersCount || 1)) * 100)}% Active`,
+      isDark: false,
+      cardBg: '#FFFFFF',
+      titleColor: '#6B7280',
+      valueColor: '#111827',
+      growthColor: '#10B981',
+      icon: <CheckCircle size={18} color="#FFFFFF" />,
+      iconBg: '#0284C7',
+      boxShadow: '0 4px 14px rgba(2, 132, 199, 0.08)',
     },
     {
-      title: isServicePackage ? 'Service Receivables' : 'Total Receivables',
+      title: 'Total Receivables',
       value: `₹${(totalReceivables / 100000).toFixed(2)}L`,
-      bg: 'linear-gradient(135deg, #FFFDF7 0%, #FFF4E5 100%)',
-      border: '1px solid #FFE4C2',
-      iconBg: '#FED7AA',
-      iconColor: '#D97706',
-      valColor: '#D97706',
-      chevronBg: 'rgba(217, 119, 6, 0.1)',
-      icon: <IndianRupee size={22} />,
+      growth: 'Verified Dues',
+      isDark: true,
+      cardBg: 'linear-gradient(135deg, #2A0D5C 0%, #4C1D95 50%, #3B0764 100%)',
+      titleColor: 'rgba(255, 255, 255, 0.85)',
+      valueColor: '#FFFFFF',
+      growthColor: '#4ADE80',
+      icon: <CreditCard size={20} color="#4C1D95" />,
+      iconBg: '#FFFFFF',
+      boxShadow: '0 8px 20px rgba(42, 13, 92, 0.22)',
     },
     {
-      title: isServicePackage ? 'Enterprise AMC Accounts' : 'Enterprise Accounts',
+      title: 'Enterprise Accounts',
       value: enterpriseCount.toString(),
-      bg: 'linear-gradient(135deg, #FAF7FF 0%, #F3EDFF 100%)',
-      border: '1px solid #E9DCFF',
-      iconBg: '#EDE4FF',
-      iconColor: '#7C3AED',
-      valColor: '#6D28D9',
-      chevronBg: 'rgba(124, 58, 237, 0.08)',
-      icon: <Building size={22} />,
+      growth: '+2 Key Clients',
+      isDark: false,
+      cardBg: '#FFFFFF',
+      titleColor: '#6B7280',
+      valueColor: '#111827',
+      growthColor: '#10B981',
+      icon: <Building size={18} color="#FFFFFF" />,
+      iconBg: '#F59E0B',
+      boxShadow: '0 4px 14px rgba(245, 158, 11, 0.08)',
     },
   ];
 
   // Related Records for Selected Customer Profile
   const customerQuotations = selectedCustomer
     ? MOCK_QUOTATIONS.filter(
-        q =>
-          q.customerName.toLowerCase().includes(selectedCustomer.name.toLowerCase()) ||
-          selectedCustomer.name.toLowerCase().includes(q.customerName.toLowerCase())
-      )
+      q =>
+        q.customerName.toLowerCase().includes(selectedCustomer.name.toLowerCase()) ||
+        selectedCustomer.name.toLowerCase().includes(q.customerName.toLowerCase())
+    )
     : [];
 
   const customerOrders = selectedCustomer
     ? MOCK_SALES_ORDERS.filter(
-        o =>
-          o.customerName.toLowerCase().includes(selectedCustomer.name.toLowerCase()) ||
-          selectedCustomer.name.toLowerCase().includes(o.customerName.toLowerCase())
-      )
+      o =>
+        o.customerName.toLowerCase().includes(selectedCustomer.name.toLowerCase()) ||
+        selectedCustomer.name.toLowerCase().includes(o.customerName.toLowerCase())
+    )
     : [];
 
   const customerServiceTickets = selectedCustomer
     ? MOCK_SERVICE_TICKETS.filter(
-        s =>
-          s.customerName.toLowerCase().includes(selectedCustomer.name.toLowerCase()) ||
-          selectedCustomer.name.toLowerCase().includes(s.customerName.toLowerCase())
-      )
+      s =>
+        s.customerName.toLowerCase().includes(selectedCustomer.name.toLowerCase()) ||
+        selectedCustomer.name.toLowerCase().includes(s.customerName.toLowerCase())
+    )
     : [];
 
   const customerPayments = selectedCustomer
     ? MOCK_PAYMENTS.filter(
-        p =>
-          p.customerName.toLowerCase().includes(selectedCustomer.name.toLowerCase()) ||
-          selectedCustomer.name.toLowerCase().includes(p.customerName.toLowerCase())
-      )
+      p =>
+        p.customerName.toLowerCase().includes(selectedCustomer.name.toLowerCase()) ||
+        selectedCustomer.name.toLowerCase().includes(p.customerName.toLowerCase())
+    )
     : [];
 
   const customerFollowUps = selectedCustomer
@@ -545,19 +549,17 @@ export const CustomerManagementPage: React.FC = () => {
                 lineHeight: 1.25,
               }}
             >
-              {isServicePackage ? 'Service Customer Directory & Portfolio' : 'Customer Directory & CRM 360°'}
+              Customer Directory & CRM 360°
             </h1>
             <p
               style={{
-                fontSize: 14,
+                fontSize: 12,
                 color: '#6B7280',
                 margin: '3px 0 0 0',
                 lineHeight: 1.3,
               }}
             >
-              {isServicePackage
-                ? 'Manage service client profiles, AMC contracts, service history, receivables, and field support interactions.'
-                : 'Manage customer profiles, business relationships, sales history, credit limits, and customer interactions in one place.'}
+              Manage customer profiles, business relationships, sales history, credit limits, and customer interactions in one place.
             </p>
           </div>
         </div>
@@ -585,7 +587,7 @@ export const CustomerManagementPage: React.FC = () => {
                 border: 'none',
                 outline: 'none',
                 background: 'transparent',
-                fontSize: 14.5,
+                fontSize: 12.5,
                 color: '#1F2937',
                 width: '100%',
               }}
@@ -598,7 +600,7 @@ export const CustomerManagementPage: React.FC = () => {
             style={{
               borderRadius: 20,
               fontWeight: 600,
-              fontSize: 14,
+              fontSize: 12,
               borderColor: '#ECE8F6',
               color: '#4B5563',
               height: 36,
@@ -615,7 +617,7 @@ export const CustomerManagementPage: React.FC = () => {
             style={{
               borderRadius: 20,
               fontWeight: 600,
-              fontSize: 14,
+              fontSize: 12,
               borderColor: '#ECE8F6',
               color: '#4B5563',
               height: 36,
@@ -641,7 +643,7 @@ export const CustomerManagementPage: React.FC = () => {
               display: 'inline-flex',
               alignItems: 'center',
               gap: 6,
-              fontSize: 14.5,
+              fontSize: 12.5,
             }}
           >
             Add Customer
@@ -649,448 +651,569 @@ export const CustomerManagementPage: React.FC = () => {
         </div>
       </div>
 
-      {/* 2. Top 4 Compact Premium KPI Cards */}
-      <Row gutter={[16, 16]}>
-        {kpiCards.map((kpi, idx) => (
-          <Col xs={24} sm={12} md={6} key={idx}>
-            <div
-              style={{
-                background: kpi.bg,
-                border: kpi.border,
-                borderRadius: 20,
-                padding: '14px 18px',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                boxShadow: '0 4px 14px rgba(84, 33, 168, 0.04)',
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+      {/* Unified Luxury Section Navigation Tabs */}
+      <div
+        style={{
+          background: 'linear-gradient(135deg, #FFFFFF 0%, #FAF8FF 100%)',
+          borderRadius: 16,
+          padding: '8px 14px',
+          border: '1px solid #ECE8F6',
+          boxShadow: '0 4px 16px rgba(110, 86, 207, 0.05)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 12,
+          flexWrap: 'wrap',
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          {[
+            { key: 'all', label: 'All Customers', icon: <Users size={15} />, count: totalCustomersCount },
+            { key: 'groups', label: 'Customer Groups', icon: <Boxes size={15} /> },
+            { key: 'contacts', label: 'Customer Contacts', icon: <UserCheck size={15} /> },
+          ].map((tab) => {
+            const isActive = activeCustomerTab === tab.key;
+            return (
+              <button
+                key={tab.key}
+                type="button"
+                onClick={() => setActiveCustomerTab(tab.key as any)}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 8,
+                  padding: '8px 16px',
+                  borderRadius: 10,
+                  fontSize: 12.5,
+                  fontWeight: 700,
+                  whiteSpace: 'nowrap',
+                  cursor: 'pointer',
+                  transition: 'all 0.2s cubic-bezier(0.4, 0, 0.2, 1)',
+                  border: isActive ? '1px solid #583EC7' : '1px solid #E2E8F0',
+                  background: isActive
+                    ? 'linear-gradient(135deg, #19153B 0%, #583EC7 100%)'
+                    : '#FFFFFF',
+                  color: isActive ? '#FFFFFF' : '#475569',
+                  boxShadow: isActive ? '0 4px 14px rgba(88, 62, 199, 0.25)' : '0 1px 3px rgba(0,0,0,0.02)',
+                }}
+              >
+                <span style={{ color: isActive ? '#FFFFFF' : '#6E56CF', display: 'flex', alignItems: 'center' }}>
+                  {tab.icon}
+                </span>
+                <span>{tab.label}</span>
+                {tab.count !== undefined && (
+                  <span
+                    style={{
+                      fontSize: 10.5,
+                      fontWeight: 800,
+                      padding: '1px 7px',
+                      borderRadius: 12,
+                      background: isActive ? 'rgba(255,255,255,0.2)' : '#EDE9FE',
+                      color: isActive ? '#FFFFFF' : '#6E56CF',
+                    }}
+                  >
+                    {tab.count}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+
+        <div style={{ fontSize: 12, color: '#64748B', fontWeight: 600 }}>
+          Module: <strong style={{ color: '#19153B' }}>Sri Thillai CRM & Enterprise Accounts</strong>
+        </div>
+      </div>
+
+      {activeCustomerTab === 'groups' && <CustomerGroupsPage embedded={true} />}
+      {activeCustomerTab === 'contacts' && <CustomerContactsPage embedded={true} />}
+
+      {activeCustomerTab === 'all' && (
+        <>
+
+          {/* 2. Top 4 Compact Premium KPI Cards */}
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(4, 1fr)',
+              gap: 16,
+              width: '100%',
+            }}
+          >
+            {kpiCards.map((kpi, idx) => (
+              <div
+                key={idx}
+                style={{
+                  background: kpi.cardBg,
+                  borderRadius: 16,
+                  padding: '16px 18px',
+                  border: kpi.isDark ? 'none' : '1px solid #ECE8F6',
+                  boxShadow: kpi.boxShadow,
+                  position: 'relative',
+                  overflow: 'hidden',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                }}
+              >
+                <div>
+                  <div
+                    style={{
+                      fontSize: 11.5,
+                      fontWeight: 600,
+                      color: kpi.titleColor,
+                      textTransform: 'uppercase',
+                      letterSpacing: '0.5px',
+                      marginBottom: 4,
+                    }}
+                  >
+                    {kpi.title}
+                  </div>
+                  <div
+                    style={{
+                      fontSize: 24,
+                      fontWeight: 900,
+                      color: kpi.valueColor,
+                      lineHeight: 1.1,
+                      fontFamily: 'Inter, system-ui, sans-serif',
+                    }}
+                  >
+                    {kpi.value}
+                  </div>
+                  <div
+                    style={{
+                      fontSize: 11.5,
+                      fontWeight: 700,
+                      color: kpi.growthColor,
+                      marginTop: 6,
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 4,
+                    }}
+                  >
+                    <span>{kpi.growth}</span>
+                    <span
+                      style={{
+                        color: kpi.isDark ? 'rgba(255, 255, 255, 0.65)' : '#9CA3AF',
+                        fontWeight: 500,
+                      }}
+                    >
+                      &bull; verified
+                    </span>
+                  </div>
+                </div>
                 <div
                   style={{
-                    width: 44,
-                    height: 44,
-                    borderRadius: 14,
-                    backgroundColor: kpi.iconBg,
-                    color: kpi.iconColor,
+                    width: 42,
+                    height: 42,
+                    borderRadius: 12,
+                    background: kpi.iconBg,
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
+                    boxShadow: kpi.isDark ? '0 4px 10px rgba(0,0,0,0.18)' : '0 3px 8px rgba(0,0,0,0.06)',
+                    flexShrink: 0,
                   }}
                 >
                   {kpi.icon}
                 </div>
+              </div>
+            ))}
+          </div>
+
+          {/* 3. Customer Directory Table Card */}
+          <div
+            style={{
+              backgroundColor: '#FFFFFF',
+              borderRadius: 16,
+              padding: '18px 20px',
+              border: '1px solid #ECE8F6',
+              boxShadow: '0 4px 18px rgba(84, 33, 168, 0.05)',
+              display: 'flex',
+              flexDirection: 'column',
+              overflow: 'hidden',
+            }}
+          >
+            {/* Table Top Header and Filter Bar */}
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                marginBottom: 16,
+                paddingBottom: 14,
+                borderBottom: '1px solid #F5F3FB',
+                flexWrap: 'wrap',
+                gap: 12,
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <div
+                  style={{
+                    width: 34,
+                    height: 34,
+                    borderRadius: 10,
+                    background: 'linear-gradient(135deg, #F3E8FF 0%, #EDE9FE 100%)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    boxShadow: '0 2px 6px rgba(117, 68, 214, 0.12)',
+                    flexShrink: 0,
+                  }}
+                >
+                  <Users size={17} color="#7544D6" />
+                </div>
                 <div>
-                  <div style={{ fontSize: 12, fontWeight: 700, color: '#475569', marginBottom: 2 }}>
-                    {kpi.title}
-                  </div>
-                  <div style={{ fontSize: 22, fontWeight: 900, color: kpi.valColor, lineHeight: 1 }}>
-                    {kpi.value}
+                  <span style={{ fontSize: 16, fontWeight: 700, color: '#1E1B4B', letterSpacing: '-0.2px' }}>
+                    Customer Directory
+                  </span>
+                  <div style={{ fontSize: 11, color: '#9CA3AF', fontWeight: 500 }}>
+                    Enterprise accounts, receivables, and CRM 360° portfolio
                   </div>
                 </div>
               </div>
-              <div
-                style={{
-                  width: 26,
-                  height: 26,
-                  borderRadius: '50%',
-                  backgroundColor: kpi.chevronBg,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  color: kpi.iconColor,
-                }}
-              >
-                <ChevronRight size={15} />
+
+              {/* Quick Filters Group */}
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                <Select
+                  value={statusFilter}
+                  onChange={setStatusFilter}
+                  style={{ width: 130, height: 34 }}
+                  options={[
+                    { label: 'All Status', value: 'ALL' },
+                    { label: 'Active', value: 'Active' },
+                    { label: 'Inactive', value: 'Inactive' },
+                  ]}
+                />
+                <Select
+                  value={typeFilter}
+                  onChange={setTypeFilter}
+                  style={{ width: 140, height: 34 }}
+                  options={[
+                    { label: 'All Types', value: 'ALL' },
+                    { label: 'Enterprise', value: 'Business' },
+                    { label: 'Individual', value: 'Individual' },
+                  ]}
+                />
+                <Select
+                  value={categoryFilter}
+                  onChange={setCategoryFilter}
+                  style={{ width: 140, height: 34 }}
+                  options={[
+                    { label: 'All Groups', value: 'ALL' },
+                    { label: 'Enterprise', value: 'Enterprise' },
+                    { label: 'Distributor', value: 'Distributor' },
+                    { label: 'SME', value: 'SME' },
+                    { label: 'Retailer', value: 'Retailer' },
+                  ]}
+                />
+                <Select
+                  value={balanceFilter}
+                  onChange={setBalanceFilter}
+                  style={{ width: 155, height: 34 }}
+                  options={[
+                    { label: 'All Balances', value: 'ALL' },
+                    { label: 'With Outstanding', value: 'OUTSTANDING' },
+                    { label: 'Zero Balance', value: 'CLEAR' },
+                  ]}
+                />
+                <Button
+                  onClick={handleClearFilters}
+                  style={{
+                    height: 34,
+                    borderRadius: 8,
+                    fontSize: 11.5,
+                    fontWeight: 600,
+                    color: '#6B7280',
+                  }}
+                >
+                  Clear
+                </Button>
+                <div style={{ fontSize: 12, color: '#6B7280', fontWeight: 600, marginLeft: 2 }}>
+                  Total: <strong style={{ color: '#5421A8' }}>{filteredCustomers.length}</strong>
+                </div>
               </div>
             </div>
-          </Col>
-        ))}
-      </Row>
 
-      {/* 3. Customer Directory Table Card */}
-      <div
-        style={{
-          backgroundColor: '#FFFFFF',
-          borderRadius: 20,
-          border: '1px solid #ECE8F6',
-          boxShadow: '0 4px 20px rgba(84, 33, 168, 0.05)',
-          display: 'flex',
-          flexDirection: 'column',
-          overflow: 'hidden',
-        }}
-      >
-        {/* Table Top Header and Filter Bar */}
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            padding: '18px 20px 14px',
-            borderBottom: '1px solid #F5F3FB',
-            flexWrap: 'wrap',
-            gap: 12,
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <div
-              style={{
-                width: 34,
-                height: 34,
-                borderRadius: 10,
-                background: 'linear-gradient(135deg, #F3E8FF 0%, #EDE9FE 100%)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                boxShadow: '0 2px 6px rgba(117, 68, 214, 0.12)',
-                flexShrink: 0,
-              }}
-            >
-              <Users size={17} color="#7544D6" />
-            </div>
-            <div>
-              <span style={{ fontSize: 16, fontWeight: 700, color: '#1E1B4B', letterSpacing: '-0.2px' }}>
-                Customer Directory
-              </span>
-              <div style={{ fontSize: 15, color: '#9CA3AF', fontWeight: 500 }}>
-                Enterprise accounts, receivables, and CRM 360° portfolio
-              </div>
-            </div>
-          </div>
-
-          {/* Quick Filters Group */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-            <Select
-              value={statusFilter}
-              onChange={setStatusFilter}
-              style={{ width: 130, height: 34 }}
-              options={[
-                { label: 'All Status', value: 'ALL' },
-                { label: 'Active', value: 'Active' },
-                { label: 'Inactive', value: 'Inactive' },
-              ]}
-            />
-            <Select
-              value={typeFilter}
-              onChange={setTypeFilter}
-              style={{ width: 140, height: 34 }}
-              options={[
-                { label: 'All Types', value: 'ALL' },
-                { label: 'Enterprise', value: 'Business' },
-                { label: 'Individual', value: 'Individual' },
-              ]}
-            />
-            <Select
-              value={categoryFilter}
-              onChange={setCategoryFilter}
-              style={{ width: 140, height: 34 }}
-              options={[
-                { label: 'All Groups', value: 'ALL' },
-                { label: 'Enterprise', value: 'Enterprise' },
-                { label: 'Distributor', value: 'Distributor' },
-                { label: 'SME', value: 'SME' },
-                { label: 'Retailer', value: 'Retailer' },
-              ]}
-            />
-            <Select
-              value={balanceFilter}
-              onChange={setBalanceFilter}
-              style={{ width: 155, height: 34 }}
-              options={[
-                { label: 'All Balances', value: 'ALL' },
-                { label: 'With Outstanding', value: 'OUTSTANDING' },
-                { label: 'Zero Balance', value: 'CLEAR' },
-              ]}
-            />
-            <Button
-              onClick={handleClearFilters}
-              style={{
-                height: 34,
-                borderRadius: 8,
-                fontSize: 15.5,
-                fontWeight: 600,
-                color: '#6B7280',
-              }}
-            >
-              Clear
-            </Button>
-            <div style={{ fontSize: 14, color: '#6B7280', fontWeight: 600, marginLeft: 2 }}>
-              Total: <strong style={{ color: '#5421A8' }}>{filteredCustomers.length}</strong>
-            </div>
-          </div>
-        </div>
-
-        {/* Clean Dashboard-Style Table */}
-        <div style={{ overflowX: 'auto', width: '100%' }}>
-          <table style={{ width: '100%', borderCollapse: 'separate', borderSpacing: 0, textAlign: 'left' }}>
-            <thead>
-              <tr style={{ background: 'linear-gradient(135deg, #4C1D95 0%, #3B0764 100%)', color: '#FFFFFF' }}>
-                <th style={{ padding: '12px 14px', fontSize: 12, color: '#FFFFFF', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px', borderTopLeftRadius: 10, borderBottomLeftRadius: 10, width: 110 }}>
-                  Customer Code
-                </th>
-                <th style={{ padding: '12px 14px', fontSize: 12, color: '#FFFFFF', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px', minWidth: 200 }}>
-                  Company Name & Contact
-                </th>
-                <th style={{ padding: '12px 14px', fontSize: 12, color: '#FFFFFF', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px', minWidth: 170 }}>
-                  Email & Phone
-                </th>
-                <th style={{ padding: '12px 14px', fontSize: 12, color: '#FFFFFF', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px', minWidth: 120 }}>
-                  Location
-                </th>
-                <th style={{ padding: '12px 14px', fontSize: 12, color: '#FFFFFF', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px', width: 110, textAlign: 'center' }}>
-                  Customer Type
-                </th>
-                <th style={{ padding: '12px 14px', fontSize: 12, color: '#FFFFFF', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px', minWidth: 120 }}>
-                  {isServicePackage ? 'Total Services' : 'Total Sales'}
-                </th>
-                <th style={{ padding: '12px 14px', fontSize: 12, color: '#FFFFFF', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px', minWidth: 130 }}>
-                  Outstanding
-                </th>
-                <th style={{ padding: '12px 14px', fontSize: 12, color: '#FFFFFF', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px', minWidth: 140 }}>
-                  Credit Utilization
-                </th>
-                <th style={{ padding: '12px 14px', fontSize: 12, color: '#FFFFFF', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px', width: 90, textAlign: 'center' }}>
-                  Status
-                </th>
-                <th style={{ padding: '12px 14px', fontSize: 12, color: '#FFFFFF', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px', textAlign: 'right', borderTopRightRadius: 10, borderBottomRightRadius: 10, width: 130 }}>
-                  Actions
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {filteredCustomers.length === 0 ? (
-                <tr>
-                  <td colSpan={10} style={{ padding: '36px', textAlign: 'center', color: '#9CA3AF', fontSize: 13, fontStyle: 'italic' }}>
-                    No customer accounts match your search and filter criteria.
-                  </td>
-                </tr>
-              ) : (
-                filteredCustomers.map((r) => {
-                  const creditLimit = r.creditLimit || 500000;
-                  const balance = r.currentBalance || 0;
-                  const utilizationPct = Math.min(100, Math.round((balance / (creditLimit || 1)) * 100));
-                  const avatarUrl = avatarMap[r.assignedEmployee || ''] || defaultAvatar;
-
-                  return (
-                    <tr
-                      key={r.id}
-                      style={{
-                        transition: 'background-color 0.15s ease',
-                      }}
-                      onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#FBF9FF')}
-                      onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'transparent')}
-                    >
-                      {/* 1. Customer Code */}
-                      <td style={{ padding: '12px 12px', borderBottom: '1px solid #F3F0FA' }}>
-                        <span
-                          style={{
-                            backgroundColor: '#F3EEFF',
-                            color: '#7544D6',
-                            fontWeight: 800,
-                            fontSize: 12,
-                            padding: '3px 8px',
-                            borderRadius: 6,
-                            display: 'inline-block',
-                            letterSpacing: '0.2px',
-                          }}
-                        >
-                          {r.code}
-                        </span>
-                      </td>
-
-                      {/* 2. Company & Primary Contact */}
-                      <td style={{ padding: '12px 12px', borderBottom: '1px solid #F3F0FA' }}>
-                        <div
-                          style={{
-                            fontWeight: 700,
-                            color: '#1F2937',
-                            fontSize: 13,
-                            lineHeight: 1.3,
-                            cursor: 'pointer',
-                          }}
-                          onClick={() => handleOpenProfile(r)}
-                        >
-                          {r.name}
-                        </div>
-                        <div style={{ fontSize: 11.5, color: '#6B7280', marginTop: 2, display: 'flex', alignItems: 'center', gap: 6 }}>
-                          <span>👤 {r.contactPerson}</span>
-                          <span>&bull;</span>
-                          <span style={{ color: '#5421A8', fontWeight: 600 }}>{r.assignedEmployee || 'Vikram Seth'}</span>
-                        </div>
-                      </td>
-
-                      {/* 3. Email & Phone */}
-                      <td style={{ padding: '12px 12px', borderBottom: '1px solid #F3F0FA' }}>
-                        <div style={{ fontSize: 12, color: '#374151', display: 'flex', alignItems: 'center', gap: 5 }}>
-                          <Mail size={12} color="#7544D6" /> {r.email}
-                        </div>
-                        <div style={{ fontSize: 11.5, color: '#6B7280', marginTop: 2, display: 'flex', alignItems: 'center', gap: 5 }}>
-                          <Phone size={12} color="#10B981" /> {r.phone}
-                        </div>
-                      </td>
-
-                      {/* 4. Location */}
-                      <td style={{ padding: '12px 12px', borderBottom: '1px solid #F3F0FA', whiteSpace: 'nowrap' }}>
-                        <div style={{ fontWeight: 600, color: '#1F2937', fontSize: 12.5 }}>
-                          {r.city || 'Chennai'}
-                        </div>
-                        <div style={{ fontSize: 11, color: '#9CA3AF', marginTop: 1 }}>
-                          {r.state || 'Tamil Nadu'}
-                        </div>
-                      </td>
-
-                      {/* 5. Customer Type */}
-                      <td style={{ padding: '12px 12px', textAlign: 'center', borderBottom: '1px solid #F3F0FA', whiteSpace: 'nowrap' }}>
-                        <span
-                          style={{
-                            backgroundColor: r.category === 'Enterprise' ? '#EEF2FF' : r.category === 'Distributor' ? '#ECFDF5' : '#FAF5FF',
-                            color: r.category === 'Enterprise' ? '#4338CA' : r.category === 'Distributor' ? '#059669' : '#4C1D95',
-                            padding: '3px 9px',
-                            borderRadius: 14,
-                            fontSize: 11.5,
-                            fontWeight: 700,
-                            display: 'inline-block',
-                            border: '1px solid rgba(0,0,0,0.06)',
-                          }}
-                        >
-                          {r.category || r.type}
-                        </span>
-                      </td>
-
-                      {/* 6. Total Services / Sales */}
-                      <td style={{ padding: '12px 12px', borderBottom: '1px solid #F3F0FA', whiteSpace: 'nowrap' }}>
-                        <div style={{ fontWeight: 800, color: '#1F2937', fontSize: 13 }}>
-                          ₹{(r.totalOrdersValue || 1850000).toLocaleString()}
-                        </div>
-                        <div style={{ fontSize: 11, color: '#4C1D95', fontWeight: 600, marginTop: 1, display: 'flex', alignItems: 'center', gap: 4 }}>
-                          <Wrench size={10} color="#4C1D95" />
-                          <span>{r.totalServiceTickets ?? (r.code === 'CUST-005' ? 0 : 4)} Services Done</span>
-                        </div>
-                      </td>
-
-                      {/* 7. Outstanding Balance */}
-                      <td style={{ padding: '12px 12px', borderBottom: '1px solid #F3F0FA', whiteSpace: 'nowrap' }}>
-                        <span
-                          style={{
-                            fontWeight: 800,
-                            fontSize: 13,
-                            color: balance > 0 ? '#DC2626' : '#10B981',
-                          }}
-                        >
-                          ₹{balance.toLocaleString()}
-                        </span>
-                        <div style={{ fontSize: 11, color: '#9CA3AF', marginTop: 1 }}>
-                          Limit: ₹{(creditLimit / 100000).toFixed(1)}L
-                        </div>
-                      </td>
-
-                      {/* 8. Credit Utilization Progress */}
-                      <td style={{ padding: '12px 12px', borderBottom: '1px solid #F3F0FA', minWidth: 130 }}>
-                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: 11.5, fontWeight: 700, color: '#4B5563', marginBottom: 3 }}>
-                          <span>{utilizationPct}%</span>
-                          <span style={{ color: '#9CA3AF' }}>Avail: ₹{((creditLimit - balance) / 1000).toFixed(0)}k</span>
-                        </div>
-                        <div style={{ width: '100%', height: 6, backgroundColor: '#F3F4F6', borderRadius: 3, overflow: 'hidden' }}>
-                          <div
-                            style={{
-                              width: `${utilizationPct}%`,
-                              height: '100%',
-                              backgroundColor: utilizationPct > 80 ? '#EF4444' : utilizationPct > 40 ? '#F59E0B' : '#10B981',
-                              borderRadius: 3,
-                            }}
-                          />
-                        </div>
-                      </td>
-
-                      {/* 9. Status Badge */}
-                      <td style={{ padding: '12px 12px', textAlign: 'center', borderBottom: '1px solid #F3F0FA', whiteSpace: 'nowrap' }}>
-                        <span
-                          style={{
-                            backgroundColor: r.status === 'Active' ? '#DCFCE7' : '#F3F4F6',
-                            color: r.status === 'Active' ? '#15803D' : '#6B7280',
-                            padding: '3px 10px',
-                            borderRadius: 14,
-                            fontSize: 11.5,
-                            fontWeight: 700,
-                            display: 'inline-block',
-                            boxShadow: r.status === 'Active' ? '0 1px 2px rgba(21, 128, 61, 0.15)' : 'none',
-                          }}
-                        >
-                          {r.status}
-                        </span>
-                      </td>
-
-                      {/* 10. Actions */}
-                      <td style={{ padding: '12px 14px', textAlign: 'right', borderBottom: '1px solid #F3F0FA', whiteSpace: 'nowrap' }}>
-                        <Space size={6}>
-                          <Button
-                            size="small"
-                            onClick={() => handleOpenProfile(r)}
-                            style={{
-                              borderRadius: 14,
-                              borderColor: '#DDD6FE',
-                              backgroundColor: '#FAF5FF',
-                              color: '#4C1D95',
-                              fontSize: 15,
-                              fontWeight: 700,
-                              height: 28,
-                              padding: '0 10px',
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: 4,
-                            }}
-                          >
-                            <Eye size={12} /> View
-                          </Button>
-                          <Button
-                            size="small"
-                            onClick={() => handleOpenEditModal(r)}
-                            style={{
-                              borderRadius: 14,
-                              borderColor: '#E0E7FF',
-                              backgroundColor: '#EEF2FF',
-                              color: '#4F46E5',
-                              fontSize: 15,
-                              fontWeight: 700,
-                              height: 28,
-                              padding: '0 10px',
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: 4,
-                            }}
-                          >
-                            <Edit size={12} /> Edit
-                          </Button>
-                          <Button
-                            size="small"
-                            danger
-                            onClick={() => handleDeleteCustomer(r.id)}
-                            style={{
-                              borderRadius: 14,
-                              borderColor: '#FEE2E2',
-                              backgroundColor: '#FEF2F2',
-                              color: '#DC2626',
-                              fontSize: 15,
-                              fontWeight: 700,
-                              height: 28,
-                              padding: '0 10px',
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: 4,
-                            }}
-                          >
-                            <Trash2 size={12} /> Delete
-                          </Button>
-                        </Space>
+            {/* Clean Dashboard-Style Table */}
+            <div style={{ overflowX: 'auto', width: '100%' }}>
+              <table style={{ width: '100%', borderCollapse: 'separate', borderSpacing: 0, textAlign: 'left' }}>
+                <thead>
+                  <tr style={{ backgroundColor: '#FAF9FE' }}>
+                    <th style={{ padding: '9px 12px', fontSize: 10.5, color: '#6B7280', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.4px', borderTopLeftRadius: 8, borderBottomLeftRadius: 8, width: 100 }}>
+                      Customer Code
+                    </th>
+                    <th style={{ padding: '9px 12px', fontSize: 10.5, color: '#6B7280', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.4px', minWidth: 200 }}>
+                      Company Name & Contact
+                    </th>
+                    <th style={{ padding: '9px 12px', fontSize: 10.5, color: '#6B7280', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.4px', minWidth: 170 }}>
+                      Email & Phone
+                    </th>
+                    <th style={{ padding: '9px 12px', fontSize: 10.5, color: '#6B7280', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.4px', minWidth: 120 }}>
+                      Location
+                    </th>
+                    <th style={{ padding: '9px 12px', fontSize: 10.5, color: '#6B7280', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.4px', width: 110, textAlign: 'center' }}>
+                      Customer Type
+                    </th>
+                    <th style={{ padding: '9px 12px', fontSize: 10.5, color: '#6B7280', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.4px', minWidth: 120 }}>
+                      Total Sales
+                    </th>
+                    <th style={{ padding: '9px 12px', fontSize: 10.5, color: '#6B7280', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.4px', minWidth: 130 }}>
+                      Outstanding
+                    </th>
+                    <th style={{ padding: '9px 12px', fontSize: 10.5, color: '#6B7280', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.4px', minWidth: 140 }}>
+                      Credit Utilization
+                    </th>
+                    <th style={{ padding: '9px 12px', fontSize: 10.5, color: '#6B7280', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.4px', width: 90, textAlign: 'center' }}>
+                      Status
+                    </th>
+                    <th style={{ padding: '9px 12px', fontSize: 10.5, color: '#6B7280', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.4px', textAlign: 'right', borderTopRightRadius: 8, borderBottomRightRadius: 8, width: 130 }}>
+                      Actions
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredCustomers.length === 0 ? (
+                    <tr>
+                      <td colSpan={10} style={{ padding: '36px', textAlign: 'center', color: '#9CA3AF', fontSize: 13, fontStyle: 'italic' }}>
+                        No customer accounts match your search and filter criteria.
                       </td>
                     </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
+                  ) : (
+                    filteredCustomers.map((r) => {
+                      const creditLimit = r.creditLimit || 500000;
+                      const balance = r.currentBalance || 0;
+                      const utilizationPct = Math.min(100, Math.round((balance / (creditLimit || 1)) * 100));
+                      const avatarUrl = avatarMap[r.assignedEmployee || ''] || defaultAvatar;
+
+                      return (
+                        <tr
+                          key={r.id}
+                          style={{
+                            transition: 'background-color 0.15s ease',
+                          }}
+                          onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#FBF9FF')}
+                          onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'transparent')}
+                        >
+                          {/* 1. Customer Code */}
+                          <td style={{ padding: '12px 12px', borderBottom: '1px solid #F3F0FA' }}>
+                            <span
+                              style={{
+                                backgroundColor: '#F3EEFF',
+                                color: '#7544D6',
+                                fontWeight: 800,
+                                fontSize: 11.5,
+                                padding: '3px 8px',
+                                borderRadius: 6,
+                                display: 'inline-block',
+                                letterSpacing: '0.2px',
+                              }}
+                            >
+                              {r.code}
+                            </span>
+                          </td>
+
+                          {/* 2. Company & Primary Contact */}
+                          <td style={{ padding: '12px 12px', borderBottom: '1px solid #F3F0FA' }}>
+                            <div
+                              style={{
+                                fontWeight: 700,
+                                color: '#1F2937',
+                                fontSize: 12.5,
+                                lineHeight: 1.3,
+                                cursor: 'pointer',
+                              }}
+                              onClick={() => handleOpenProfile(r)}
+                            >
+                              {r.name}
+                            </div>
+                            <div style={{ fontSize: 11.5, color: '#6B7280', marginTop: 2, display: 'flex', alignItems: 'center', gap: 6 }}>
+                              <span>👤 {r.contactPerson}</span>
+                              <span>&bull;</span>
+                              <span style={{ color: '#5421A8', fontWeight: 600 }}>{r.assignedEmployee || 'Vikram Seth'}</span>
+                            </div>
+                          </td>
+
+                          {/* 3. Email & Phone */}
+                          <td style={{ padding: '12px 12px', borderBottom: '1px solid #F3F0FA' }}>
+                            <div style={{ fontSize: 11.5, color: '#374151', display: 'flex', alignItems: 'center', gap: 5 }}>
+                              <Mail size={12} color="#7544D6" /> {r.email}
+                            </div>
+                            <div style={{ fontSize: 11.5, color: '#6B7280', marginTop: 2, display: 'flex', alignItems: 'center', gap: 5 }}>
+                              <Phone size={12} color="#10B981" /> {r.phone}
+                            </div>
+                          </td>
+
+                          {/* 4. Location */}
+                          <td style={{ padding: '12px 12px', borderBottom: '1px solid #F3F0FA', whiteSpace: 'nowrap' }}>
+                            <div style={{ fontWeight: 600, color: '#1F2937', fontSize: 12 }}>
+                              {r.city || 'Chennai'}
+                            </div>
+                            <div style={{ fontSize: 10.5, color: '#9CA3AF', marginTop: 1 }}>
+                              {r.state || 'Tamil Nadu'}
+                            </div>
+                          </td>
+
+                          {/* 5. Customer Type */}
+                          <td style={{ padding: '12px 12px', textAlign: 'center', borderBottom: '1px solid #F3F0FA', whiteSpace: 'nowrap' }}>
+                            <span
+                              style={{
+                                backgroundColor: r.category === 'Enterprise' ? '#EEF2FF' : r.category === 'Distributor' ? '#ECFDF5' : '#FAF5FF',
+                                color: r.category === 'Enterprise' ? '#4338CA' : r.category === 'Distributor' ? '#059669' : '#7C3AED',
+                                padding: '3px 9px',
+                                borderRadius: 14,
+                                fontSize: 10.5,
+                                fontWeight: 700,
+                                display: 'inline-block',
+                                border: '1px solid rgba(0,0,0,0.06)',
+                              }}
+                            >
+                              {r.category || r.type}
+                            </span>
+                          </td>
+
+                          {/* 6. Total Sales */}
+                          <td style={{ padding: '12px 12px', borderBottom: '1px solid #F3F0FA', whiteSpace: 'nowrap' }}>
+                            <span style={{ fontWeight: 800, color: '#1F2937', fontSize: 12.5 }}>
+                              ₹{(r.totalOrdersValue || 1850000).toLocaleString()}
+                            </span>
+                          </td>
+
+                          {/* 7. Outstanding Balance */}
+                          <td style={{ padding: '12px 12px', borderBottom: '1px solid #F3F0FA', whiteSpace: 'nowrap' }}>
+                            <span
+                              style={{
+                                fontWeight: 800,
+                                fontSize: 12.5,
+                                color: balance > 0 ? '#DC2626' : '#10B981',
+                              }}
+                            >
+                              ₹{balance.toLocaleString()}
+                            </span>
+                            <div style={{ fontSize: 10, color: '#9CA3AF', marginTop: 1 }}>
+                              Limit: ₹{(creditLimit / 100000).toFixed(1)}L
+                            </div>
+                          </td>
+
+                          {/* 8. Credit Utilization Progress */}
+                          <td style={{ padding: '12px 12px', borderBottom: '1px solid #F3F0FA', minWidth: 130 }}>
+                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: 10.5, fontWeight: 700, color: '#4B5563', marginBottom: 3 }}>
+                              <span>{utilizationPct}%</span>
+                              <span style={{ color: '#9CA3AF' }}>Avail: ₹{((creditLimit - balance) / 1000).toFixed(0)}k</span>
+                            </div>
+                            <div style={{ width: '100%', height: 6, backgroundColor: '#F3F4F6', borderRadius: 3, overflow: 'hidden' }}>
+                              <div
+                                style={{
+                                  width: `${utilizationPct}%`,
+                                  height: '100%',
+                                  backgroundColor: utilizationPct > 80 ? '#EF4444' : utilizationPct > 40 ? '#F59E0B' : '#10B981',
+                                  borderRadius: 3,
+                                }}
+                              />
+                            </div>
+                          </td>
+
+                          {/* 9. Status Badge */}
+                          <td style={{ padding: '12px 12px', textAlign: 'center', borderBottom: '1px solid #F3F0FA', whiteSpace: 'nowrap' }}>
+                            <span
+                              style={{
+                                backgroundColor: r.status === 'Active' ? '#DCFCE7' : '#F3F4F6',
+                                color: r.status === 'Active' ? '#15803D' : '#6B7280',
+                                padding: '3px 10px',
+                                borderRadius: 14,
+                                fontSize: 10.5,
+                                fontWeight: 700,
+                                display: 'inline-block',
+                                boxShadow: r.status === 'Active' ? '0 1px 2px rgba(21, 128, 61, 0.15)' : 'none',
+                              }}
+                            >
+                              {r.status}
+                            </span>
+                          </td>
+
+                          {/* 10. Actions */}
+                          <td style={{ padding: '12px 12px', textAlign: 'right', borderBottom: '1px solid #F3F0FA', whiteSpace: 'nowrap' }}>
+                            <Space size={3}>
+                              <Tooltip title="View CRM 360° Profile">
+                                <Button
+                                  type="text"
+                                  size="small"
+                                  style={{
+                                    color: '#5421A8',
+                                    width: 26,
+                                    height: 26,
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    padding: 0,
+                                  }}
+                                  icon={<Eye size={14} />}
+                                  onClick={() => handleOpenProfile(r)}
+                                />
+                              </Tooltip>
+                              <Tooltip title="Edit Customer">
+                                <Button
+                                  type="text"
+                                  size="small"
+                                  style={{
+                                    color: '#7544D6',
+                                    width: 26,
+                                    height: 26,
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    padding: 0,
+                                  }}
+                                  icon={<Edit size={14} />}
+                                  onClick={() => handleOpenEditModal(r)}
+                                />
+                              </Tooltip>
+                              <Tooltip title={r.status === 'Active' ? 'Deactivate Customer' : 'Activate Customer'}>
+                                <Button
+                                  type="text"
+                                  size="small"
+                                  style={{
+                                    color: r.status === 'Active' ? '#F59E0B' : '#10B981',
+                                    width: 26,
+                                    height: 26,
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    padding: 0,
+                                  }}
+                                  icon={<AlertCircle size={14} />}
+                                  onClick={() => handleToggleStatus(r)}
+                                />
+                              </Tooltip>
+                              <Tooltip title="Delete Record">
+                                <Button
+                                  type="text"
+                                  size="small"
+                                  danger
+                                  style={{
+                                    width: 26,
+                                    height: 26,
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    padding: 0,
+                                  }}
+                                  icon={<Trash2 size={14} />}
+                                  onClick={() => handleDeleteCustomer(r.id)}
+                                />
+                              </Tooltip>
+                            </Space>
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </>
+      )}
 
       {/* ========================================================= */}
       {/* 360° CUSTOMER PROFILE DRAWER                             */}
@@ -1098,7 +1221,7 @@ export const CustomerManagementPage: React.FC = () => {
       <Drawer
         open={isProfileDrawerOpen}
         onClose={() => setIsProfileDrawerOpen(false)}
-        size={900}
+        width={900}
         title={
           selectedCustomer ? (
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -1106,7 +1229,7 @@ export const CustomerManagementPage: React.FC = () => {
                 <span style={{ fontSize: 18, fontWeight: 800, color: '#1E1B4B' }}>
                   {selectedCustomer.name}
                 </span>
-                <span style={{ backgroundColor: '#F3EEFF', color: '#7544D6', fontWeight: 800, fontSize: 14, padding: '2px 8px', borderRadius: 6 }}>
+                <span style={{ backgroundColor: '#F3EEFF', color: '#7544D6', fontWeight: 800, fontSize: 12, padding: '2px 8px', borderRadius: 6 }}>
                   {selectedCustomer.code}
                 </span>
               </div>
@@ -1116,7 +1239,7 @@ export const CustomerManagementPage: React.FC = () => {
                   color: selectedCustomer.status === 'Active' ? '#15803D' : '#6B7280',
                   padding: '3px 10px',
                   borderRadius: 14,
-                  fontSize: 15,
+                  fontSize: 11,
                   fontWeight: 700,
                 }}
               >
@@ -1171,30 +1294,30 @@ export const CustomerManagementPage: React.FC = () => {
             >
               <Row gutter={[20, 12]}>
                 <Col span={6}>
-                  <div style={{ fontSize: 15.5, color: '#6B7280', textTransform: 'uppercase', fontWeight: 600 }}>Primary Contact</div>
+                  <div style={{ fontSize: 11.5, color: '#6B7280', textTransform: 'uppercase', fontWeight: 600 }}>Primary Contact</div>
                   <div style={{ fontWeight: 700, color: '#1E1B4B', fontSize: 14, marginTop: 2 }}>{selectedCustomer.contactPerson}</div>
-                  <div style={{ fontSize: 14, color: '#4B5563', marginTop: 2 }}>📞 {selectedCustomer.phone}</div>
+                  <div style={{ fontSize: 12, color: '#4B5563', marginTop: 2 }}>📞 {selectedCustomer.phone}</div>
                 </Col>
                 <Col span={6}>
-                  <div style={{ fontSize: 15.5, color: '#6B7280', textTransform: 'uppercase', fontWeight: 600 }}>Official Email & Tax ID</div>
-                  <div style={{ fontWeight: 600, color: '#1E1B4B', fontSize: 15, marginTop: 2 }}>✉️ {selectedCustomer.email}</div>
-                  <div style={{ fontSize: 14, color: '#6B7280', marginTop: 2 }}>GSTIN: <strong style={{ color: '#5421A8' }}>{selectedCustomer.gstNumber || 'N/A'}</strong></div>
+                  <div style={{ fontSize: 11.5, color: '#6B7280', textTransform: 'uppercase', fontWeight: 600 }}>Official Email & Tax ID</div>
+                  <div style={{ fontWeight: 600, color: '#1E1B4B', fontSize: 13, marginTop: 2 }}>✉️ {selectedCustomer.email}</div>
+                  <div style={{ fontSize: 12, color: '#6B7280', marginTop: 2 }}>GSTIN: <strong style={{ color: '#5421A8' }}>{selectedCustomer.gstNumber || 'N/A'}</strong></div>
                 </Col>
                 <Col span={6}>
-                  <div style={{ fontSize: 15.5, color: '#6B7280', textTransform: 'uppercase', fontWeight: 600 }}>Credit & Balance</div>
+                  <div style={{ fontSize: 11.5, color: '#6B7280', textTransform: 'uppercase', fontWeight: 600 }}>Credit & Balance</div>
                   <div style={{ fontWeight: 800, color: (selectedCustomer.currentBalance || 0) > 0 ? '#DC2626' : '#10B981', fontSize: 14, marginTop: 2 }}>
                     Due: ₹{(selectedCustomer.currentBalance || 0).toLocaleString()}
                   </div>
-                  <div style={{ fontSize: 15.5, color: '#6B7280', marginTop: 2 }}>
+                  <div style={{ fontSize: 11.5, color: '#6B7280', marginTop: 2 }}>
                     Limit: ₹{(selectedCustomer.creditLimit || 500000).toLocaleString()}
                   </div>
                 </Col>
                 <Col span={6}>
-                  <div style={{ fontSize: 15.5, color: '#6B7280', textTransform: 'uppercase', fontWeight: 600 }}>Sales Representative</div>
-                  <div style={{ fontWeight: 700, color: '#5421A8', fontSize: 15, marginTop: 2 }}>
+                  <div style={{ fontSize: 11.5, color: '#6B7280', textTransform: 'uppercase', fontWeight: 600 }}>Sales Representative</div>
+                  <div style={{ fontWeight: 700, color: '#5421A8', fontSize: 13, marginTop: 2 }}>
                     {selectedCustomer.assignedEmployee || 'Vikram Seth'}
                   </div>
-                  <div style={{ fontSize: 15.5, color: '#6B7280', marginTop: 2 }}>
+                  <div style={{ fontSize: 11.5, color: '#6B7280', marginTop: 2 }}>
                     Type: <Tag color="purple">{selectedCustomer.category || selectedCustomer.type}</Tag>
                   </div>
                 </Col>
@@ -1240,7 +1363,7 @@ export const CustomerManagementPage: React.FC = () => {
                         }
                       >
                         {customerFollowUps.length === 0 ? (
-                          <div style={{ color: '#9CA3AF', fontSize: 15, padding: '8px 0' }}>
+                          <div style={{ color: '#9CA3AF', fontSize: 13, padding: '8px 0' }}>
                             No follow-ups scheduled currently.
                           </div>
                         ) : (
@@ -1260,7 +1383,7 @@ export const CustomerManagementPage: React.FC = () => {
                               <div>
                                 <Tag color="purple">{f.type}</Tag>
                                 <span style={{ fontWeight: 600 }}>{f.date} at {f.time}</span>
-                                <div style={{ fontSize: 14, color: '#6B7280', marginTop: 2 }}>
+                                <div style={{ fontSize: 12, color: '#6B7280', marginTop: 2 }}>
                                   {f.notes} (Assigned: {f.assignedTo})
                                 </div>
                               </div>
@@ -1273,102 +1396,6 @@ export const CustomerManagementPage: React.FC = () => {
                   ),
                 },
                 {
-                  key: 'services-tab',
-                  label: (
-                    <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                      <Wrench size={14} color="#4C1D95" /> Service History & Tickets ({customerServiceTickets.length})
-                    </span>
-                  ),
-                  children: (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-                      <div
-                        style={{
-                          display: 'grid',
-                          gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
-                          gap: 12,
-                          marginBottom: 4,
-                        }}
-                      >
-                        <Card size="small" style={{ borderRadius: 10, border: '1px solid #ECE8F6', backgroundColor: '#FAF5FF' }}>
-                          <div style={{ fontSize: 12, color: '#6B7280', fontWeight: 600 }}>Total Service Value</div>
-                          <div style={{ fontSize: 18, fontWeight: 800, color: '#4C1D95', marginTop: 2 }}>
-                            ₹{(selectedCustomer.totalOrdersValue || 1850000).toLocaleString()}
-                          </div>
-                        </Card>
-                        <Card size="small" style={{ borderRadius: 10, border: '1px solid #ECE8F6', backgroundColor: '#F0FDF4' }}>
-                          <div style={{ fontSize: 12, color: '#6B7280', fontWeight: 600 }}>Service Tickets</div>
-                          <div style={{ fontSize: 18, fontWeight: 800, color: '#16A34A', marginTop: 2 }}>
-                            {selectedCustomer.totalServiceTickets || customerServiceTickets.length || 4} Completed
-                          </div>
-                        </Card>
-                        <Card size="small" style={{ borderRadius: 10, border: '1px solid #ECE8F6', backgroundColor: '#EFF6FF' }}>
-                          <div style={{ fontSize: 12, color: '#6B7280', fontWeight: 600 }}>Contract Status</div>
-                          <div style={{ fontSize: 14, fontWeight: 800, color: '#1D4ED8', marginTop: 4 }}>
-                            Active Annual AMC
-                          </div>
-                        </Card>
-                      </div>
-
-                      <Divider titlePlacement="left" style={{ margin: '8px 0', fontSize: 13, color: '#4C1D95' }}>
-                        Service Execution Records
-                      </Divider>
-                      <Table<any>
-                        size="small"
-                        pagination={false}
-                        dataSource={customerServiceTickets.length > 0 ? customerServiceTickets : [
-                          { id: '1', ticketNumber: 'SRV-1024', productOrAsset: 'AC Plant & Compressors', issueDescription: 'Quarterly Maintenance & Coolant Refill', assignedTechnician: 'Murugan Selvam', stage: 'Resolved', dueDate: '12 Nov 2026', grandTotal: 4500 },
-                          { id: '2', ticketNumber: 'SRV-1021', productOrAsset: 'CNC Milling Spindle', issueDescription: 'Bearing Overhaul & Calibration', assignedTechnician: 'Rajesh Kannan', stage: 'Resolved', dueDate: '04 Nov 2026', grandTotal: 12000 },
-                          { id: '3', ticketNumber: 'SRV-1018', productOrAsset: 'Main HT Transformer', issueDescription: 'Quarterly Preventive Checkup (AMC)', assignedTechnician: 'Deepak Varma', stage: 'Resolved', dueDate: '18 Oct 2026', grandTotal: 8500 },
-                          { id: '4', ticketNumber: 'SRV-1009', productOrAsset: 'Hydraulic Press 50T', issueDescription: 'Emergency Pressure Valve Replacement', assignedTechnician: 'Dinesh V.', stage: 'Resolved', dueDate: '02 Oct 2026', grandTotal: 6200 },
-                        ]}
-                        rowKey="id"
-                        columns={[
-                          {
-                            title: 'Ticket #',
-                            dataIndex: 'ticketNumber',
-                            key: 'ticketNumber',
-                            render: t => <span style={{ fontWeight: 700, color: '#4C1D95' }}>{t}</span>,
-                          },
-                          {
-                            title: 'Equipment / Asset',
-                            dataIndex: 'productOrAsset',
-                            key: 'productOrAsset',
-                            render: p => <span style={{ fontWeight: 600, color: '#0F172A' }}>{p || 'Industrial Equipment'}</span>,
-                          },
-                          {
-                            title: 'Service Task Details',
-                            dataIndex: 'issueDescription',
-                            key: 'issueDescription',
-                            render: st => <span style={{ color: '#475569' }}>{st}</span>,
-                          },
-                          {
-                            title: 'Assigned Tech',
-                            dataIndex: 'assignedTechnician',
-                            key: 'assignedTechnician',
-                            render: tc => <span style={{ color: '#475569', fontWeight: 600 }}>{tc}</span>,
-                          },
-                          {
-                            title: 'Date',
-                            dataIndex: 'dueDate',
-                            key: 'dueDate',
-                            render: d => d || 'Recent',
-                          },
-                          {
-                            title: 'Stage',
-                            dataIndex: 'stage',
-                            key: 'stage',
-                            render: s => (
-                              <Tag color={s === 'Resolved' || s === 'Closed' ? 'green' : 'blue'} style={{ borderRadius: 8, fontWeight: 700 }}>
-                                {s || 'Completed'}
-                              </Tag>
-                            ),
-                          },
-                        ]}
-                      />
-                    </div>
-                  ),
-                },
-                {
                   key: 'sales-tab',
                   label: (
                     <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
@@ -1377,7 +1404,7 @@ export const CustomerManagementPage: React.FC = () => {
                   ),
                   children: (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-                      <Divider titlePlacement="left" style={{ margin: '8px 0', fontSize: 15, color: '#5421A8' }}>
+                      <Divider titlePlacement="left" style={{ margin: '8px 0', fontSize: 13, color: '#5421A8' }}>
                         Commercial Quotations
                       </Divider>
                       <Table
@@ -1394,7 +1421,7 @@ export const CustomerManagementPage: React.FC = () => {
                         locale={{ emptyText: 'No quotations found for this customer.' }}
                       />
 
-                      <Divider titlePlacement="left" style={{ margin: '8px 0', fontSize: 15, color: '#5421A8' }}>
+                      <Divider titlePlacement="left" style={{ margin: '8px 0', fontSize: 13, color: '#5421A8' }}>
                         Confirmed Sales Orders
                       </Divider>
                       <Table
@@ -1412,7 +1439,7 @@ export const CustomerManagementPage: React.FC = () => {
                         locale={{ emptyText: 'No sales orders logged yet.' }}
                       />
 
-                      <Divider titlePlacement="left" style={{ margin: '8px 0', fontSize: 15, color: '#5421A8' }}>
+                      <Divider titlePlacement="left" style={{ margin: '8px 0', fontSize: 13, color: '#5421A8' }}>
                         Payment Receipts & Collections
                       </Divider>
                       <Table
@@ -1433,6 +1460,54 @@ export const CustomerManagementPage: React.FC = () => {
                   ),
                 },
                 {
+                  key: 'contacts-tab',
+                  label: (
+                    <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                      <Users size={14} /> Customer Contacts
+                    </span>
+                  ),
+                  children: (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <span style={{ fontSize: 13, fontWeight: 700, color: '#1E1B4B' }}>Authorized Representatives & Billing Contacts</span>
+                        <Button size="small" type="primary" style={{ borderRadius: 6, backgroundColor: '#5421A8', borderColor: '#5421A8' }}>
+                          + Add Representative
+                        </Button>
+                      </div>
+
+                      {/* Primary Contact Card */}
+                      <div style={{ background: '#FAF5FF', border: '1.5px solid #DDD6FE', borderRadius: 10, padding: '14px 16px' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                          <div>
+                            <span style={{ fontSize: 14, fontWeight: 800, color: '#1E1B4B' }}>{selectedCustomer.contactPerson || selectedCustomer.name}</span>
+                            <Tag color="purple" style={{ marginLeft: 8, fontWeight: 700 }}>Primary Key Contact</Tag>
+                          </div>
+                          <span style={{ fontSize: 12, color: '#6B7280' }}>Procurement Head</span>
+                        </div>
+                        <div style={{ display: 'flex', gap: 24, marginTop: 8, fontSize: 12.5, color: '#4B5563' }}>
+                          <span>📞 Phone: <strong>{selectedCustomer.phone || '+91 98401 23456'}</strong></span>
+                          <span>✉ Email: <strong>{selectedCustomer.email || 'billing@customer.com'}</strong></span>
+                        </div>
+                      </div>
+
+                      {/* Secondary / Department Contacts */}
+                      <div style={{ background: '#FFFFFF', border: '1px solid #E5E7EB', borderRadius: 10, padding: '14px 16px' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                          <div>
+                            <span style={{ fontSize: 13.5, fontWeight: 700, color: '#1E1B4B' }}>Accounts & Audit Department</span>
+                            <Tag color="blue" style={{ marginLeft: 8 }}>Finance Contact</Tag>
+                          </div>
+                          <span style={{ fontSize: 12, color: '#6B7280' }}>Finance Executive</span>
+                        </div>
+                        <div style={{ display: 'flex', gap: 24, marginTop: 8, fontSize: 12.5, color: '#4B5563' }}>
+                          <span>📞 Phone: <strong>+91 44 2819 4400</strong></span>
+                          <span>✉ Email: <strong>accounts@{selectedCustomer.code.toLowerCase()}.in</strong></span>
+                        </div>
+                      </div>
+                    </div>
+                  ),
+                },
+                {
                   key: 'financial-tab',
                   label: (
                     <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
@@ -1444,7 +1519,7 @@ export const CustomerManagementPage: React.FC = () => {
                       <Row gutter={16}>
                         <Col span={8}>
                           <Card size="small" style={{ borderRadius: 10, border: '1px solid #ECE8F6' }}>
-                            <div style={{ fontSize: 14, color: '#6B7280' }}>Credit Ceilings</div>
+                            <div style={{ fontSize: 12, color: '#6B7280' }}>Credit Ceilings</div>
                             <div style={{ fontSize: 20, fontWeight: 800, color: '#1E1B4B', marginTop: 4 }}>
                               ₹{(selectedCustomer.creditLimit || 500000).toLocaleString()}
                             </div>
@@ -1452,7 +1527,7 @@ export const CustomerManagementPage: React.FC = () => {
                         </Col>
                         <Col span={8}>
                           <Card size="small" style={{ borderRadius: 10, border: '1px solid #ECE8F6' }}>
-                            <div style={{ fontSize: 14, color: '#6B7280' }}>Current Receivables</div>
+                            <div style={{ fontSize: 12, color: '#6B7280' }}>Current Receivables</div>
                             <div style={{ fontSize: 20, fontWeight: 800, color: (selectedCustomer.currentBalance || 0) > 0 ? '#DC2626' : '#10B981', marginTop: 4 }}>
                               ₹{(selectedCustomer.currentBalance || 0).toLocaleString()}
                             </div>
@@ -1460,7 +1535,7 @@ export const CustomerManagementPage: React.FC = () => {
                         </Col>
                         <Col span={8}>
                           <Card size="small" style={{ borderRadius: 10, border: '1px solid #ECE8F6' }}>
-                            <div style={{ fontSize: 14, color: '#6B7280' }}>Available Headroom</div>
+                            <div style={{ fontSize: 12, color: '#6B7280' }}>Available Headroom</div>
                             <div style={{ fontSize: 20, fontWeight: 800, color: '#059669', marginTop: 4 }}>
                               ₹{((selectedCustomer.creditLimit || 500000) - (selectedCustomer.currentBalance || 0)).toLocaleString()}
                             </div>
@@ -1501,12 +1576,12 @@ export const CustomerManagementPage: React.FC = () => {
                                     {c.channel}
                                   </Tag>
                                   <span style={{ fontWeight: 600, color: '#181433' }}>{c.subject}</span>
-                                  <span style={{ fontSize: 15, color: '#9CA3AF' }}>{c.timestamp}</span>
+                                  <span style={{ fontSize: 11, color: '#9CA3AF' }}>{c.timestamp}</span>
                                 </div>
-                                <div style={{ color: '#4B5563', fontSize: 15, marginTop: 4 }}>
+                                <div style={{ color: '#4B5563', fontSize: 13, marginTop: 4 }}>
                                   {c.summary}
                                 </div>
-                                <div style={{ fontSize: 15, color: '#6B7280', marginTop: 2 }}>
+                                <div style={{ fontSize: 11, color: '#6B7280', marginTop: 2 }}>
                                   Logged by: {c.byUser}
                                 </div>
                               </div>
@@ -1528,11 +1603,11 @@ export const CustomerManagementPage: React.FC = () => {
       {/* ========================================================= */}
       <Modal
         open={isAddEditModalOpen}
-        onCancel={handleCloseAddEditModal}
+        onCancel={() => setIsAddEditModalOpen(false)}
         title={editingCustomer ? `Edit Customer - ${editingCustomer.code}` : 'Add New Enterprise Customer'}
         width={720}
         footer={null}
-        destroyOnHidden
+        destroyOnClose
       >
         <Form
           form={form}
@@ -1662,7 +1737,7 @@ export const CustomerManagementPage: React.FC = () => {
           </Form.Item>
 
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
-            <Button onClick={handleCloseAddEditModal}>Cancel</Button>
+            <Button onClick={() => setIsAddEditModalOpen(false)}>Cancel</Button>
             <Button type="primary" htmlType="submit" style={{ background: '#5421A8', borderColor: '#5421A8' }}>
               {editingCustomer ? 'Update Customer' : 'Create Customer'}
             </Button>
@@ -1676,7 +1751,7 @@ export const CustomerManagementPage: React.FC = () => {
         onCancel={() => setIsEnquiryModalOpen(false)}
         title={`Register CRM Enquiry for ${selectedCustomer?.name}`}
         footer={null}
-        destroyOnHidden
+        destroyOnClose
       >
         <Form form={enquiryForm} layout="vertical" onFinish={handleCreateEnquiry} style={{ marginTop: 14 }}>
           <Form.Item name="subject" label="Enquiry Subject / Machine Requirement" rules={[{ required: true }]}>
@@ -1724,7 +1799,7 @@ export const CustomerManagementPage: React.FC = () => {
         onCancel={() => setIsFollowUpModalOpen(false)}
         title={`Schedule Follow-up with ${selectedCustomer?.contactPerson}`}
         footer={null}
-        destroyOnHidden
+        destroyOnClose
       >
         <Form form={followUpForm} layout="vertical" onFinish={handleCreateFollowUp} style={{ marginTop: 14 }}>
           <Row gutter={16}>
@@ -1780,7 +1855,7 @@ export const CustomerManagementPage: React.FC = () => {
         onCancel={() => setIsCommModalOpen(false)}
         title="Record Customer Interaction Note"
         footer={null}
-        destroyOnHidden
+        destroyOnClose
       >
         <Form form={commForm} layout="vertical" onFinish={handleAddCommunication} style={{ marginTop: 14 }}>
           <Row gutter={16}>
@@ -1819,5 +1894,3 @@ export const CustomerManagementPage: React.FC = () => {
     </div>
   );
 };
-
-

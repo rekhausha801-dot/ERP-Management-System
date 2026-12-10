@@ -1,46 +1,6 @@
-import React, { useState, useEffect, useMemo } from 'react';
-import {
-  Card,
-  Tabs,
-  Row,
-  Col,
-  Button,
-  Tag,
-  Space,
-  Modal,
-  Drawer,
-  Form,
-  Input,
-  Select,
-  DatePicker,
-  Progress,
-  App,
-  Tooltip,
-  Switch,
-  Upload,
-} from 'antd';
-import {
-  Clock,
-  CheckCircle,
-  Calendar as CalendarIcon,
-  Download,
-  Plus,
-  Eye,
-  Check,
-  X,
-  Search,
-  Filter,
-  RefreshCw,
-  ChevronLeft,
-  ChevronRight,
-  UploadCloud,
-  FileText,
-  AlertCircle,
-  Building,
-  User,
-  ShieldAlert,
-} from 'lucide-react';
-import dayjs from 'dayjs';
+import React, { useState } from 'react';
+import { Card, Table, Button, Tag, Space, Typography, Modal, Form, Input, Select, Tabs, Row, Col, Statistic, DatePicker, message, Tooltip } from 'antd';
+import { Calendar, CheckCircle, Clock, AlertTriangle, Download, Plus, FileText, UserCheck, ChevronRight } from 'lucide-react';
 import { PageHeader } from '../../components';
 import { useAuth } from '../../context/AuthContext';
 import { employeeService } from '../../services/employeeService';
@@ -388,77 +348,28 @@ const INITIAL_POLICIES: LeavePolicyType[] = [
 ];
 
 export const LeaveManagementPage: React.FC = () => {
-  const { user } = useAuth();
-  const { message } = App.useApp();
+  const [requests, setRequests] = useState<LeaveRequestItem[]>(INITIAL_REQUESTS);
+  const [activeTab, setActiveTab] = useState('requests');
+  const [isApplyModal, setIsApplyModal] = useState(false);
+  const [form] = Form.useForm();
 
-  // Active Tab
-  const [activeTab, setActiveTab] = useState<string>('requests');
-
-  // Master Data States
-  const [requests, setRequests] = useState<LeaveRequestItem[]>([]);
-  const [balances, setBalances] = useState<LeaveBalanceItem[]>([]);
-  const [holidays, setHolidays] = useState<HolidayItem[]>([]);
-  const [policies, setPolicies] = useState<LeavePolicyType[]>([]);
-  const [employees, setEmployees] = useState<any[]>([]);
-  const [dashboardSummary, setDashboardSummary] = useState<any>(null);
-  const [loading, setLoading] = useState<boolean>(false);
-
-  // Filter States - Tab 1
-  const [searchEmployee, setSearchEmployee] = useState<string>('');
-  const [filterLeaveType, setFilterLeaveType] = useState<string>('All');
-  const [filterStatus, setFilterStatus] = useState<string>('All');
-  const [filterDateRange, setFilterDateRange] = useState<any>(null);
-
-  // Filter States - Tab 2
-  const [balanceSearch, setBalanceSearch] = useState<string>('');
-  const [balanceDeptFilter, setBalanceDeptFilter] = useState<string>('All');
-  const [balanceBranchFilter, setBalanceBranchFilter] = useState<string>('All');
-  const [balanceYear, setBalanceYear] = useState<string>('2026');
-
-  // Calendar State - Tab 3
-  const [calendarMonth, setCalendarMonth] = useState<dayjs.Dayjs>(dayjs());
-
-  // Modals & Drawers
-  const [isApplyDrawerOpen, setIsApplyDrawerOpen] = useState<boolean>(false);
-  const [isDetailModalOpen, setIsDetailModalOpen] = useState<boolean>(false);
-  const [selectedRequest, setSelectedRequest] = useState<LeaveRequestItem | null>(null);
-
-  const [isActionModalOpen, setIsActionModalOpen] = useState<boolean>(false);
-  const [actionType, setActionType] = useState<'Approve' | 'Reject'>('Approve');
-  const [actionItem, setActionItem] = useState<LeaveRequestItem | null>(null);
-  const [adminRemarks, setAdminRemarks] = useState<string>('');
-
-  const [isHolidayModalOpen, setIsHolidayModalOpen] = useState<boolean>(false);
-  const [isPolicyModalOpen, setIsPolicyModalOpen] = useState<boolean>(false);
-  const [editingPolicy, setEditingPolicy] = useState<LeavePolicyType | null>(null);
-
-  // Forms
-  const [applyForm] = Form.useForm();
-  const [holidayForm] = Form.useForm();
-  const [policyForm] = Form.useForm();
-
-  // Load Real Data from Backend
-  const fetchAllData = async () => {
-    setLoading(true);
-    try {
-      const [reqList, sumData, balList, holList, typeList] = await Promise.all([
-        leaveService.getLeaveRequests(),
-        leaveService.getAdminSummary(),
-        leaveService.getStaffBalances(parseInt(balanceYear, 10)),
-        leaveService.getHolidays(),
-        leaveService.getLeaveTypes(),
-      ]);
-
-      if (Array.isArray(reqList)) setRequests(reqList);
-      if (sumData) setDashboardSummary(sumData);
-      if (Array.isArray(balList)) setBalances(balList);
-      if (Array.isArray(holList)) setHolidays(holList);
-      if (Array.isArray(typeList)) setPolicies(typeList);
-    } catch {
-      // Handled silently
-    } finally {
-      setLoading(false);
-    }
+  const handleApplyLeave = (values: any) => {
+    const newReq: LeaveRequestItem = {
+      key: String(Date.now()),
+      id: `LR-${100 + requests.length + 1}`,
+      empName: values.empName || 'Janani',
+      leaveType: values.leaveType,
+      startDate: '2026-11-22',
+      endDate: '2026-11-23',
+      days: Number(values.days) || 1,
+      reason: values.reason,
+      status: 'Pending',
+      appliedOn: new Date().toISOString().split('T')[0],
+    };
+    setRequests([newReq, ...requests]);
+    message.success('Leave application submitted for approval!');
+    setIsApplyModal(false);
+    form.resetFields();
   };
 
   useEffect(() => {
@@ -564,138 +475,37 @@ export const LeaveManagementPage: React.FC = () => {
     }
   };
 
-  // Handle Apply Leave Form Submit
-  const handleApplySubmit = async (values: any) => {
-    const dates = values.dates;
-    const fromStr = dates ? dates[0].format('YYYY-MM-DD') : dayjs().format('YYYY-MM-DD');
-    const toStr = dates ? dates[1].format('YYYY-MM-DD') : dayjs().format('YYYY-MM-DD');
-    const totalDays = dates ? dates[1].diff(dates[0], 'day') + 1 : 1;
-
-    const availablePolicies = policies.length > 0 ? policies : await leaveService.getLeaveTypes();
-    if (availablePolicies.length > 0 && policies.length === 0) {
-      setPolicies(availablePolicies);
-    }
-
-    const inputType = String(values.leaveType || '').trim().toLowerCase();
-    const matchedPolicy = availablePolicies.find(
-      (p) =>
-        p.id === values.leaveType ||
-        p.name.toLowerCase() === inputType ||
-        p.code.toLowerCase() === inputType
-    );
-    const leaveTypeId = matchedPolicy?.id || availablePolicies[0]?.id;
-
-    if (!leaveTypeId) {
-      message.error('Please configure or select a valid leave type');
-      return;
-    }
-
-    const resolvedEmployeeId =
-      employees.find(
-        (e) =>
-          e.id === values.employeeId ||
-          e.empId === values.employeeId ||
-          e.employeeCode === values.employeeId
-      )?.id ||
-      employees[0]?.id ||
-      values.employeeId;
-
-    try {
-      await leaveService.applyLeave({
-        employeeId: resolvedEmployeeId,
-        leaveTypeId,
-        startDate: fromStr,
-        endDate: toStr,
-        totalDays: values.halfDay ? 0.5 : totalDays,
-        isHalfDay: !!values.halfDay,
-        halfDaySession: values.halfDaySession,
-        reason: values.reason,
-        contactNumber: values.contactNumber,
-      });
-
-      message.success(`Leave application submitted successfully!`);
-      setIsApplyDrawerOpen(false);
-      applyForm.resetFields();
-      fetchAllData();
-    } catch (err: any) {
-      message.error(err.message || 'Failed to submit leave');
-    }
-  };
-
-  // Handle Add Holiday Submit
-  const handleAddHolidaySubmit = async (values: any) => {
-    try {
-      await leaveService.createHoliday({
-        name: values.name,
-        date: values.date.format('YYYY-MM-DD'),
-        type: values.type,
-        applicableBranch: values.applicableBranch || 'All Branches',
-        description: values.description || '',
-        status: 'Active',
-      });
-      message.success(`Holiday "${values.name}" added to company calendar!`);
-      setIsHolidayModalOpen(false);
-      holidayForm.resetFields();
-      fetchAllData();
-    } catch (err: any) {
-      message.error(err.message || 'Failed to add holiday');
-    }
-  };
-
-  // Handle Save Policy Submit
-  const handleSavePolicySubmit = async (values: any) => {
-    try {
-      if (editingPolicy) {
-        await leaveService.updateLeaveType(editingPolicy.id, {
-          name: values.name,
-          code: values.code,
-          daysAllowed: Number(values.annualAllocation),
-          maxConsecutiveDays: Number(values.maxConsecutiveDays),
-          isCarryForward: values.carryForward === 'Yes',
-          isPaid: values.paidUnpaid === 'Paid',
-          description: values.description || '',
-        });
-        message.success(`Leave policy "${values.name}" updated!`);
-      } else {
-        await leaveService.createLeaveType({
-          code: values.code.toUpperCase(),
-          name: values.name,
-          daysAllowed: Number(values.annualAllocation),
-          maxConsecutiveDays: Number(values.maxConsecutiveDays),
-          isCarryForward: values.carryForward === 'Yes',
-          isPaid: values.paidUnpaid === 'Paid',
-          description: values.description || '',
-        });
-        message.success(`New leave type "${values.name}" created!`);
-      }
-
-      setIsPolicyModalOpen(false);
-      setEditingPolicy(null);
-      policyForm.resetFields();
-      fetchAllData();
-    } catch (err: any) {
-      message.error(err.message || 'Failed to save leave policy');
-    }
-  };
-
-  // Export CSV Handler
-  const handleExportCSV = () => {
-    const header = 'Request ID,Employee,Department,Leave Type,Start Date,End Date,Days,Reason,Status\n';
-    const rows = filteredRequests
-      .map(
-        (r) =>
-          `"${r.requestId || r.id}","${r.empName}","${r.department || 'Service'}","${r.leaveType}","${r.startDate}","${r.endDate}",${r.days},"${r.reason}","${r.status}"`
-      )
-      .join('\n');
-    const blob = new Blob([header + rows], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `leave_requests_${dayjs().format('YYYY-MM-DD')}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
-    message.success('Leave requests exported successfully!');
-  };
+  const columns = [
+    { title: 'Request ID', dataIndex: 'id', key: 'id', width: 90, render: (t: string) => <Text strong style={{ color: '#A855F7' }}>{t}</Text> },
+    { title: 'Employee', dataIndex: 'empName', key: 'empName', width: 140, render: (n: string) => <strong>{n}</strong> },
+    { title: 'Leave Type', dataIndex: 'leaveType', key: 'leaveType', width: 120, render: (lt: string) => <Tag color="blue">{lt}</Tag> },
+    { title: 'Dates', width: 180, render: (_: any, r: LeaveRequestItem) => `${r.startDate} to ${r.endDate}` },
+    { title: 'Days', dataIndex: 'days', key: 'days', width: 100, render: (d: number) => <Tag color="purple">{d} Day(s)</Tag> },
+    { title: 'Reason', dataIndex: 'reason', key: 'reason', width: 220, ellipsis: true },
+    {
+      title: 'Status',
+      dataIndex: 'status',
+      key: 'status',
+      width: 100,
+      render: (st: string) => <Tag color={st === 'Approved' ? 'green' : st === 'Pending' ? 'gold' : 'red'}>{st}</Tag>,
+    },
+    {
+      title: 'Actions',
+      key: 'actions',
+      width: 160,
+      fixed: 'right' as const,
+      render: (_: any, r: LeaveRequestItem) => r.status === 'Pending' ? (
+        <Space size={6}>
+          <Button size="small" type="primary" style={{ backgroundColor: '#4C1D95', borderColor: '#4C1D95', borderRadius: 8 }} onClick={() => handleStatusChange(r.id, 'Approved')}>
+            Approve
+          </Button>
+          <Button size="small" danger style={{ borderRadius: 8 }} onClick={() => handleStatusChange(r.id, 'Rejected')}>
+            Reject
+          </Button>
+        </Space>
+      ) : <Text type="secondary" style={{ fontSize: 12 }}>Completed</Text>,
+    },
+  ];
 
   return (
     <div style={{ padding: '0 4px', maxWidth: 1600, margin: '0 auto' }}>
@@ -933,7 +743,7 @@ export const LeaveManagementPage: React.FC = () => {
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  color: '#4C1D95',
+                  color: '#7C3AED',
                 }}
               >
                 <CalendarIcon size={20} />
@@ -942,8 +752,8 @@ export const LeaveManagementPage: React.FC = () => {
                 <div style={{ fontSize: 13, fontWeight: 700, color: '#1E1B4B', marginBottom: 2 }}>
                   Upcoming Holidays
                 </div>
-                <div style={{ fontSize: 22, fontWeight: 900, color: '#4C1D95', lineHeight: 1 }}>
-                  {upcomingHolidaysCount}
+                <div style={{ fontSize: 22, fontWeight: 900, color: '#6D28D9', lineHeight: 1 }}>
+                  2 Days
                 </div>
               </div>
             </div>
@@ -956,7 +766,7 @@ export const LeaveManagementPage: React.FC = () => {
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                color: '#4C1D95',
+                color: '#7C3AED',
               }}
             >
               <ChevronRight size={16} />
@@ -988,1053 +798,96 @@ export const LeaveManagementPage: React.FC = () => {
           ]}
         />
 
-        {/* ========================================================
-            TAB 1: LEAVE REQUESTS & APPROVALS
-        ======================================================== */}
-        {activeTab === 'requests' && (
-          <div>
-            {/* Filter Bar */}
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                flexWrap: 'wrap',
-                gap: 12,
-                marginBottom: 16,
-                backgroundColor: '#F8FAFC',
-                padding: '12px 16px',
-                borderRadius: 14,
-                border: '1px solid #E2E8F0',
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-                <Input
-                  prefix={<Search size={15} color="#94A3B8" />}
-                  placeholder="Search employee / reason..."
-                  value={searchEmployee}
-                  onChange={(e) => setSearchEmployee(e.target.value)}
-                  style={{ width: 220, borderRadius: 10 }}
-                  allowClear
-                />
-
-                <Select
-                  value={filterLeaveType}
-                  onChange={setFilterLeaveType}
-                  style={{ width: 160 }}
-                  options={[
-                    { value: 'All', label: 'All Leave Types' },
-                    { value: 'Casual Leave', label: 'Casual Leave' },
-                    { value: 'Sick Leave', label: 'Sick Leave' },
-                    { value: 'Earned Leave', label: 'Earned Leave' },
-                    { value: 'Maternity Leave', label: 'Maternity Leave' },
-                  ]}
-                />
-
-                <Select
-                  value={filterStatus}
-                  onChange={setFilterStatus}
-                  style={{ width: 140 }}
-                  options={[
-                    { value: 'All', label: 'All Statuses' },
-                    { value: 'Pending', label: 'Pending' },
-                    { value: 'Approved', label: 'Approved' },
-                    { value: 'Rejected', label: 'Rejected' },
-                  ]}
-                />
-
-                <RangePicker
-                  style={{ borderRadius: 10 }}
-                  onChange={(dates) => setFilterDateRange(dates)}
-                />
-              </div>
-            </div>
-
-            {/* Table */}
-            <div
-              style={{
-                borderRadius: 20,
-                backgroundColor: '#FFFFFF',
-                border: '1px solid #ECE8F6',
-                boxShadow: '0 4px 20px rgba(84, 33, 168, 0.05)',
-                overflow: 'hidden',
-              }}
-            >
-              <div style={{ overflowX: 'auto', width: '100%' }}>
-                <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
-                  <thead>
-                    <tr style={{ background: 'linear-gradient(135deg, #4C1D95 0%, #3B0764 100%)', color: '#FFFFFF' }}>
-                      <th style={{ padding: '14px 18px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                        REQUEST ID
-                      </th>
-                      <th style={{ padding: '14px 18px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                        EMPLOYEE
-                      </th>
-                      <th style={{ padding: '14px 18px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                        LEAVE TYPE
-                      </th>
-                      <th style={{ padding: '14px 18px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                        DATES
-                      </th>
-                      <th style={{ padding: '14px 18px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                        DAYS
-                      </th>
-                      <th style={{ padding: '14px 18px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                        REASON
-                      </th>
-                      <th style={{ padding: '14px 18px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                        STATUS
-                      </th>
-                      <th style={{ padding: '14px 18px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px', textAlign: 'center' }}>
-                        ACTIONS
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {filteredRequests.length === 0 ? (
-                      <tr>
-                        <td colSpan={8} style={{ padding: '30px', textAlign: 'center', color: '#94A3B8' }}>
-                          No leave requests found matching filters.
-                        </td>
-                      </tr>
-                    ) : (
-                      filteredRequests.map((r, index) => (
-                        <tr
-                          key={r.id}
-                          style={{
-                            borderBottom: '1px solid #F3F4F6',
-                            backgroundColor: index % 2 === 0 ? '#FFFFFF' : '#FAF9FE',
-                            transition: 'background-color 0.2s',
-                          }}
-                        >
-                          {/* Request ID */}
-                          <td style={{ padding: '14px 18px' }}>
-                            <span
-                              style={{
-                                backgroundColor: '#F3E8FF',
-                                color: '#4C1D95',
-                                fontWeight: 800,
-                                fontSize: 12,
-                                padding: '4px 12px',
-                                borderRadius: 14,
-                                display: 'inline-block',
-                                letterSpacing: '0.2px',
-                              }}
-                            >
-                              {r.requestId || r.id}
-                            </span>
-                          </td>
-
-                          {/* Employee */}
-                          <td style={{ padding: '14px 18px' }}>
-                            <div style={{ fontWeight: 800, color: '#1F2937', fontSize: 13 }}>
-                              {r.empName}
-                            </div>
-                            <div style={{ fontSize: 11, color: '#64748B' }}>
-                              {r.department} • {r.branch || 'Chennai'}
-                            </div>
-                          </td>
-
-                          {/* Leave Type */}
-                          <td style={{ padding: '14px 18px' }}>
-                            <span
-                              style={{
-                                backgroundColor: '#EFF6FF',
-                                color: '#2563EB',
-                                fontSize: 12,
-                                fontWeight: 700,
-                                padding: '3px 10px',
-                                borderRadius: 12,
-                              }}
-                            >
-                              {r.leaveType}
-                            </span>
-                          </td>
-
-                          {/* Dates */}
-                          <td style={{ padding: '14px 18px', color: '#4B5563', fontSize: 12, fontWeight: 500 }}>
-                            {r.startDate} to {r.endDate}
-                          </td>
-
-                          {/* Days */}
-                          <td style={{ padding: '14px 18px' }}>
-                            <span
-                              style={{
-                                backgroundColor: '#F3E8FF',
-                                color: '#4C1D95',
-                                fontSize: 12,
-                                fontWeight: 700,
-                                padding: '3px 10px',
-                                borderRadius: 12,
-                              }}
-                            >
-                              {r.days} Day(s)
-                            </span>
-                          </td>
-
-                          {/* Reason */}
-                          <td style={{ padding: '14px 18px', color: '#4B5563', fontSize: 12, maxWidth: 220 }}>
-                            <Tooltip title={r.reason}>
-                              <div style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                                {r.reason}
-                              </div>
-                            </Tooltip>
-                          </td>
-
-                          {/* Status */}
-                          <td style={{ padding: '14px 18px' }}>
-                            {r.status === 'Approved' ? (
-                              <span
-                                style={{
-                                  backgroundColor: '#ECFDF5',
-                                  color: '#10B981',
-                                  fontWeight: 800,
-                                  fontSize: 11,
-                                  padding: '3px 12px',
-                                  borderRadius: 14,
-                                  display: 'inline-block',
-                                }}
-                              >
-                                Approved
-                              </span>
-                            ) : r.status === 'Pending' ? (
-                              <span
-                                style={{
-                                  backgroundColor: '#FFFBEB',
-                                  color: '#F59E0B',
-                                  fontWeight: 800,
-                                  fontSize: 11,
-                                  padding: '3px 12px',
-                                  borderRadius: 14,
-                                  display: 'inline-block',
-                                }}
-                              >
-                                Pending
-                              </span>
-                            ) : (
-                              <span
-                                style={{
-                                  backgroundColor: '#FEF2F2',
-                                  color: '#EF4444',
-                                  fontWeight: 800,
-                                  fontSize: 11,
-                                  padding: '3px 12px',
-                                  borderRadius: 14,
-                                  display: 'inline-block',
-                                }}
-                              >
-                                Rejected
-                              </span>
-                            )}
-                          </td>
-
-                          {/* Actions */}
-                          <td style={{ padding: '14px 18px', textAlign: 'center' }}>
-                            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                              <button
-                                onClick={() => {
-                                  setSelectedRequest(r);
-                                  setIsDetailModalOpen(true);
-                                }}
-                                style={{
-                                  backgroundColor: '#F8FAFC',
-                                  border: '1px solid #E2E8F0',
-                                  borderRadius: 10,
-                                  padding: '5px 10px',
-                                  fontSize: 11,
-                                  fontWeight: 600,
-                                  color: '#475569',
-                                  cursor: 'pointer',
-                                  display: 'flex',
-                                  alignItems: 'center',
-                                  gap: 4,
-                                }}
-                              >
-                                <Eye size={13} />
-                                <span>View</span>
-                              </button>
-
-                              {r.status === 'Pending' ? (
-                                <>
-                                  <button
-                                    onClick={() => openActionModal(r, 'Approve')}
-                                    style={{
-                                      background: 'linear-gradient(135deg, #4C1D95 0%, #3B0764 100%)',
-                                      color: '#FFFFFF',
-                                      border: 'none',
-                                      borderRadius: 10,
-                                      padding: '5px 12px',
-                                      fontSize: 11,
-                                      fontWeight: 800,
-                                      cursor: 'pointer',
-                                      boxShadow: '0 2px 6px rgba(76, 29, 149, 0.25)',
-                                    }}
-                                  >
-                                    Approve
-                                  </button>
-                                  <button
-                                    onClick={() => openActionModal(r, 'Reject')}
-                                    style={{
-                                      backgroundColor: '#FFF1F2',
-                                      border: '1px solid #FECDD3',
-                                      color: '#E11D48',
-                                      borderRadius: 10,
-                                      padding: '5px 12px',
-                                      fontSize: 11,
-                                      fontWeight: 700,
-                                      cursor: 'pointer',
-                                    }}
-                                  >
-                                    Reject
-                                  </button>
-                                </>
-                              ) : (
-                                <span style={{ fontSize: 11.5, color: '#9CA3AF', fontWeight: 600, padding: '0 6px' }}>
-                                  Completed
-                                </span>
-                              )}
-                            </div>
-                          </td>
-                        </tr>
-                      ))
-                    )}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* ========================================================
-            TAB 2: LEAVE BALANCES BY STAFF
-        ======================================================== */}
-        {activeTab === 'balances' && (
-          <div>
-            {/* Filter Bar */}
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                flexWrap: 'wrap',
-                gap: 12,
-                marginBottom: 16,
-                backgroundColor: '#F8FAFC',
-                padding: '12px 16px',
-                borderRadius: 14,
-                border: '1px solid #E2E8F0',
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-                <Input
-                  prefix={<Search size={15} color="#94A3B8" />}
-                  placeholder="Search staff..."
-                  value={balanceSearch}
-                  onChange={(e) => setBalanceSearch(e.target.value)}
-                  style={{ width: 220, borderRadius: 10 }}
-                  allowClear
-                />
-                <Select
-                  value={balanceDeptFilter}
-                  onChange={setBalanceDeptFilter}
-                  style={{ width: 150 }}
-                  options={[
-                    { value: 'All', label: 'All Departments' },
-                    { value: 'Service', label: 'Service' },
-                    { value: 'Support', label: 'Support' },
-                  ]}
-                />
-                <Select
-                  value={balanceBranchFilter}
-                  onChange={setBalanceBranchFilter}
-                  style={{ width: 160 }}
-                  options={[
-                    { value: 'All', label: 'All Branches' },
-                    { value: 'Chennai Branch', label: 'Chennai Branch' },
-                    { value: 'Coimbatore Branch', label: 'Coimbatore Branch' },
-                    { value: 'Vellore Branch', label: 'Vellore Branch' },
-                    { value: 'Head Office', label: 'Head Office' },
-                  ]}
-                />
-                <Select
-                  value={balanceYear}
-                  onChange={setBalanceYear}
-                  style={{ width: 110 }}
-                  options={[
-                    { value: '2026', label: '2026' },
-                    { value: '2025', label: '2025' },
-                  ]}
-                />
-              </div>
-
-              <div style={{ fontSize: 12.5, color: '#64748B', fontWeight: 600 }}>
-                Showing {filteredBalances.length} Staff Balances
-              </div>
-            </div>
-
-            {/* Balances Table */}
-            <div
-              style={{
-                borderRadius: 20,
-                backgroundColor: '#FFFFFF',
-                border: '1px solid #ECE8F6',
-                boxShadow: '0 4px 20px rgba(84, 33, 168, 0.05)',
-                overflow: 'hidden',
-              }}
-            >
-              <div style={{ overflowX: 'auto', width: '100%' }}>
-                <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
-                  <thead>
-                    <tr style={{ background: 'linear-gradient(135deg, #4C1D95 0%, #3B0764 100%)', color: '#FFFFFF' }}>
-                      <th style={{ padding: '16px 20px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.6px' }}>
-                        EMPLOYEE ID
-                      </th>
-                      <th style={{ padding: '16px 20px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.6px' }}>
-                        EMPLOYEE NAME
-                      </th>
-                      <th style={{ padding: '16px 20px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.6px' }}>
-                        DEPARTMENT
-                      </th>
-                      <th style={{ padding: '16px 20px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.6px' }}>
-                        CASUAL LEAVE (CL)
-                      </th>
-                      <th style={{ padding: '16px 20px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.6px' }}>
-                        SICK LEAVE (SL)
-                      </th>
-                      <th style={{ padding: '16px 20px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.6px' }}>
-                        EARNED LEAVE (EL)
-                      </th>
-                      <th style={{ padding: '16px 20px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.6px' }}>
-                        USED LEAVES
-                      </th>
-                      <th style={{ padding: '16px 20px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.6px' }}>
-                        REMAINING BALANCE
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {filteredBalances.map((row, idx) => {
-                      const percentLeft = Math.round((row.remainingBalance / row.totalQuota) * 100);
-                      return (
-                        <tr
-                          key={row.key}
-                          style={{
-                            borderBottom: '1px solid #F3F4F6',
-                            backgroundColor: idx % 2 === 0 ? '#FFFFFF' : '#FAF9FE',
-                          }}
-                        >
-                          <td style={{ padding: '16px 20px' }}>
-                            <span
-                              style={{
-                                backgroundColor: '#F3E8FF',
-                                color: '#4C1D95',
-                                fontWeight: 800,
-                                fontSize: 12,
-                                padding: '3px 10px',
-                                borderRadius: 12,
-                              }}
-                            >
-                              {row.employeeId}
-                            </span>
-                          </td>
-                          <td style={{ padding: '16px 20px', fontWeight: 800, color: '#1E1B4B', fontSize: 13 }}>
-                            {row.employeeName}
-                          </td>
-                          <td style={{ padding: '16px 20px', color: '#4B5563', fontSize: 12.5 }}>
-                            {row.department} • <span style={{ color: '#64748B' }}>{row.branch}</span>
-                          </td>
-                          <td style={{ padding: '16px 20px', color: '#4B5563', fontWeight: 700 }}>
-                            {row.casualLeave} / {row.casualTotal}
-                          </td>
-                          <td style={{ padding: '16px 20px', color: '#4B5563', fontWeight: 700 }}>
-                            {row.sickLeave} / {row.sickTotal}
-                          </td>
-                          <td style={{ padding: '16px 20px', color: '#4B5563', fontWeight: 700 }}>
-                            {row.earnedLeave} / {row.earnedTotal}
-                          </td>
-                          <td style={{ padding: '16px 20px', color: '#DC2626', fontWeight: 700 }}>
-                            {row.usedLeaves} Days
-                          </td>
-                          <td style={{ padding: '16px 20px', minWidth: 180 }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                              <span
-                                style={{
-                                  display: 'inline-block',
-                                  backgroundColor: '#DCFCE7',
-                                  color: '#15803D',
-                                  padding: '3px 10px',
-                                  borderRadius: 12,
-                                  fontSize: 12,
-                                  fontWeight: 800,
-                                  minWidth: 70,
-                                  textAlign: 'center',
-                                }}
-                              >
-                                {row.remainingBalance} Days
-                              </span>
-                              <div style={{ flex: 1 }}>
-                                <Progress
-                                  percent={percentLeft}
-                                  size="small"
-                                  strokeColor="#10B981"
-                                  showInfo={false}
-                                />
-                              </div>
-                            </div>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* ========================================================
-            TAB 3: COMPANY HOLIDAY CALENDAR
-        ======================================================== */}
-        {activeTab === 'holidays' && (
-          <div>
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                flexWrap: 'wrap',
-                gap: 12,
-                marginBottom: 20,
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                <Button
-                  icon={<ChevronLeft size={16} />}
-                  onClick={() => setCalendarMonth(calendarMonth.subtract(1, 'month'))}
-                  style={{ borderRadius: 8 }}
-                />
-                <span style={{ fontSize: 16, fontWeight: 800, color: '#1E1B4B' }}>
-                  {calendarMonth.format('MMMM YYYY')}
-                </span>
-                <Button
-                  icon={<ChevronRight size={16} />}
-                  onClick={() => setCalendarMonth(calendarMonth.add(1, 'month'))}
-                  style={{ borderRadius: 8 }}
-                />
-                <Button
-                  onClick={() => setCalendarMonth(dayjs())}
-                  style={{ borderRadius: 8, fontWeight: 700, color: '#4C1D95' }}
-                >
-                  Today
-                </Button>
-              </div>
-
-              <Button
-                type="primary"
-                icon={<Plus size={15} />}
-                onClick={() => {
-                  holidayForm.resetFields();
-                  setIsHolidayModalOpen(true);
-                }}
-                style={{
-                  backgroundColor: '#4C1D95',
-                  borderColor: '#4C1D95',
-                  borderRadius: 10,
-                  fontWeight: 700,
-                }}
-              >
-                + Add Holiday
-              </Button>
-            </div>
-
-            {/* Holidays List / Table */}
-            <div
-              style={{
-                borderRadius: 20,
-                backgroundColor: '#FFFFFF',
-                border: '1px solid #ECE8F6',
-                boxShadow: '0 4px 20px rgba(84, 33, 168, 0.05)',
-                overflow: 'hidden',
-              }}
-            >
-              <div style={{ overflowX: 'auto', width: '100%' }}>
-                <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
-                  <thead>
-                    <tr style={{ background: 'linear-gradient(135deg, #4C1D95 0%, #3B0764 100%)', color: '#FFFFFF' }}>
-                      <th style={{ padding: '16px 20px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.6px' }}>
-                        DATE
-                      </th>
-                      <th style={{ padding: '16px 20px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.6px' }}>
-                        DAY
-                      </th>
-                      <th style={{ padding: '16px 20px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.6px' }}>
-                        HOLIDAY NAME
-                      </th>
-                      <th style={{ padding: '16px 20px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.6px' }}>
-                        TYPE
-                      </th>
-                      <th style={{ padding: '16px 20px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.6px' }}>
-                        APPLICABLE BRANCH
-                      </th>
-                      <th style={{ padding: '16px 20px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.6px' }}>
-                        DESCRIPTION
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {holidays.map((h, idx) => (
-                      <tr
-                        key={h.id}
-                        style={{
-                          borderBottom: '1px solid #F3F4F6',
-                          backgroundColor: idx % 2 === 0 ? '#FFFFFF' : '#FAF9FE',
-                        }}
-                      >
-                        <td style={{ padding: '16px 20px', fontWeight: 800, color: '#1E1B4B', fontSize: 13 }}>
-                          {h.date}
-                        </td>
-                        <td style={{ padding: '16px 20px', color: '#4B5563', fontSize: 12.5 }}>
-                          {h.day}
-                        </td>
-                        <td style={{ padding: '16px 20px', fontWeight: 800, color: '#4C1D95', fontSize: 13.5 }}>
-                          {h.name}
-                        </td>
-                        <td style={{ padding: '16px 20px' }}>
-                          <span
-                            style={{
-                              backgroundColor: h.type === 'Public' ? '#EFF6FF' : '#F3E8FF',
-                              color: h.type === 'Public' ? '#2563EB' : '#7C3AED',
-                              padding: '3px 10px',
-                              borderRadius: 12,
-                              fontSize: 11.5,
-                              fontWeight: 700,
-                            }}
-                          >
-                            {h.type}
-                          </span>
-                        </td>
-                        <td style={{ padding: '16px 20px', color: '#334155', fontSize: 12.5 }}>
-                          {h.applicableBranch}
-                        </td>
-                        <td style={{ padding: '16px 20px', color: '#64748B', fontSize: 12 }}>
-                          {h.description}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* ========================================================
-            TAB 4: LEAVE POLICIES & TYPES
-        ======================================================== */}
-        {activeTab === 'policies' && (
-          <div>
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                flexWrap: 'wrap',
-                gap: 12,
-                marginBottom: 20,
-              }}
-            >
-              <div>
-                <div style={{ fontSize: 16, fontWeight: 800, color: '#1E1B4B' }}>
-                  Company Leave Types & Policy Rules
-                </div>
-                <div style={{ fontSize: 12.5, color: '#64748B' }}>
-                  Define annual allocation quotas, carry forward parameters, and paid/unpaid conditions.
-                </div>
-              </div>
-
-              <Button
-                type="primary"
-                icon={<Plus size={15} />}
-                onClick={() => {
-                  setEditingPolicy(null);
-                  policyForm.resetFields();
-                  setIsPolicyModalOpen(true);
-                }}
-                style={{
-                  backgroundColor: '#4C1D95',
-                  borderColor: '#4C1D95',
-                  borderRadius: 10,
-                  fontWeight: 700,
-                }}
-              >
-                + Add Leave Type
-              </Button>
-            </div>
-
-            {/* Policies Table */}
-            <div
-              style={{
-                borderRadius: 20,
-                backgroundColor: '#FFFFFF',
-                border: '1px solid #ECE8F6',
-                boxShadow: '0 4px 20px rgba(84, 33, 168, 0.05)',
-                overflow: 'hidden',
-              }}
-            >
-              <div style={{ overflowX: 'auto', width: '100%' }}>
-                <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
-                  <thead>
-                    <tr style={{ background: 'linear-gradient(135deg, #4C1D95 0%, #3B0764 100%)', color: '#FFFFFF' }}>
-                      <th style={{ padding: '16px 20px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.6px' }}>
-                        CODE
-                      </th>
-                      <th style={{ padding: '16px 20px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.6px' }}>
-                        LEAVE NAME
-                      </th>
-                      <th style={{ padding: '16px 20px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.6px' }}>
-                        ANNUAL ALLOCATION
-                      </th>
-                      <th style={{ padding: '16px 20px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.6px' }}>
-                        MAX CONSECUTIVE
-                      </th>
-                      <th style={{ padding: '16px 20px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.6px' }}>
-                        CARRY FORWARD
-                      </th>
-                      <th style={{ padding: '16px 20px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.6px' }}>
-                        TYPE
-                      </th>
-                      <th style={{ padding: '16px 20px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.6px' }}>
-                        STATUS
-                      </th>
-                      <th style={{ padding: '16px 20px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.6px', textAlign: 'center' }}>
-                        ACTIONS
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {policies.map((p, idx) => (
-                      <tr
-                        key={p.id}
-                        style={{
-                          borderBottom: '1px solid #F3F4F6',
-                          backgroundColor: idx % 2 === 0 ? '#FFFFFF' : '#FAF9FE',
-                        }}
-                      >
-                        <td style={{ padding: '16px 20px' }}>
-                          <span
-                            style={{
-                              backgroundColor: '#F3E8FF',
-                              color: '#4C1D95',
-                              fontWeight: 800,
-                              fontSize: 12,
-                              padding: '3px 10px',
-                              borderRadius: 12,
-                            }}
-                          >
-                            {p.code}
-                          </span>
-                        </td>
-                        <td style={{ padding: '16px 20px', fontWeight: 800, color: '#1E1B4B', fontSize: 13.5 }}>
-                          {p.name}
-                        </td>
-                        <td style={{ padding: '16px 20px', fontWeight: 700, color: '#0F172A' }}>
-                          {p.annualAllocation} Days / Year
-                        </td>
-                        <td style={{ padding: '16px 20px', color: '#475569' }}>
-                          {p.maxConsecutiveDays} Days
-                        </td>
-                        <td style={{ padding: '16px 20px', color: '#475569' }}>
-                          {p.carryForward === 'Yes' ? `Yes (Up to ${p.maxCarryForward || 15})` : 'No'}
-                        </td>
-                        <td style={{ padding: '16px 20px' }}>
-                          <span
-                            style={{
-                              backgroundColor: p.paidUnpaid === 'Paid' ? '#DCFCE7' : '#FEE2E2',
-                              color: p.paidUnpaid === 'Paid' ? '#15803D' : '#B91C1C',
-                              padding: '3px 10px',
-                              borderRadius: 12,
-                              fontSize: 11,
-                              fontWeight: 800,
-                            }}
-                          >
-                            {p.paidUnpaid}
-                          </span>
-                        </td>
-                        <td style={{ padding: '16px 20px' }}>
-                          <span
-                            style={{
-                              backgroundColor: '#ECFDF5',
-                              color: '#10B981',
-                              fontWeight: 800,
-                              fontSize: 11,
-                              padding: '2px 8px',
-                              borderRadius: 10,
-                            }}
-                          >
-                            {p.status}
-                          </span>
-                        </td>
-                        <td style={{ padding: '16px 20px', textAlign: 'center' }}>
-                          <Button
-                            size="small"
-                            onClick={() => {
-                              setEditingPolicy(p);
-                              policyForm.setFieldsValue(p);
-                              setIsPolicyModalOpen(true);
-                            }}
-                            style={{ borderRadius: 8, fontWeight: 600 }}
-                          >
-                            Edit Policy
-                          </Button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          </div>
-        )}
-      </Card>
-
-      {/* ========================================================
-          MODAL 1: VIEW LEAVE DETAILS
-      ======================================================== */}
-      <Modal
-        title={
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <div
-              style={{
-                width: 32,
-                height: 32,
-                borderRadius: 8,
-                backgroundColor: '#FAF5FF',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                color: '#4C1D95',
-              }}
-            >
-              <FileText size={18} />
-            </div>
-            <span style={{ fontSize: 16, fontWeight: 800, color: '#1E1B4B' }}>
-              Leave Request Details ({selectedRequest?.requestId || selectedRequest?.id})
-            </span>
-          </div>
-        }
-        open={isDetailModalOpen}
-        onCancel={() => setIsDetailModalOpen(false)}
-        footer={[
-          <Button key="close" onClick={() => setIsDetailModalOpen(false)} style={{ borderRadius: 8 }}>
-            Close
-          </Button>,
-        ]}
-        centered
-        width={580}
-      >
-        {selectedRequest && (
-          <div style={{ marginTop: 14 }}>
-            <div
-              style={{
-                backgroundColor: '#F8FAFC',
-                border: '1px solid #E2E8F0',
-                borderRadius: 14,
-                padding: '16px 20px',
-                marginBottom: 16,
-              }}
-            >
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14, fontSize: 13 }}>
-                <div>
-                  <span style={{ color: '#64748B', display: 'block', fontSize: 11.5 }}>Employee</span>
-                  <span style={{ fontWeight: 800, color: '#1E293B' }}>{selectedRequest.empName}</span>
-                </div>
-                <div>
-                  <span style={{ color: '#64748B', display: 'block', fontSize: 11.5 }}>Department</span>
-                  <span style={{ fontWeight: 700, color: '#1E293B' }}>{selectedRequest.department || 'Service'}</span>
-                </div>
-                <div>
-                  <span style={{ color: '#64748B', display: 'block', fontSize: 11.5 }}>Leave Type</span>
-                  <span style={{ fontWeight: 700, color: '#2563EB' }}>{selectedRequest.leaveType}</span>
-                </div>
-                <div>
-                  <span style={{ color: '#64748B', display: 'block', fontSize: 11.5 }}>Duration</span>
-                  <span style={{ fontWeight: 800, color: '#4C1D95' }}>{selectedRequest.days} Day(s)</span>
-                </div>
-                <div>
-                  <span style={{ color: '#64748B', display: 'block', fontSize: 11.5 }}>Date Range</span>
-                  <span style={{ fontWeight: 600, color: '#334155' }}>
-                    {selectedRequest.startDate} to {selectedRequest.endDate}
-                  </span>
-                </div>
-                <div>
-                  <span style={{ color: '#64748B', display: 'block', fontSize: 11.5 }}>Current Status</span>
-                  <Tag
-                    color={
-                      selectedRequest.status === 'Approved'
-                        ? 'green'
-                        : selectedRequest.status === 'Pending'
-                        ? 'gold'
-                        : 'red'
-                    }
+        {activeTab === 'requests' ? (
+          <Table dataSource={requests} columns={columns} pagination={{ pageSize: 8 }} scroll={{ x: 900 }} />
+        ) : activeTab === 'balances' ? (
+          <Table
+            dataSource={[
+              { key: '1', emp: 'Janani', casual: '8 / 12', sick: '6 / 8', earned: '15 / 18', totalAvail: '29 Days' },
+              { key: '2', emp: 'Vikram Seth', casual: '4 / 12', sick: '5 / 8', earned: '10 / 18', totalAvail: '19 Days' },
+              { key: '3', emp: 'Murugan K.', casual: '6 / 12', sick: '3 / 8', earned: '12 / 18', totalAvail: '21 Days' },
+              { key: '4', emp: 'Ananya Sharma', casual: '9 / 12', sick: '7 / 8', earned: '16 / 18', totalAvail: '32 Days' },
+            ]}
+            columns={[
+              {
+                title: 'Employee',
+                dataIndex: 'emp',
+                key: 'emp',
+                render: (t: string) => <strong style={{ color: '#181433', fontWeight: 700 }}>{t}</strong>,
+              },
+              { title: 'Casual Leave (CL)', dataIndex: 'casual', key: 'casual', render: (val: string) => <span style={{ color: '#4A4660', fontWeight: 500 }}>{val}</span> },
+              { title: 'Sick Leave (SL)', dataIndex: 'sick', key: 'sick', render: (val: string) => <span style={{ color: '#4A4660', fontWeight: 500 }}>{val}</span> },
+              { title: 'Earned Leave (EL)', dataIndex: 'earned', key: 'earned', render: (val: string) => <span style={{ color: '#4A4660', fontWeight: 500 }}>{val}</span> },
+              {
+                title: 'Total Available Balance',
+                dataIndex: 'totalAvail',
+                key: 'totalAvail',
+                render: (t: string) => (
+                  <span
+                    style={{
+                      display: 'inline-block',
+                      backgroundColor: '#DCFCE7',
+                      color: '#15803D',
+                      padding: '3px 12px',
+                      borderRadius: 14,
+                      fontSize: 12,
+                      fontWeight: 700,
+                    }}
                   >
-                    {selectedRequest.status}
-                  </Tag>
-                </div>
-              </div>
-            </div>
-
-            <div style={{ marginBottom: 16 }}>
-              <div style={{ fontSize: 12, fontWeight: 700, color: '#475569', marginBottom: 4 }}>
-                Reason for Leave
-              </div>
-              <div
-                style={{
-                  backgroundColor: '#FFFFFF',
-                  border: '1px solid #E2E8F0',
-                  padding: '10px 14px',
-                  borderRadius: 10,
-                  color: '#1E293B',
-                  fontSize: 13,
-                }}
-              >
-                {selectedRequest.reason}
-              </div>
-            </div>
-
-            {selectedRequest.adminRemarks && (
-              <div>
-                <div style={{ fontSize: 12, fontWeight: 700, color: '#475569', marginBottom: 4 }}>
-                  Admin Remarks
-                </div>
-                <div
-                  style={{
-                    backgroundColor: '#FAF5FF',
-                    border: '1px solid #E9D5FF',
-                    padding: '10px 14px',
-                    borderRadius: 10,
-                    color: '#4C1D95',
-                    fontSize: 12.5,
-                  }}
-                >
-                  {selectedRequest.adminRemarks}
-                </div>
-              </div>
-            )}
-          </div>
-        )}
-      </Modal>
-
-      {/* ========================================================
-          MODAL 2: APPROVE / REJECT CONFIRMATION
-      ======================================================== */}
-      <Modal
-        title={
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            {actionType === 'Approve' ? (
-              <CheckCircle size={20} color="#10B981" />
-            ) : (
-              <ShieldAlert size={20} color="#EF4444" />
-            )}
-            <span style={{ fontSize: 16, fontWeight: 800 }}>
-              {actionType === 'Approve' ? 'Approve Leave Request' : 'Reject Leave Request'}
-            </span>
-          </div>
-        }
-        open={isActionModalOpen}
-        onCancel={() => setIsActionModalOpen(false)}
-        onOk={handleConfirmAction}
-        okText={actionType === 'Approve' ? 'Confirm Approval' : 'Confirm Rejection'}
-        okButtonProps={{
-          style: {
-            backgroundColor: actionType === 'Approve' ? '#10B981' : '#EF4444',
-            borderColor: actionType === 'Approve' ? '#10B981' : '#EF4444',
-            borderRadius: 8,
-          },
-        }}
-        centered
-        width={480}
-      >
-        {actionItem && (
-          <div style={{ marginTop: 12 }}>
-            <p style={{ fontSize: 13.5, color: '#334155' }}>
-              Are you sure you want to {actionType.toLowerCase()} the leave request for{' '}
-              <strong>{actionItem.empName}</strong> ({actionItem.days} days, {actionItem.startDate} to{' '}
-              {actionItem.endDate})?
-            </p>
-
-            <div style={{ marginTop: 14 }}>
-              <label style={{ display: 'block', fontSize: 12, fontWeight: 700, marginBottom: 6, color: '#475569' }}>
-                Admin Remarks (Optional)
-              </label>
-              <Input.TextArea
-                rows={3}
-                placeholder={`Provide reason or instructions for ${actionType.toLowerCase()}ing...`}
-                value={adminRemarks}
-                onChange={(e) => setAdminRemarks(e.target.value)}
-                style={{ borderRadius: 8 }}
-              />
-            </div>
-          </div>
-        )}
-      </Modal>
-
-      {/* ========================================================
-          DRAWER: APPLY LEAVE (+ Apply Leave)
-      ======================================================== */}
-      <Drawer
-        title={
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <div
-              style={{
-                width: 32,
-                height: 32,
-                borderRadius: 8,
-                backgroundColor: '#FAF5FF',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                color: '#4C1D95',
-              }}
-            >
-              <CalendarIcon size={18} />
-            </div>
-            <span style={{ fontSize: 16, fontWeight: 800, color: '#1E1B4B' }}>
-              Apply For Leave
-            </span>
-          </div>
-        }
-        open={isApplyDrawerOpen}
-        onClose={() => setIsApplyDrawerOpen(false)}
-        size={520}
-      >
-        <Form form={applyForm} layout="vertical" onFinish={handleApplySubmit}>
-          {/* Employee Selection */}
-          <Form.Item
-            name="employeeId"
-            label={<span style={{ fontWeight: 700, fontSize: 12.5 }}>Employee *</span>}
-            initialValue={employees[0]?.id || user?.id || 'EMP-004'}
-            rules={[{ required: true, message: 'Please select employee' }]}
-          >
-            <Select
-              showSearch
-              placeholder="Select employee"
-              filterOption={(input, option) =>
-                (option?.label ?? '').toLowerCase().includes(input.toLowerCase())
-              }
-              options={
-                employees.length > 0
-                  ? employees.map((e) => ({
-                      value: e.id,
-                      label: `${e.empId || e.employeeId || e.employeeCode || 'EMP'} - ${e.name || e.fullName || e.firstName || 'Employee'} (${typeof e.department === 'string' ? e.department : (e.department?.name || 'Service')})`,
-                    }))
-                  : [
-                      { value: 'EMP-004', label: 'EMP-004 - Rekha (Service)' },
-                      { value: 'EMP-001', label: 'EMP-001 - Ramesh Kumar (Service)' },
-                      { value: 'EMP-002', label: 'EMP-002 - Dinesh V (Service)' },
-                      { value: 'EMP-003', label: 'EMP-003 - Suresh R (Support)' },
-                    ]
-              }
+                    {t}
+                  </span>
+                ),
+              },
+            ]}
+            pagination={false}
+            scroll={{ x: 700 }}
+          />
+        ) : activeTab === 'holidays' ? (
+          <Table
+            dataSource={[
+              { key: '1', date: '2026-01-26', holiday: 'Republic Day', day: 'Monday', type: 'National Public Holiday' },
+              { key: '2', date: '2026-04-14', holiday: 'Tamil New Year & Ambedkar Jayanti', day: 'Tuesday', type: 'Regional State Holiday' },
+              { key: '3', date: '2026-05-01', holiday: 'May Day', day: 'Friday', type: 'Commercial Holiday' },
+              { key: '4', date: '2026-08-15', holiday: 'Independence Day', day: 'Saturday', type: 'National Public Holiday' },
+              { key: '5', date: '2026-10-20', holiday: 'Ayudha Pooja & Vijayadashami', day: 'Tuesday', type: 'Festive Holiday' },
+              { key: '6', date: '2026-11-08', holiday: 'Deepavali', day: 'Sunday', type: 'Festive Holiday' },
+              { key: '7', date: '2026-12-25', holiday: 'Christmas', day: 'Friday', type: 'National Public Holiday' },
+            ]}
+            columns={[
+              { title: 'Date', dataIndex: 'date', key: 'date', render: (d: string) => <strong>{d}</strong> },
+              { title: 'Holiday Occasion', dataIndex: 'holiday', key: 'holiday' },
+              { title: 'Day', dataIndex: 'day', key: 'day' },
+              { title: 'Type', dataIndex: 'type', key: 'type', render: (t: string) => <Tag color="purple">{t}</Tag> },
+            ]}
+            pagination={false}
+          />
+        ) : (
+          <div style={{ padding: '16px 0' }}>
+            <Table
+              dataSource={[
+                { key: '1', type: 'Casual Leave (CL)', maxDays: '12 Days / Yr', carryForward: 'No', encashable: 'No', description: 'Urgent personal work, doctor appointments' },
+                { key: '2', type: 'Sick / Medical Leave (SL)', maxDays: '8 Days / Yr', carryForward: 'Yes (Up to 15)', encashable: 'No', description: 'Medical recovery, doctor certificate needed for > 2 days' },
+                { key: '3', type: 'Earned / Privilege Leave (EL)', maxDays: '18 Days / Yr', carryForward: 'Yes (Up to 45)', encashable: 'Yes (At exit)', description: 'Planned vacations, requires 7 days advance notice' },
+                { key: '4', type: 'Maternity Leave', maxDays: '26 Weeks', carryForward: 'No', encashable: 'No', description: 'Statutory maternity support as per maternity benefit act' },
+              ]}
+              columns={[
+                { title: 'Leave Type', dataIndex: 'type', key: 'type', render: (t: string) => <strong>{t}</strong> },
+                { title: 'Annual Quota', dataIndex: 'maxDays', key: 'maxDays' },
+                { title: 'Carry Forward', dataIndex: 'carryForward', key: 'carryForward' },
+                { title: 'Encashable', dataIndex: 'encashable', key: 'encashable' },
+                { title: 'Policy Notes', dataIndex: 'description', key: 'description' },
+              ]}
+              pagination={false}
             />
+          </div>
+        )}
+      </Modal>
+
+      {/* Apply Leave Modal */}
+      <Modal title="Apply For Leave" open={isApplyModal} onCancel={() => setIsApplyModal(false)} footer={null}>
+        <Form form={form} layout="vertical" onFinish={handleApplyLeave}>
+          <Form.Item label="Employee Name" name="empName" initialValue="Janani" rules={[{ required: true }]}>
+            <Input />
           </Form.Item>
 
           <Row gutter={12}>
@@ -2341,5 +1194,3 @@ export const LeaveManagementPage: React.FC = () => {
     </div>
   );
 };
-
-export default LeaveManagementPage;

@@ -1,4 +1,4 @@
-﻿import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import {
   Table,
   Button,
@@ -51,6 +51,10 @@ import {
   ExternalLink,
   ChevronDown,
 } from 'lucide-react';
+import dayjs, { Dayjs } from 'dayjs';
+import { TransactionStatementBillModal, BillItem } from '../../components/TransactionStatementBillModal';
+
+const { RangePicker } = DatePicker;
 
 const ROYAL_PURPLE = '#441A87';
 const CARD_BORDER = '#E2E8F0';
@@ -107,253 +111,7 @@ export interface ConfirmedSalesOrder {
   items: ConfirmedOrderItem[];
 }
 
-const INITIAL_CONFIRMED_ORDERS: ConfirmedSalesOrder[] = [
-  {
-    id: 'so-01',
-    orderNumber: 'SO-2026-901',
-    customerName: 'Ramesh Sundaram',
-    customerCompany: 'Apex Precision Tools Ltd',
-    customerEmail: 'ramesh@apexprecision.com',
-    customerPhone: '+91 98412 11002',
-    referenceQuote: 'QT-2026-881',
-    customerPO: 'PO-APX-8821',
-    salesRepresentative: 'Vikram Seth',
-    orderDate: '2026-11-14',
-    expectedDeliveryDate: '2026-11-24',
-    orderType: 'Project Order',
-    orderPriority: 'Urgent',
-    approvalStatus: 'Approved',
-    totalAmount: 450000,
-    paidAmount: 250000,
-    balanceDue: 200000,
-    paymentStatus: 'Partially Paid',
-    orderStatus: 'Processing',
-    fulfillmentProgress: 45,
-    billingAddress: 'Plot 45, Ambattur Industrial Estate, Chennai, TN 600058',
-    shippingAddress: 'Plot 45, Ambattur Industrial Estate, Chennai, TN 600058',
-    warehouse: 'Chennai Central Depot (WH-01)',
-    deliveryMethod: 'VRL Logistics Surface Express',
-    trackingNumber: 'VRL-992104-CHE',
-    dispatchDate: '2026-11-20',
-    deliveryConfirmation: 'Pending transit delivery',
-    paymentTerms: 'Net 30 Days (50% Advance Received)',
-    paymentDueDate: '2026-12-14',
-    paymentMethod: 'NEFT / RTGS Transfer',
-    transactionRef: 'CMS-ICICI-8812903',
-    paymentDate: '2026-11-14',
-    internalNotes: 'Client expanding production line 2. High priority account.',
-    customerInstructions: 'Unload at Gate 2 with forklift assistance required.',
-    items: [
-      {
-        id: 'item-1',
-        productName: '3-Phase Frequency Inverter 15kW with EMC Filter',
-        brand: 'Siemens Precision',
-        sku: 'VFD-15KW-EMC',
-        quantity: 8,
-        unitPrice: 50000,
-        discount: 25000,
-        taxPercent: 18,
-        lineTotal: 442500,
-      },
-    ],
-  },
-  {
-    id: 'so-02',
-    orderNumber: 'SO-2026-902',
-    customerName: 'Priya Narayanan',
-    customerCompany: 'Omni Infra Ventures Ltd',
-    customerEmail: 'priya@omniinfra.in',
-    customerPhone: '+91 97890 33441',
-    referenceQuote: 'QT-2026-882',
-    customerPO: 'PO-OMN-4412',
-    salesRepresentative: 'Ananya Sharma',
-    orderDate: '2026-11-15',
-    expectedDeliveryDate: '2026-11-26',
-    orderType: 'Standard Supply',
-    orderPriority: 'High',
-    approvalStatus: 'Approved',
-    totalAmount: 1200000,
-    paidAmount: 1200000,
-    balanceDue: 0,
-    paymentStatus: 'Paid',
-    orderStatus: 'Shipped',
-    fulfillmentProgress: 85,
-    billingAddress: 'Tower 4, Electronic City Phase 1, Bangalore, KA 560100',
-    shippingAddress: 'Site Yard 7, Metro Rail Corridor, Bangalore, KA 560099',
-    warehouse: 'Bangalore Regional Hub (WH-02)',
-    deliveryMethod: 'BlueDart Dedicated Freight',
-    trackingNumber: 'BLU-881290-BLR',
-    dispatchDate: '2026-11-18',
-    deliveryConfirmation: 'In transit - Out for destination delivery',
-    paymentTerms: '100% Advance Payment Completed',
-    paymentDueDate: '2026-11-15',
-    paymentMethod: 'Corporate Card / Wire',
-    transactionRef: 'CC-HDFC-0019283',
-    paymentDate: '2026-11-15',
-    internalNotes: 'Full payment received upfront prior to dispatch approval.',
-    customerInstructions: 'Deliver during standard business hours only (9 AM - 6 PM).',
-    items: [
-      {
-        id: 'item-2',
-        productName: 'Heavy Duty Hydraulic Pump Unit',
-        brand: 'Bosch Rexroth',
-        sku: 'HYD-PMP-75B',
-        quantity: 3,
-        unitPrice: 350000,
-        discount: 30000,
-        taxPercent: 18,
-        lineTotal: 1200000,
-      },
-    ],
-  },
-  {
-    id: 'so-03',
-    orderNumber: 'SO-2026-903',
-    customerName: 'Karthik Raja',
-    customerCompany: 'Southern Automation Works',
-    customerEmail: 'karthik@southauto.com',
-    customerPhone: '+91 94441 55667',
-    referenceQuote: 'QT-2026-879',
-    customerPO: 'PO-SAW-9901',
-    salesRepresentative: 'Vikram Seth',
-    orderDate: '2026-11-10',
-    expectedDeliveryDate: '2026-11-18',
-    orderType: 'Standard Supply',
-    orderPriority: 'Normal',
-    approvalStatus: 'Approved',
-    totalAmount: 850000,
-    paidAmount: 850000,
-    balanceDue: 0,
-    paymentStatus: 'Paid',
-    orderStatus: 'Delivered',
-    fulfillmentProgress: 100,
-    billingAddress: 'SIDCO Industrial Complex, Coimbatore, TN 641021',
-    shippingAddress: 'SIDCO Industrial Complex, Coimbatore, TN 641021',
-    warehouse: 'Chennai Central Depot (WH-01)',
-    deliveryMethod: 'SafeXpress Surface Logistics',
-    trackingNumber: 'SFX-990123-CBE',
-    dispatchDate: '2026-11-12',
-    deliveryConfirmation: 'Signed POD received on 2026-11-18 by Security Gate',
-    paymentTerms: 'Immediate Clearance',
-    paymentDueDate: '2026-11-10',
-    paymentMethod: 'Net Banking (IMPS)',
-    transactionRef: 'IMPS-SBI-9920112',
-    paymentDate: '2026-11-10',
-    internalNotes: 'Order completed and digitally archived.',
-    customerInstructions: 'Direct handover to plant manager Mr. Sridhar.',
-    items: [
-      {
-        id: 'item-3',
-        productName: 'PLC Automation Central Rack 800',
-        brand: 'Schneider Electric',
-        sku: 'PLC-CPU-800',
-        quantity: 5,
-        unitPrice: 150000,
-        discount: 25000,
-        taxPercent: 18,
-        lineTotal: 850000,
-      },
-    ],
-  },
-  {
-    id: 'so-04',
-    orderNumber: 'SO-2026-904',
-    customerName: 'Deepak Varma',
-    customerCompany: 'Kaveri Engineering Works',
-    customerEmail: 'purchase@kaverieng.com',
-    customerPhone: '+91 98401 22334',
-    referenceQuote: 'QT-2026-875',
-    customerPO: 'PO-KEW-1092',
-    salesRepresentative: 'Ananya Sharma',
-    orderDate: '2026-11-16',
-    expectedDeliveryDate: '2026-11-28',
-    orderType: 'Standard Supply',
-    orderPriority: 'Normal',
-    approvalStatus: 'Awaiting Credit Clearance',
-    totalAmount: 380000,
-    paidAmount: 0,
-    balanceDue: 380000,
-    paymentStatus: 'Unpaid',
-    orderStatus: 'Confirmed',
-    fulfillmentProgress: 10,
-    billingAddress: 'Peenya 3rd Stage, Bangalore, KA 560058',
-    shippingAddress: 'Peenya 3rd Stage, Bangalore, KA 560058',
-    warehouse: 'Bangalore Regional Hub (WH-02)',
-    deliveryMethod: 'Pending Dispatch Partner Assignment',
-    trackingNumber: 'Awaiting Fulfillment',
-    dispatchDate: 'Pending',
-    deliveryConfirmation: 'Pending dispatch',
-    paymentTerms: 'Net 15 Days after GRN',
-    paymentDueDate: '2026-12-01',
-    paymentMethod: 'Pending Cheque / NEFT',
-    transactionRef: 'None',
-    paymentDate: 'Pending',
-    internalNotes: 'Waiting for finance team approval on credit limit.',
-    customerInstructions: 'Call 2 hours prior to arrival for gate pass clearance.',
-    items: [
-      {
-        id: 'item-4',
-        productName: 'Digital Sensor Interface Module',
-        brand: 'Honeywell',
-        sku: 'SNS-INT-DIG',
-        quantity: 20,
-        unitPrice: 17000,
-        discount: 10000,
-        taxPercent: 18,
-        lineTotal: 380000,
-      },
-    ],
-  },
-  {
-    id: 'so-05',
-    orderNumber: 'SO-2026-905',
-    customerName: 'Suresh Kumar',
-    customerCompany: 'Delta Heavy Machineries',
-    customerEmail: 'suresh@deltamach.com',
-    customerPhone: '+91 99402 77881',
-    referenceQuote: 'QT-2026-868',
-    customerPO: 'PO-DEL-771',
-    salesRepresentative: 'Vikram Seth',
-    orderDate: '2026-11-08',
-    expectedDeliveryDate: '2026-11-15',
-    orderType: 'Project Order',
-    orderPriority: 'Urgent',
-    approvalStatus: 'Approved',
-    totalAmount: 620000,
-    paidAmount: 150000,
-    balanceDue: 470000,
-    paymentStatus: 'Overdue',
-    orderStatus: 'Packed',
-    fulfillmentProgress: 60,
-    billingAddress: 'Industrial Corridor, Madurai, TN 625020',
-    shippingAddress: 'Industrial Corridor, Madurai, TN 625020',
-    warehouse: 'Chennai Central Depot (WH-01)',
-    deliveryMethod: 'Surface Freight Carrier',
-    trackingNumber: 'SFX-998811-MDU',
-    dispatchDate: '2026-11-19',
-    deliveryConfirmation: 'Packed at warehouse, awaiting full advance clearance',
-    paymentTerms: 'Part-Payment Overdue (Due 15th Nov)',
-    paymentDueDate: '2026-11-15',
-    paymentMethod: 'NEFT Transfer',
-    transactionRef: 'NEFT-AXIS-77192',
-    paymentDate: '2026-11-08',
-    internalNotes: 'Follow-up sent for overdue balance payment before release.',
-    customerInstructions: 'Warehouse loading dock 3.',
-    items: [
-      {
-        id: 'item-5',
-        productName: 'Heavy Duty Pneumatic Actuator 200mm',
-        brand: 'Festo',
-        sku: 'PNEU-ACT-200',
-        quantity: 10,
-        unitPrice: 55000,
-        discount: 20000,
-        taxPercent: 18,
-        lineTotal: 620000,
-      },
-    ],
-  },
-];
+const INITIAL_CONFIRMED_ORDERS: ConfirmedSalesOrder[] = [];
 
 export const ConfirmedSalesOrdersPage: React.FC = () => {
   const [orders, setOrders] = useState<ConfirmedSalesOrder[]>(INITIAL_CONFIRMED_ORDERS);
@@ -361,7 +119,11 @@ export const ConfirmedSalesOrdersPage: React.FC = () => {
   const [paymentFilter, setPaymentFilter] = useState('ALL');
   const [orderStatusFilter, setOrderStatusFilter] = useState('ALL');
   const [salesRepFilter, setSalesRepFilter] = useState('ALL');
-  const [dateRange, setDateRange] = useState('This Month');
+  const [dateRange, setDateRange] = useState<[Dayjs, Dayjs] | null>(null);
+
+  // Statement & Bill Modal
+  const [isBillModalOpen, setIsBillModalOpen] = useState(false);
+  const [statementParty, setStatementParty] = useState<any>(null);
 
   // Drawer & Modals
   const [selectedOrder, setSelectedOrder] = useState<ConfirmedSalesOrder | null>(null);
@@ -374,18 +136,63 @@ export const ConfirmedSalesOrdersPage: React.FC = () => {
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
 
   // Filter Logic
-  const filteredOrders = orders.filter((o) => {
-    const matchesSearch =
-      o.orderNumber.toLowerCase().includes(search.toLowerCase()) ||
-      o.customerName.toLowerCase().includes(search.toLowerCase()) ||
-      o.customerCompany.toLowerCase().includes(search.toLowerCase()) ||
-      o.referenceQuote.toLowerCase().includes(search.toLowerCase()) ||
-      o.customerPO.toLowerCase().includes(search.toLowerCase());
-    const matchesPayment = paymentFilter === 'ALL' || o.paymentStatus === paymentFilter;
-    const matchesStatus = orderStatusFilter === 'ALL' || o.orderStatus === orderStatusFilter;
-    const matchesRep = salesRepFilter === 'ALL' || o.salesRepresentative === salesRepFilter;
-    return matchesSearch && matchesPayment && matchesStatus && matchesRep;
-  });
+  const filteredOrders = useMemo(() => {
+    return orders.filter((o) => {
+      const matchesSearch =
+        o.orderNumber.toLowerCase().includes(search.toLowerCase()) ||
+        o.customerName.toLowerCase().includes(search.toLowerCase()) ||
+        o.customerCompany.toLowerCase().includes(search.toLowerCase()) ||
+        o.referenceQuote.toLowerCase().includes(search.toLowerCase()) ||
+        o.customerPO.toLowerCase().includes(search.toLowerCase());
+      const matchesPayment = paymentFilter === 'ALL' || o.paymentStatus === paymentFilter;
+      const matchesStatus = orderStatusFilter === 'ALL' || o.orderStatus === orderStatusFilter;
+      const matchesRep = salesRepFilter === 'ALL' || o.salesRepresentative === salesRepFilter;
+
+      let matchesDate = true;
+      if (dateRange && dateRange[0] && dateRange[1] && o.orderDate) {
+        const itemDate = dayjs(o.orderDate);
+        if (itemDate.isValid()) {
+          matchesDate =
+            (itemDate.isAfter(dateRange[0].startOf('day')) || itemDate.isSame(dateRange[0].startOf('day'))) &&
+            (itemDate.isBefore(dateRange[1].endOf('day')) || itemDate.isSame(dateRange[1].endOf('day')));
+        }
+      }
+
+      return matchesSearch && matchesPayment && matchesStatus && matchesRep && matchesDate;
+    });
+  }, [orders, search, paymentFilter, orderStatusFilter, salesRepFilter, dateRange]);
+
+  const statementBillItems: BillItem[] = useMemo(() => {
+    return filteredOrders.map((o) => ({
+      id: o.id,
+      date: o.orderDate,
+      referenceNo: o.orderNumber,
+      entityName: o.customerCompany,
+      entitySubtext: `${o.customerName} • Contact: ${o.customerPhone} • PO: ${o.customerPO}`,
+      description: `Sales Rep: ${o.salesRepresentative} • Ref Quote: ${o.referenceQuote} • Delivery: ${o.expectedDeliveryDate}`,
+      type: 'SALE',
+      quantity: o.items?.length || 1,
+      rate: o.totalAmount,
+      amount: o.totalAmount,
+      status: o.orderStatus,
+    }));
+  }, [filteredOrders]);
+
+  const handleOpenBillModal = (order?: ConfirmedSalesOrder) => {
+    if (order) {
+      setStatementParty({
+        name: order.customerCompany,
+        codeOrId: order.orderNumber,
+        contact: `${order.customerName} (${order.customerPhone})`,
+        email: order.customerEmail,
+        gstin: '33AABCS1234F1Z1',
+        address: typeof order.shippingAddress === 'string' ? order.shippingAddress : 'Warehouse Delivery Location',
+      });
+    } else {
+      setStatementParty(null);
+    }
+    setIsBillModalOpen(true);
+  };
 
   // Dynamic Calculation of 6 Required KPIs
   // 1. Total Orders & Gross Value
@@ -631,9 +438,9 @@ export const ConfirmedSalesOrdersPage: React.FC = () => {
     {
       title: 'Order Number',
       key: 'orderNumber',
-      width: 155,
+      width: 170,
       render: (_: any, r: ConfirmedSalesOrder) => (
-        <div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, whiteSpace: 'nowrap' }}>
           <span
             onClick={() => handleOpenDrawer(r)}
             style={{
@@ -641,28 +448,32 @@ export const ConfirmedSalesOrdersPage: React.FC = () => {
               color: '#441A87',
               fontSize: 13,
               cursor: 'pointer',
-              display: 'inline-block',
               letterSpacing: '-0.01em',
             }}
           >
             {r.orderNumber}
           </span>
-          <div style={{ fontSize: 11, color: '#94A3B8', marginTop: 2 }}>
-            Ref: <span style={{ color: '#64748B', fontWeight: 600 }}>{r.referenceQuote}</span>
-          </div>
+          <span style={{ fontSize: 11, color: '#94A3B8' }}>
+            (Ref: <span style={{ color: '#64748B', fontWeight: 600 }}>{r.referenceQuote}</span>)
+          </span>
         </div>
       ),
     },
     {
       title: 'Customer Details',
       key: 'customer',
+      width: 280,
       render: (_: any, r: ConfirmedSalesOrder) => (
-        <div>
-          <div style={{ fontWeight: 700, color: '#0F172A', fontSize: 13 }}>{r.customerCompany}</div>
-          <div style={{ fontSize: 11.5, color: '#64748B', display: 'flex', alignItems: 'center', gap: 6, marginTop: 2 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <span style={{ fontWeight: 700, color: '#0F172A', fontSize: 13, lineHeight: 1.3 }}>
+            {r.customerCompany}
+          </span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11.5, color: '#64748B', whiteSpace: 'nowrap' }}>
             <span>{r.customerName}</span>
-            <span style={{ color: '#CBD5E1' }}>&bull;</span>
-            <span style={{ color: '#475569' }}>{r.customerPhone}</span>
+            <span style={{ color: '#CBD5E1' }}>•</span>
+            <span style={{ fontFamily: 'system-ui, sans-serif', color: '#475569', fontWeight: 500, whiteSpace: 'nowrap' }}>
+              {r.customerPhone}
+            </span>
           </div>
         </div>
       ),
@@ -673,7 +484,7 @@ export const ConfirmedSalesOrdersPage: React.FC = () => {
       key: 'salesRepresentative',
       width: 145,
       render: (v: string) => (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 7, whiteSpace: 'nowrap' }}>
           <div
             style={{
               width: 24,
@@ -686,6 +497,7 @@ export const ConfirmedSalesOrdersPage: React.FC = () => {
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
+              flexShrink: 0,
             }}
           >
             {v.split(' ').map((n) => n[0]).join('')}
@@ -698,8 +510,8 @@ export const ConfirmedSalesOrdersPage: React.FC = () => {
       title: 'Order Date',
       dataIndex: 'orderDate',
       key: 'orderDate',
-      width: 105,
-      render: (v: string) => <span style={{ fontSize: 12, color: '#64748B' }}>{v}</span>,
+      width: 110,
+      render: (v: string) => <span style={{ fontSize: 12, color: '#64748B', whiteSpace: 'nowrap' }}>{v}</span>,
     },
     {
       title: 'Expected Delivery',
@@ -707,7 +519,7 @@ export const ConfirmedSalesOrdersPage: React.FC = () => {
       key: 'expectedDeliveryDate',
       width: 130,
       render: (v: string) => (
-        <span style={{ fontSize: 12, fontWeight: 600, color: '#0284C7' }}>{v}</span>
+        <span style={{ fontSize: 12, fontWeight: 600, color: '#0284C7', whiteSpace: 'nowrap' }}>{v}</span>
       ),
     },
     {
@@ -717,7 +529,7 @@ export const ConfirmedSalesOrdersPage: React.FC = () => {
       width: 130,
       align: 'right' as const,
       render: (v: number) => (
-        <div style={{ textAlign: 'right' }}>
+        <div style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
           <span style={{ fontWeight: 800, color: '#0F172A', fontSize: 13.5, fontVariantNumeric: 'tabular-nums' }}>
             ₹{v.toLocaleString('en-IN')}
           </span>
@@ -727,13 +539,14 @@ export const ConfirmedSalesOrdersPage: React.FC = () => {
     {
       title: 'Payment Summary',
       key: 'paymentSummary',
-      width: 150,
+      width: 190,
       render: (_: any, r: ConfirmedSalesOrder) => (
-        <div style={{ fontSize: 11.5 }}>
-          <div style={{ color: '#16A34A', fontWeight: 600 }}>Paid: ₹{r.paidAmount.toLocaleString('en-IN')}</div>
-          <div style={{ color: r.balanceDue > 0 ? '#DC2626' : '#94A3B8', fontWeight: r.balanceDue > 0 ? 700 : 500, marginTop: 1 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, whiteSpace: 'nowrap' }}>
+          <span style={{ color: '#16A34A', fontWeight: 600 }}>Paid: ₹{r.paidAmount.toLocaleString('en-IN')}</span>
+          <span style={{ color: '#CBD5E1' }}>•</span>
+          <span style={{ color: r.balanceDue > 0 ? '#DC2626' : '#94A3B8', fontWeight: r.balanceDue > 0 ? 700 : 500 }}>
             {r.balanceDue > 0 ? `Bal: ₹${r.balanceDue.toLocaleString('en-IN')}` : 'Cleared'}
-          </div>
+          </span>
         </div>
       ),
     },
@@ -778,6 +591,12 @@ export const ConfirmedSalesOrdersPage: React.FC = () => {
             label: 'View Order Details',
             icon: <Eye size={13} />,
             onClick: () => handleOpenDrawer(r),
+          },
+          {
+            key: 'bill',
+            label: 'Generate Statement & Bill',
+            icon: <FileText size={13} color="#441A87" />,
+            onClick: () => handleOpenBillModal(r),
           },
           {
             key: 'payment',
@@ -956,9 +775,10 @@ export const ConfirmedSalesOrdersPage: React.FC = () => {
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
+              gap: 12,
             }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', gap: 14, minWidth: 0 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 14, minWidth: 0, flex: 1 }}>
               <div
                 style={{
                   width: 48,
@@ -975,33 +795,17 @@ export const ConfirmedSalesOrdersPage: React.FC = () => {
               >
                 <ShoppingBag size={24} strokeWidth={2.4} />
               </div>
-              <div style={{ minWidth: 0 }}>
+              <div style={{ minWidth: 0, flex: 1 }}>
                 <div style={{ fontSize: 12.5, fontWeight: 600, color: '#D8B4FE', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                   Total Confirmed Orders
                 </div>
-                <div style={{ fontSize: 26, fontWeight: 900, color: '#FFFFFF', letterSpacing: '-0.02em', lineHeight: 1.15, marginTop: 1 }}>
+                <div style={{ fontSize: 26, fontWeight: 900, color: '#FFFFFF', letterSpacing: '-0.02em', lineHeight: 1.15, marginTop: 1, whiteSpace: 'nowrap' }}>
                   {totalOrdersCount}
                 </div>
                 <div style={{ fontSize: 11.5, fontWeight: 700, color: '#4ADE80', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', marginTop: 2 }}>
                   ₹{(totalOrdersValue / 100000).toFixed(2)}L Gross
                 </div>
               </div>
-            </div>
-            <div
-              style={{
-                width: 40,
-                height: 40,
-                borderRadius: '50%',
-                backgroundColor: 'rgba(255, 255, 255, 0.12)',
-                border: '1px solid rgba(255, 255, 255, 0.2)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                color: '#E9D5FF',
-                flexShrink: 0,
-              }}
-            >
-              <ShoppingBag size={20} />
             </div>
           </div>
         </Col>
@@ -1021,9 +825,10 @@ export const ConfirmedSalesOrdersPage: React.FC = () => {
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
+              gap: 12,
             }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', gap: 14, minWidth: 0 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 14, minWidth: 0, flex: 1 }}>
               <div
                 style={{
                   width: 48,
@@ -1040,32 +845,17 @@ export const ConfirmedSalesOrdersPage: React.FC = () => {
               >
                 <Truck size={24} strokeWidth={2.4} />
               </div>
-              <div style={{ minWidth: 0 }}>
+              <div style={{ minWidth: 0, flex: 1 }}>
                 <div style={{ fontSize: 12.5, fontWeight: 600, color: '#BAE6FD', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                   Active Fulfillment
                 </div>
-                <div style={{ fontSize: 26, fontWeight: 900, color: '#FFFFFF', letterSpacing: '-0.02em', lineHeight: 1.15, marginTop: 1 }}>
+                <div style={{ fontSize: 26, fontWeight: 900, color: '#FFFFFF', letterSpacing: '-0.02em', lineHeight: 1.15, marginTop: 1, whiteSpace: 'nowrap' }}>
                   {activeFulfillmentCount}
                 </div>
                 <div style={{ fontSize: 11.5, fontWeight: 700, color: '#E0F2FE', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', marginTop: 2 }}>
                   In processing / transit
                 </div>
               </div>
-            </div>
-            <div
-              style={{
-                width: 40,
-                height: 40,
-                borderRadius: 12,
-                backgroundColor: 'rgba(255, 255, 255, 0.15)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                color: '#BAE6FD',
-                flexShrink: 0,
-              }}
-            >
-              <Truck size={20} />
             </div>
           </div>
         </Col>
@@ -1085,9 +875,10 @@ export const ConfirmedSalesOrdersPage: React.FC = () => {
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
+              gap: 12,
             }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', gap: 14, minWidth: 0 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 14, minWidth: 0, flex: 1 }}>
               <div
                 style={{
                   width: 48,
@@ -1104,33 +895,17 @@ export const ConfirmedSalesOrdersPage: React.FC = () => {
               >
                 <IndianRupee size={24} strokeWidth={2.6} />
               </div>
-              <div style={{ minWidth: 0 }}>
+              <div style={{ minWidth: 0, flex: 1 }}>
                 <div style={{ fontSize: 12.5, fontWeight: 600, color: '#A7F3D0', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                   Payments Collected
                 </div>
-                <div style={{ fontSize: 26, fontWeight: 900, color: '#FFFFFF', letterSpacing: '-0.02em', lineHeight: 1.15, marginTop: 1 }}>
+                <div style={{ fontSize: 24, fontWeight: 900, color: '#FFFFFF', letterSpacing: '-0.02em', lineHeight: 1.15, marginTop: 1, whiteSpace: 'nowrap' }}>
                   ₹{(totalCollectedAmount / 100000).toFixed(2)}L
                 </div>
                 <div style={{ fontSize: 11.5, fontWeight: 700, color: '#D1FAE5', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', marginTop: 2 }}>
                   Received to date
                 </div>
               </div>
-            </div>
-            <div
-              style={{
-                width: 40,
-                height: 40,
-                borderRadius: '50%',
-                backgroundColor: 'rgba(255, 255, 255, 0.15)',
-                border: '1px solid rgba(255, 255, 255, 0.2)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                color: '#A7F3D0',
-                flexShrink: 0,
-              }}
-            >
-              <CheckCircle size={20} />
             </div>
           </div>
         </Col>
@@ -1150,9 +925,10 @@ export const ConfirmedSalesOrdersPage: React.FC = () => {
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
+              gap: 12,
             }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', gap: 14, minWidth: 0 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 14, minWidth: 0, flex: 1 }}>
               <div
                 style={{
                   width: 48,
@@ -1169,32 +945,17 @@ export const ConfirmedSalesOrdersPage: React.FC = () => {
               >
                 <AlertTriangle size={24} strokeWidth={2.4} />
               </div>
-              <div style={{ minWidth: 0 }}>
+              <div style={{ minWidth: 0, flex: 1 }}>
                 <div style={{ fontSize: 12.5, fontWeight: 600, color: '#FECDD3', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                   Outstanding Balance
                 </div>
-                <div style={{ fontSize: 26, fontWeight: 900, color: '#FFFFFF', letterSpacing: '-0.02em', lineHeight: 1.15, marginTop: 1 }}>
+                <div style={{ fontSize: 24, fontWeight: 900, color: '#FFFFFF', letterSpacing: '-0.02em', lineHeight: 1.15, marginTop: 1, whiteSpace: 'nowrap' }}>
                   ₹{(totalOutstandingAmount / 100000).toFixed(2)}L
                 </div>
                 <div style={{ fontSize: 11.5, fontWeight: 700, color: '#FFE4E6', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', marginTop: 2 }}>
                   {awaitingApprovalCount > 0 ? `${awaitingApprovalCount} need clearance` : 'Pending collection'}
                 </div>
               </div>
-            </div>
-            <div
-              style={{
-                width: 40,
-                height: 40,
-                borderRadius: 12,
-                backgroundColor: 'rgba(255, 255, 255, 0.15)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                color: '#FECDD3',
-                flexShrink: 0,
-              }}
-            >
-              <AlertTriangle size={20} />
             </div>
           </div>
         </Col>
@@ -1216,6 +977,14 @@ export const ConfirmedSalesOrdersPage: React.FC = () => {
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+          <RangePicker
+            value={dateRange}
+            onChange={(dates) => setDateRange(dates as any)}
+            placeholder={['From Date', 'To Date']}
+            format="YYYY-MM-DD"
+            style={{ borderRadius: 8, height: 36 }}
+          />
+
           {/* Search */}
           <div
             style={{
@@ -1225,12 +994,12 @@ export const ConfirmedSalesOrdersPage: React.FC = () => {
               border: '1px solid #EAE4F5',
               borderRadius: 24,
               padding: '6px 14px',
-              width: 250,
+              width: 230,
             }}
           >
             <Search size={14} color="#4C1D95" style={{ marginRight: 8, flexShrink: 0 }} />
             <input
-              placeholder="Search Order #, Customer, PO..."
+              placeholder="Search Order #, Customer..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               style={{
@@ -1286,12 +1055,30 @@ export const ConfirmedSalesOrdersPage: React.FC = () => {
             ]}
           />
 
+          <Button
+            type="primary"
+            icon={<FileText size={14} />}
+            onClick={() => handleOpenBillModal()}
+            style={{
+              borderRadius: 8,
+              height: 36,
+              fontWeight: 700,
+              backgroundColor: ROYAL_PURPLE,
+              borderColor: ROYAL_PURPLE,
+            }}
+          >
+            Generate Statement & Bill
+          </Button>
+
           {/* Clear Filters Button */}
-          {(search || paymentFilter !== 'ALL' || orderStatusFilter !== 'ALL' || salesRepFilter !== 'ALL') && (
+          {(search || paymentFilter !== 'ALL' || orderStatusFilter !== 'ALL' || salesRepFilter !== 'ALL' || dateRange) && (
             <Button
               type="text"
               icon={<RotateCcw size={13} />}
-              onClick={clearFilters}
+              onClick={() => {
+                clearFilters();
+                setDateRange(null);
+              }}
               style={{ fontSize: 12, color: '#64748B', padding: '0 10px', height: 36, borderRadius: 8 }}
             >
               Clear Filters
@@ -1318,6 +1105,7 @@ export const ConfirmedSalesOrdersPage: React.FC = () => {
           dataSource={filteredOrders}
           columns={columns}
           rowKey="id"
+          scroll={{ x: 1600 }}
           pagination={{
             pageSize: 8,
             showTotal: (total, range) => (
@@ -1811,6 +1599,44 @@ export const ConfirmedSalesOrdersPage: React.FC = () => {
           </div>
         </Form>
       </Modal>
+
+      {/* Sales Orders Official Statement & Billing Modal */}
+      <TransactionStatementBillModal
+        open={isBillModalOpen}
+        onClose={() => setIsBillModalOpen(false)}
+        moduleTitle="Customer Sales Order Statement & Tax Bill"
+        docPrefix="SO-BILL"
+        dateRange={[
+          dateRange && dateRange[0] ? dateRange[0].format('YYYY-MM-DD') : 'All Time',
+          dateRange && dateRange[1] ? dateRange[1].format('YYYY-MM-DD') : dayjs().format('YYYY-MM-DD'),
+        ]}
+        filterSummary={
+          statementParty
+            ? `Customer: ${statementParty.name} • Order: ${statementParty.codeOrId}`
+            : `All Filtered Sales Orders (${filteredOrders.length} records)`
+        }
+        partyDetails={statementParty || undefined}
+        items={
+          statementParty
+            ? statementBillItems.filter((i) => i.referenceNo === statementParty.codeOrId)
+            : statementBillItems
+        }
+        totalPurchasesOrSales={
+          statementParty
+            ? statementBillItems
+                .filter((i) => i.referenceNo === statementParty.codeOrId)
+                .reduce((s, i) => s + i.amount, 0)
+            : filteredOrders.reduce((s, o) => s + o.totalAmount, 0)
+        }
+        totalTax={0}
+        netPayableOrReceivable={
+          statementParty
+            ? statementBillItems
+                .filter((i) => i.referenceNo === statementParty.codeOrId)
+                .reduce((s, i) => s + i.amount, 0)
+            : filteredOrders.reduce((s, o) => s + o.totalAmount, 0)
+        }
+      />
     </div>
   );
 };

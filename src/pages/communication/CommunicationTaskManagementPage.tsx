@@ -318,6 +318,16 @@ export const CommunicationTaskManagementPage: React.FC = () => {
 
         <Space wrap>
           <Button
+            type="primary"
+            style={{ background: '#4F46E5', borderColor: '#4338CA', fontWeight: 700 }}
+            onClick={() => {
+              window.location.hash = '#/app/hr/tasks';
+              message.info('Opening Unified Employee Task & Discussion System');
+            }}
+          >
+            Employee Tasks & Queries
+          </Button>
+          <Button
             icon={<Send size={14} />}
             onClick={() => setMsgModalOpen(true)}
             style={{ fontWeight: 600, color: '#4338CA', borderColor: '#C7D2FE' }}

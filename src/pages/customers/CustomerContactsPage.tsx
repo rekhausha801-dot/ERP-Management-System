@@ -63,7 +63,7 @@ const avatarMap: Record<string, string> = {
 
 const defaultAvatar = 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=60&auto=format&fit=crop&q=80';
 
-export const CustomerContactsPage: React.FC = () => {
+export const CustomerContactsPage: React.FC<{ embedded?: boolean }> = ({ embedded = false }) => {
   const [contacts, setContacts] = useState<CustomerContactPerson[]>(INITIAL_CUSTOMER_CONTACTS);
   const [customers, setCustomers] = useState<ExtendedCustomer[]>([]);
 
@@ -331,7 +331,8 @@ export const CustomerContactsPage: React.FC = () => {
         paddingBottom: 24,
       }}
     >
-      {/* 1. Cohesive Header Bar (matching Image 2) */}
+      {/* 1. Cohesive Header Bar */}
+      {!embedded && (
       <div
         style={{
           display: 'flex',
@@ -458,6 +459,7 @@ export const CustomerContactsPage: React.FC = () => {
           </Button>
         </div>
       </div>
+      )}
 
       {/* 2. Four Soft KPI Metric Cards (matching Image 2) */}
       <Row gutter={[16, 16]}>

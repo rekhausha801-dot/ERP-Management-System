@@ -1,4 +1,4 @@
-﻿import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo } from 'react';
 import {
   Row,
   Col,
@@ -164,13 +164,14 @@ export const SalesOverviewPage: React.FC = () => {
       title: 'Customer & Contact',
       dataIndex: 'customerName',
       key: 'customerName',
+      width: 250,
       render: (name: string, r: any) => (
-        <div>
-          <div style={{ fontWeight: 700, color: '#0F172A', fontSize: 13.5 }}>{name}</div>
-          <div style={{ fontSize: 11, color: '#64748B', display: 'flex', alignItems: 'center', gap: 6, marginTop: 2 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <div style={{ fontWeight: 700, color: '#0F172A', fontSize: 13.5, lineHeight: 1.3 }}>{name}</div>
+          <div style={{ fontSize: 11, color: '#64748B', display: 'flex', alignItems: 'center', gap: 6, whiteSpace: 'nowrap' }}>
             <span>{r.customerEmail || 'billing@client.com'}</span>
             <span>&bull;</span>
-            <span style={{ color: '#475569' }}>{r.customerPhone || '+91 98412 11002'}</span>
+            <span style={{ color: '#475569', whiteSpace: 'nowrap', fontWeight: 500 }}>{r.customerPhone || '+91 98412 11002'}</span>
           </div>
         </div>
       ),
@@ -513,22 +514,6 @@ export const SalesOverviewPage: React.FC = () => {
               { value: 'Bengaluru', label: 'Bengaluru' },
             ]}
           />
-          <Button
-            type="primary"
-            onClick={() => navigate('/app/sales/orders')}
-            icon={<ShoppingBag size={15} />}
-            style={{
-              backgroundColor: ROYAL_PURPLE,
-              borderColor: ROYAL_PURPLE,
-              borderRadius: 10,
-              fontWeight: 700,
-              height: 38,
-              padding: '0 16px',
-              whiteSpace: 'nowrap',
-            }}
-          >
-            Create Sales Order
-          </Button>
         </div>
       </div>
 
@@ -571,34 +556,19 @@ export const SalesOverviewPage: React.FC = () => {
               </div>
 
               <div>
-                <div style={{ fontSize: 12.5, fontWeight: 600, color: '#D8B4FE', marginBottom: 2 }}>
+                <div style={{ fontSize: 12.5, fontWeight: 600, color: '#D8B4FE', marginBottom: 2, whiteSpace: 'nowrap' }}>
                   Total Revenue
                 </div>
-                <div style={{ fontSize: 24, fontWeight: 900, color: '#FFFFFF', letterSpacing: '-0.02em', lineHeight: 1.2 }}>
+                <div style={{ fontSize: 24, fontWeight: 900, color: '#FFFFFF', letterSpacing: '-0.02em', lineHeight: 1.2, whiteSpace: 'nowrap' }}>
                   ₹2.45 Cr
                 </div>
-                <div style={{ fontSize: 12, fontWeight: 700, color: '#4ADE80', display: 'flex', alignItems: 'center', gap: 3, marginTop: 4 }}>
+                <div style={{ fontSize: 12, fontWeight: 700, color: '#4ADE80', display: 'flex', alignItems: 'center', gap: 3, marginTop: 4, whiteSpace: 'nowrap' }}>
                   <ArrowUp size={13} strokeWidth={3} /> +14.2%
                 </div>
               </div>
             </div>
 
             {/* Coin Stack Illustration / Badge */}
-            <div
-              style={{
-                width: 44,
-                height: 44,
-                borderRadius: '50%',
-                backgroundColor: 'rgba(255, 255, 255, 0.12)',
-                border: '1px solid rgba(255, 255, 255, 0.2)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                color: '#E9D5FF',
-              }}
-            >
-              <IndianRupee size={22} />
-            </div>
           </div>
         </Col>
 
@@ -650,20 +620,6 @@ export const SalesOverviewPage: React.FC = () => {
             </div>
 
             {/* Shopping Cart / Product Basket Badge */}
-            <div
-              style={{
-                width: 44,
-                height: 44,
-                borderRadius: 14,
-                backgroundColor: '#F3E8FF',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                color: '#4C1D95',
-              }}
-            >
-              <ShoppingBag size={22} />
-            </div>
           </div>
         </Col>
 
@@ -716,21 +672,6 @@ export const SalesOverviewPage: React.FC = () => {
             </div>
 
             {/* Stopwatch Badge */}
-            <div
-              style={{
-                width: 44,
-                height: 44,
-                borderRadius: '50%',
-                backgroundColor: 'rgba(255, 255, 255, 0.12)',
-                border: '1px solid rgba(255, 255, 255, 0.2)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                color: '#E9D5FF',
-              }}
-            >
-              <Clock size={22} />
-            </div>
           </div>
         </Col>
 
@@ -782,20 +723,6 @@ export const SalesOverviewPage: React.FC = () => {
             </div>
 
             {/* Growth Bar Chart Badge */}
-            <div
-              style={{
-                width: 44,
-                height: 44,
-                borderRadius: 14,
-                backgroundColor: '#EDE7F6',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                color: '#4C1D95',
-              }}
-            >
-              <BarChart2 size={24} />
-            </div>
           </div>
         </Col>
       </Row>
@@ -1016,8 +943,8 @@ export const SalesOverviewPage: React.FC = () => {
                   <AreaChart data={MONTHLY_REVENUE_TREND} margin={{ top: 15, right: 25, left: -10, bottom: 0 }}>
                     <defs>
                       <linearGradient id="mainAreaGrad" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="#4C1D95" stopOpacity={0.35} />
-                        <stop offset="95%" stopColor="#4C1D95" stopOpacity={0.0} />
+                        <stop offset="5%" stopColor="#7C3AED" stopOpacity={0.35} />
+                        <stop offset="95%" stopColor="#7C3AED" stopOpacity={0.0} />
                       </linearGradient>
                     </defs>
                     <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#F1F5F9" />
@@ -1454,4 +1381,3 @@ export const SalesOverviewPage: React.FC = () => {
 };
 
 export default SalesOverviewPage;
-

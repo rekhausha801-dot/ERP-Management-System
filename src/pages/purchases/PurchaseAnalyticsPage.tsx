@@ -92,9 +92,10 @@ export const PurchaseAnalyticsPage: React.FC = () => {
       <SalesModuleHeader
         title="Purchase & Procurement Analytics"
         subtitle="Comprehensive business intelligence across departments, department heads, employee negotiators, suppliers, price trends, and actual vs potential savings."
-        icon={<TrendingUp size={20} />}
+        icon={<TrendingUp size={22} />}
         searchPlaceholder="Filter analytics matrix..."
         primaryActionLabel="Export Analytics Sheet"
+        primaryActionIcon={<FileSpreadsheet size={16} />}
         onPrimaryAction={() => message.success('Exporting Procurement BI Workbook (Excel)...')}
       />
 

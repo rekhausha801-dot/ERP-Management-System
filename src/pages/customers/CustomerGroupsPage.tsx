@@ -1,153 +1,191 @@
-﻿import React, { useState } from 'react';
-import { Card, Table, Tag, Space, Button, Typography, Modal, Form, Input, Select, message, Row, Col } from 'antd';
+import React, { useState, useMemo } from 'react';
+import {
+  Card,
+  Table,
+  Tag,
+  Space,
+  Button,
+  Typography,
+  Modal,
+  Form,
+  Input,
+  Select,
+  message,
+  Row,
+  Col,
+  Tooltip,
+  Drawer,
+  Popconfirm,
+  Descriptions,
+} from 'antd';
 import {
   Users,
   Eye,
-  ChevronLeft,
-  ChevronRight,
   Plus,
   Search,
   Filter,
   Download,
   Edit,
+  Trash2,
   FolderTree,
   Building,
   CheckCircle,
+  XCircle,
   Clock,
-  ShieldCheck,
-  ListFilter,
+  ChevronDown,
+  Layers,
+  Award,
+  CreditCard,
+  Receipt,
   FileSpreadsheet,
+  Building2,
+  ChevronLeft,
+  ChevronRight,
+  ShieldCheck,
 } from 'lucide-react';
+import { PageHeader } from '../../components';
+import {
+  INITIAL_CUSTOMER_GROUPS,
+  CustomerGroup,
+} from '../../mock/crmCustomerStore';
+import { INITIAL_CUSTOMERS, ExtendedCustomer } from '../../mock/customerData';
 
 const { Text } = Typography;
 
-export interface CustomerGroupItem {
-  id: string;
-  sNo: number;
-  groupCode: string;
-  groupName: string;
-  description: string;
-  customerCount: number;
-  status: 'Active' | 'Inactive';
+export interface CustomerGroupsPageProps {
+  embedded?: boolean;
 }
 
-const INITIAL_GROUPS: CustomerGroupItem[] = [
-  {
-    id: '1',
-    sNo: 1,
-    groupCode: 'CG-001',
-    groupName: 'Corporate Customers',
-    description: 'Enterprise companies',
-    customerCount: 25,
-    status: 'Active',
-  },
-  {
-    id: '2',
-    sNo: 2,
-    groupCode: 'CG-002',
-    groupName: 'Retail Customers',
-    description: 'Individual customers',
-    customerCount: 120,
-    status: 'Active',
-  },
-  {
-    id: '3',
-    sNo: 3,
-    groupCode: 'CG-003',
-    groupName: 'VIP Customers',
-    description: 'Priority service customers',
-    customerCount: 15,
-    status: 'Active',
-  },
-  {
-    id: '4',
-    sNo: 4,
-    groupCode: 'CG-004',
-    groupName: 'Dealers',
-    description: 'Business partners',
-    customerCount: 30,
-    status: 'Active',
-  },
-];
-
-export const CustomerGroupsPage: React.FC = () => {
-  const [groups, setGroups] = useState<CustomerGroupItem[]>(INITIAL_GROUPS);
+export const CustomerGroupsPage: React.FC<CustomerGroupsPageProps> = ({ embedded = false }) => {
+  const [groups, setGroups] = useState<CustomerGroup[]>(INITIAL_CUSTOMER_GROUPS);
+  const [customers] = useState<ExtendedCustomer[]>(INITIAL_CUSTOMERS);
   const [searchTerm, setSearchTerm] = useState('');
-  const [statusFilter, setStatusFilter] = useState<'ALL' | 'Active' | 'Inactive'>('ALL');
+  const [statusFilter, setStatusFilter] = useState('ALL');
+  const [typeFilter, setTypeFilter] = useState('ALL');
+
+  // Modals & Drawers
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [editingGroup, setEditingGroup] = useState<CustomerGroupItem | null>(null);
+  const [editingGroup, setEditingGroup] = useState<CustomerGroup | null>(null);
+  const [isDetailDrawerOpen, setIsDetailDrawerOpen] = useState(false);
+  const [selectedGroupForDetail, setSelectedGroupForDetail] = useState<CustomerGroup | null>(null);
+
+  // Assign Customer Modal
+  const [isAssignModalOpen, setIsAssignModalOpen] = useState(false);
+  const [selectedGroupForAssign, setSelectedGroupForAssign] = useState<CustomerGroup | null>(null);
+  const [selectedCustomerIds, setSelectedCustomerIds] = useState<string[]>([]);
+
   const [form] = Form.useForm();
 
+  // Filtered Groups
+  const filteredGroups = useMemo(() => {
+    return groups.filter((g) => {
+      const q = searchTerm.toLowerCase();
+      const matchSearch =
+        g.code.toLowerCase().includes(q) ||
+        g.name.toLowerCase().includes(q) ||
+        g.description.toLowerCase().includes(q) ||
+        (g.assignedManager && g.assignedManager.toLowerCase().includes(q));
+
+      const matchStatus = statusFilter === 'ALL' || g.status === statusFilter;
+      const matchType = typeFilter === 'ALL' || g.groupType === typeFilter;
+
+      return matchSearch && matchStatus && matchType;
+    });
+  }, [groups, searchTerm, statusFilter, typeFilter]);
+
+  // KPI Calculations
   const totalGroups = groups.length;
-  const totalCustomersInGroups = groups.reduce((acc, g) => acc + g.customerCount, 0);
-  const activeGroups = groups.filter(g => g.status === 'Active').length;
-  const corporateCount = groups.find(g => g.groupCode === 'CG-001')?.customerCount || 25;
+  const activeGroups = groups.filter((g) => g.status === 'Active').length;
+  const totalAssignedCustomers = groups.reduce((acc, g) => acc + (g.customerCount || 0), 0);
+  const corporateDistributorGroups = groups.filter(
+    (g) => g.groupType === 'Enterprise' || g.groupType === 'Distributor'
+  ).length;
 
   const kpiCards = [
     {
-      title: 'Total Groups',
+      title: 'Total Customer Groups',
       value: totalGroups.toString(),
-      bg: 'linear-gradient(135deg, #F8FAFF 0%, #EEF4FF 100%)',
-      border: '1px solid #DCE7FF',
-      iconBg: '#DBEAFE',
-      iconColor: '#2563EB',
-      valColor: '#1D4ED8',
-      chevronBg: 'rgba(37, 99, 235, 0.08)',
-      icon: <FolderTree size={22} />,
+      growth: `${activeGroups} Active`,
+      isDark: true,
+      cardBg: 'linear-gradient(135deg, #3A1078 0%, #5421A8 50%, #43148F 100%)',
+      titleColor: 'rgba(255, 255, 255, 0.85)',
+      valueColor: '#FFFFFF',
+      growthColor: '#4ADE80',
+      icon: <FolderTree size={20} color="#5421A8" />,
+      iconBg: '#FFFFFF',
+      boxShadow: '0 8px 20px rgba(58, 16, 120, 0.22)',
     },
     {
-      title: 'Total Customers',
-      value: totalCustomersInGroups.toString(),
-      bg: 'linear-gradient(135deg, #F6FDF9 0%, #E8F8F0 100%)',
-      border: '1px solid #CEF1DF',
-      iconBg: '#10B981',
-      iconColor: '#FFFFFF',
-      valColor: '#059669',
-      chevronBg: 'rgba(16, 185, 129, 0.1)',
-      icon: <Users size={22} />,
+      title: 'Assigned Clients',
+      value: totalAssignedCustomers.toString(),
+      growth: 'Across Segments',
+      isDark: false,
+      cardBg: '#FFFFFF',
+      titleColor: '#6B7280',
+      valueColor: '#111827',
+      growthColor: '#10B981',
+      icon: <Users size={18} color="#FFFFFF" />,
+      iconBg: '#0284C7',
+      boxShadow: '0 4px 14px rgba(2, 132, 199, 0.08)',
+    },
+    {
+      title: 'Enterprise & Distributors',
+      value: corporateDistributorGroups.toString(),
+      growth: 'Key B2B Accounts',
+      isDark: true,
+      cardBg: 'linear-gradient(135deg, #2A0D5C 0%, #4C1D95 50%, #3B0764 100%)',
+      titleColor: 'rgba(255, 255, 255, 0.85)',
+      valueColor: '#FFFFFF',
+      growthColor: '#4ADE80',
+      icon: <Award size={20} color="#4C1D95" />,
+      iconBg: '#FFFFFF',
+      boxShadow: '0 8px 20px rgba(42, 13, 92, 0.22)',
     },
     {
       title: 'Active Segments',
-      value: activeGroups.toString(),
-      bg: 'linear-gradient(135deg, #FFFDF7 0%, #FFF4E5 100%)',
-      border: '1px solid #FFE4C2',
-      iconBg: '#FED7AA',
-      iconColor: '#D97706',
-      valColor: '#D97706',
-      chevronBg: 'rgba(217, 119, 6, 0.1)',
-      icon: <CheckCircle size={22} />,
-    },
-    {
-      title: 'Corporate Base',
-      value: corporateCount.toString(),
-      bg: 'linear-gradient(135deg, #FAF7FF 0%, #F3E8FF 100%)',
-      border: '1px solid #E9D5FF',
-      iconBg: '#EDE9FE',
-      iconColor: '#4C1D95',
-      valColor: '#4C1D95',
-      chevronBg: 'rgba(124, 58, 237, 0.1)',
-      icon: <Building size={22} />,
+      value: `${Math.round((activeGroups / (totalGroups || 1)) * 100)}%`,
+      growth: 'Operational Tiers',
+      isDark: false,
+      cardBg: '#FFFFFF',
+      titleColor: '#6B7280',
+      valueColor: '#111827',
+      growthColor: '#10B981',
+      icon: <ShieldCheck size={18} color="#FFFFFF" />,
+      iconBg: '#10B981',
+      boxShadow: '0 4px 14px rgba(16, 185, 129, 0.08)',
     },
   ];
 
-  const filteredGroups = groups.filter((g) => {
-    const matchesSearch =
-      g.groupCode.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      g.groupName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      g.description.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesStatus = statusFilter === 'ALL' || g.status === statusFilter;
-    return matchesSearch && matchesStatus;
-  });
-
-  const handleOpenModal = (record?: CustomerGroupItem) => {
+  // Open Create / Edit Modal
+  const handleOpenModal = (record?: CustomerGroup) => {
     if (record) {
       setEditingGroup(record);
-      form.setFieldsValue(record);
+      form.setFieldsValue({
+        code: record.code,
+        name: record.name,
+        description: record.description,
+        groupType: record.groupType || 'Enterprise',
+        pricingType: record.pricingType || 'Standard Pricing',
+        paymentTerms: record.paymentTerms || 'Net 30',
+        defaultCreditLimit: record.defaultCreditLimit || 1000000,
+        discountPercentage: record.discountPercentage || 0,
+        creditDays: record.creditDays || 30,
+        assignedManager: record.assignedManager || 'Vikram Seth',
+        customerCount: record.customerCount || 0,
+        status: record.status || 'Active',
+      });
     } else {
       setEditingGroup(null);
       form.resetFields();
       form.setFieldsValue({
-        groupCode: `CG-00${groups.length + 1}`,
+        code: `GRP-00${groups.length + 1}`,
+        groupType: 'Enterprise',
+        pricingType: 'Group-based Pricing',
+        paymentTerms: 'Net 30',
+        defaultCreditLimit: 1000000,
+        discountPercentage: 10,
+        creditDays: 30,
+        assignedManager: 'Vikram Seth',
         customerCount: 0,
         status: 'Active',
       });
@@ -155,46 +193,286 @@ export const CustomerGroupsPage: React.FC = () => {
     setIsModalOpen(true);
   };
 
+  // Save Customer Group
   const handleSave = () => {
     form.validateFields().then((values) => {
       if (editingGroup) {
         setGroups((prev) =>
           prev.map((g) => (g.id === editingGroup.id ? { ...g, ...values } : g))
         );
-        message.success(`Group ${values.groupName} updated successfully.`);
+        message.success(`Group "${values.name}" updated successfully.`);
       } else {
-        const newGroup: CustomerGroupItem = {
-          id: String(Date.now()),
-          sNo: groups.length + 1,
+        const newGroup: CustomerGroup = {
+          id: `grp-${Date.now()}`,
           ...values,
         };
         setGroups((prev) => [...prev, newGroup]);
-        message.success(`Group ${values.groupName} created successfully.`);
+        message.success(`Group "${values.name}" created successfully.`);
       }
       setIsModalOpen(false);
     });
   };
 
+  // Delete Group
+  const handleDeleteGroup = (id: string, name: string) => {
+    setGroups((prev) => prev.filter((g) => g.id !== id));
+    message.success(`Group "${name}" deleted successfully.`);
+  };
+
+  // Toggle Status
+  const handleToggleStatus = (grp: CustomerGroup) => {
+    const newStatus: 'Active' | 'Inactive' = grp.status === 'Active' ? 'Inactive' : 'Active';
+    setGroups((prev) =>
+      prev.map((g) => (g.id === grp.id ? { ...g, status: newStatus } : g))
+    );
+    message.success(`Group ${grp.name} is now ${newStatus}.`);
+  };
+
+  // Export CSV
   const handleExportCSV = () => {
-    const headers = ['#', 'Group Code', 'Group Name', 'Description', 'Customer Count', 'Status'];
+    const headers = [
+      'Group Code',
+      'Group Name',
+      'Classification Type',
+      'Pricing Type',
+      'Default Discount (%)',
+      'Credit Period (Days)',
+      'Default Credit Limit (₹)',
+      'Payment Terms',
+      'Manager',
+      'Assigned Accounts',
+      'Status',
+    ];
     const rows = filteredGroups.map((g) => [
-      g.sNo,
-      `"${g.groupCode}"`,
-      `"${g.groupName}"`,
-      `"${g.description}"`,
+      g.code,
+      `"${g.name}"`,
+      g.groupType || 'Enterprise',
+      g.pricingType || 'Standard Pricing',
+      g.discountPercentage,
+      g.creditDays,
+      g.defaultCreditLimit || 1000000,
+      g.paymentTerms || 'Net 30',
+      `"${g.assignedManager || 'Vikram Seth'}"`,
       g.customerCount,
       g.status,
     ]);
-    const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map(e => e.join(','))].join('\n');
+    const csvContent =
+      'data:text/csv;charset=utf-8,' +
+      [headers.join(','), ...rows.map((e) => e.join(','))].join('\n');
     const encodedUri = encodeURI(csvContent);
     const link = document.createElement('a');
     link.setAttribute('href', encodedUri);
-    link.setAttribute('download', `Customer_Groups_${new Date().toISOString().slice(0, 10)}.csv`);
+    link.setAttribute(
+      'download',
+      `Customer_Groups_${new Date().toISOString().slice(0, 10)}.csv`
+    );
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    message.success('Customer Groups exported to CSV!');
+    message.success('Customer groups exported to CSV / Excel!');
   };
+
+  // Export PDF
+  const handleExportPDF = () => {
+    message.info('Generating PDF statement for Customer Groups & Classification...');
+    setTimeout(() => {
+      message.success('Customer Groups summary PDF generated successfully!');
+    }, 1200);
+  };
+
+  // Assign Customer Modal Handlers
+  const handleOpenAssignModal = (grp: CustomerGroup) => {
+    setSelectedGroupForAssign(grp);
+    setSelectedCustomerIds([]);
+    setIsAssignModalOpen(true);
+  };
+
+  const handleConfirmAssignment = () => {
+    if (!selectedGroupForAssign || selectedCustomerIds.length === 0) {
+      message.warning('Please select at least one customer account to assign.');
+      return;
+    }
+
+    setGroups((prev) =>
+      prev.map((g) =>
+        g.id === selectedGroupForAssign.id
+          ? { ...g, customerCount: g.customerCount + selectedCustomerIds.length }
+          : g
+      )
+    );
+    message.success(
+      `Successfully assigned ${selectedCustomerIds.length} customer(s) to ${selectedGroupForAssign.name}!`
+    );
+    setIsAssignModalOpen(false);
+  };
+
+  // Table Columns
+  const columns = [
+    {
+      title: 'Group Code',
+      dataIndex: 'code',
+      key: 'code',
+      render: (code: string) => (
+        <span
+          style={{
+            display: 'inline-block',
+            backgroundColor: '#F3E8FF',
+            color: '#6D28D9',
+            padding: '3px 12px',
+            borderRadius: 8,
+            fontWeight: 700,
+            fontSize: 12.5,
+          }}
+        >
+          {code}
+        </span>
+      ),
+    },
+    {
+      title: 'Group Name & Details',
+      dataIndex: 'name',
+      key: 'name',
+      render: (_: any, record: CustomerGroup) => (
+        <div>
+          <div style={{ fontWeight: 700, color: '#1E293B', fontSize: 13.5 }}>{record.name}</div>
+          <div style={{ color: '#64748B', fontSize: 12, marginTop: 2 }}>{record.description}</div>
+        </div>
+      ),
+    },
+    {
+      title: 'Classification',
+      dataIndex: 'groupType',
+      key: 'groupType',
+      render: (type?: string) => (
+        <Tag color="purple" style={{ borderRadius: 12, fontWeight: 600 }}>
+          {type || 'Enterprise'}
+        </Tag>
+      ),
+    },
+    {
+      title: 'Pricing & Credit',
+      key: 'pricing',
+      render: (_: any, record: CustomerGroup) => (
+        <div style={{ fontSize: 12 }}>
+          <div style={{ color: '#334155', fontWeight: 600 }}>
+            {record.pricingType || 'Standard'} &bull; Disc: {record.discountPercentage || 0}%
+          </div>
+          <div style={{ color: '#64748B', marginTop: 1 }}>
+            Terms: {record.paymentTerms || 'Net 30'} ({record.creditDays || 30} days)
+          </div>
+        </div>
+      ),
+    },
+    {
+      title: 'Accounts',
+      dataIndex: 'customerCount',
+      key: 'customerCount',
+      align: 'center' as const,
+      render: (count: number, record: CustomerGroup) => (
+        <Button
+          type="text"
+          onClick={() => handleOpenAssignModal(record)}
+          style={{
+            fontWeight: 700,
+            color: '#4C1D95',
+            backgroundColor: '#FAF5FF',
+            borderRadius: 12,
+            padding: '0 10px',
+            height: 28,
+            fontSize: 12,
+          }}
+        >
+          {count || 0} clients
+        </Button>
+      ),
+    },
+    {
+      title: 'Status',
+      dataIndex: 'status',
+      key: 'status',
+      align: 'center' as const,
+      render: (status: 'Active' | 'Inactive', record: CustomerGroup) => {
+        const isActive = status === 'Active';
+        return (
+          <span
+            onClick={() => handleToggleStatus(record)}
+            title="Click to toggle status"
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 6,
+              backgroundColor: isActive ? '#DCFCE7' : '#F1F5F9',
+              color: isActive ? '#15803D' : '#64748B',
+              padding: '4px 14px',
+              borderRadius: 20,
+              fontSize: 12,
+              fontWeight: 700,
+              cursor: 'pointer',
+            }}
+          >
+            <span
+              style={{
+                width: 7,
+                height: 7,
+                borderRadius: '50%',
+                backgroundColor: isActive ? '#16A34A' : '#94A3B8',
+                display: 'inline-block',
+              }}
+            />
+            {status}
+          </span>
+        );
+      },
+    },
+    {
+      title: 'Actions',
+      key: 'actions',
+      align: 'center' as const,
+      render: (_: any, record: CustomerGroup) => (
+        <Space size={6}>
+          <Tooltip title="View Group Details">
+            <Button
+              type="text"
+              size="small"
+              icon={<Eye size={14} color="#6D28D9" />}
+              onClick={() => {
+                setSelectedGroupForDetail(record);
+                setIsDetailDrawerOpen(true);
+              }}
+              style={{ backgroundColor: '#F3E8FF', borderRadius: 6 }}
+            />
+          </Tooltip>
+          <Tooltip title="Edit Group">
+            <Button
+              type="text"
+              size="small"
+              icon={<Edit size={14} color="#2563EB" />}
+              onClick={() => handleOpenModal(record)}
+              style={{ backgroundColor: '#EFF6FF', borderRadius: 6 }}
+            />
+          </Tooltip>
+          <Popconfirm
+            title="Delete Customer Group"
+            description={`Are you sure you want to delete "${record.name}"?`}
+            onConfirm={() => handleDeleteGroup(record.id, record.name)}
+            okText="Yes, Delete"
+            cancelText="Cancel"
+            okButtonProps={{ danger: true }}
+          >
+            <Tooltip title="Delete Group">
+              <Button
+                type="text"
+                size="small"
+                danger
+                icon={<Trash2 size={14} />}
+                style={{ backgroundColor: '#FEF2F2', borderRadius: 6 }}
+              />
+            </Tooltip>
+          </Popconfirm>
+        </Space>
+      ),
+    },
+  ];
 
   return (
     <div
@@ -206,524 +484,351 @@ export const CustomerGroupsPage: React.FC = () => {
         paddingBottom: 24,
       }}
     >
-      {/* 1. Cohesive Header Bar (matching Service Schedule & Contact Persons theme) */}
-      <div
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          flexWrap: 'wrap',
-          rowGap: 14,
-          columnGap: 20,
-          padding: '16px 22px',
-          background: 'linear-gradient(135deg, rgba(255, 255, 255, 0.98) 0%, rgba(248, 245, 254, 0.95) 100%)',
-          borderRadius: 20,
-          border: '1px solid #ECE8F6',
-          boxShadow: '0 4px 20px rgba(84, 33, 168, 0.05)',
-          backdropFilter: 'blur(8px)',
-          width: '100%',
-          boxSizing: 'border-box',
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 14, minWidth: 260, flex: '1 1 auto' }}>
-          <div
-            style={{
-              width: 44,
-              height: 44,
-              borderRadius: 14,
-              background: 'linear-gradient(135deg, #7544D6 0%, #5421A8 100%)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              boxShadow: '0 4px 14px rgba(84, 33, 168, 0.3)',
-              flexShrink: 0,
-            }}
-          >
-            <FolderTree size={22} color="#FFFFFF" />
-          </div>
-          <div>
-            <h1
-              style={{
-                fontSize: 22,
-                fontWeight: 900,
-                color: '#1E1B4B',
-                margin: 0,
-                letterSpacing: '-0.3px',
-                lineHeight: 1.2,
-              }}
-            >
-              Customer Groups
-            </h1>
-            <p
-              style={{
-                fontSize: 12,
-                color: '#6B7280',
-                margin: '4px 0 0',
-                lineHeight: 1.3,
-              }}
-            >
-              Segment and manage client categories, service levels, dealer networks, and pricing tiers.
-            </p>
-          </div>
-        </div>
-
-        {/* Action Buttons */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-          <Button
-            onClick={handleExportCSV}
-            icon={<FileSpreadsheet size={14} color="#5421A8" />}
-            style={{
-              borderRadius: 20,
-              fontWeight: 700,
-              fontSize: 12.5,
-              borderColor: '#E5E7EB',
-              color: '#5421A8',
-              height: 38,
-              padding: '0 16px',
-              backgroundColor: '#FFFFFF',
-              boxShadow: '0 2px 4px rgba(0,0,0,0.03)',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 6,
-            }}
-          >
-            Export Excel
-          </Button>
-
-          <Button
-            type="primary"
-            icon={<Plus size={15} />}
-            onClick={() => handleOpenModal()}
-            style={{
-              background: 'linear-gradient(135deg, #7544D6 0%, #5421A8 100%)',
-              borderColor: '#5421A8',
-              borderRadius: 24,
-              fontWeight: 800,
-              height: 38,
-              padding: '0 20px',
-              boxShadow: '0 4px 14px rgba(84, 33, 168, 0.3)',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 6,
-              fontSize: 13,
-            }}
-          >
-            Create Customer Group
-          </Button>
-        </div>
-      </div>
-
-      {/* 2. Soft Pastel KPI Metric Cards */}
-      <Row gutter={[16, 16]}>
-        {kpiCards.map((kpi, idx) => (
-          <Col xs={24} sm={12} md={6} key={idx}>
-            <div
-              style={{
-                background: kpi.bg,
-                border: kpi.border,
-                borderRadius: 20,
-                padding: '14px 18px',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                boxShadow: '0 4px 14px rgba(84, 33, 168, 0.04)',
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-                <div
-                  style={{
-                    width: 44,
-                    height: 44,
-                    borderRadius: 14,
-                    backgroundColor: kpi.iconBg,
-                    color: kpi.iconColor,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
-                >
-                  {kpi.icon}
-                </div>
-                <div>
-                  <div style={{ fontSize: 12, fontWeight: 700, color: '#475569', marginBottom: 2 }}>
-                    {kpi.title}
-                  </div>
-                  <div style={{ fontSize: 22, fontWeight: 900, color: kpi.valColor, lineHeight: 1 }}>
-                    {kpi.value}
-                  </div>
-                </div>
-              </div>
-              <div
-                style={{
-                  width: 26,
-                  height: 26,
-                  borderRadius: '50%',
-                  backgroundColor: kpi.chevronBg,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  color: kpi.iconColor,
-                }}
-              >
-                <ChevronRight size={15} />
-              </div>
-            </div>
-          </Col>
-        ))}
-      </Row>
-
-      {/* 3. Customer Groups Table Container with Deep Purple Header */}
-      <div
-        style={{
-          borderRadius: 20,
-          backgroundColor: '#FFFFFF',
-          border: '1px solid #ECE8F6',
-          boxShadow: '0 4px 20px rgba(84, 33, 168, 0.05)',
-          overflow: 'hidden',
-        }}
-      >
-        {/* Table Sub-header & Controls */}
+      {/* 1. Cohesive Header Bar */}
+      {!embedded && (
         <div
           style={{
-            padding: '14px 20px',
             display: 'flex',
-            alignItems: 'center',
             justifyContent: 'space-between',
+            alignItems: 'center',
             flexWrap: 'wrap',
-            gap: 12,
-            borderBottom: '1px solid #F3F4F6',
+            rowGap: 14,
+            columnGap: 20,
+            padding: '14px 20px',
+            background: 'linear-gradient(135deg, rgba(255, 255, 255, 0.95) 0%, rgba(248, 245, 254, 0.9) 100%)',
+            borderRadius: 18,
+            border: '1px solid #EAE4F5',
+            boxShadow: '0 4px 20px rgba(84, 33, 168, 0.04)',
+            backdropFilter: 'blur(8px)',
+            width: '100%',
+            boxSizing: 'border-box',
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <ListFilter size={18} color="#5421A8" />
-            <span style={{ fontSize: 15, fontWeight: 800, color: '#1E1B4B' }}>
-              Customer Group Segments
-            </span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 14, minWidth: 260, flex: '1 1 auto' }}>
+            <div
+              style={{
+                width: 44,
+                height: 44,
+                borderRadius: 14,
+                background: 'linear-gradient(135deg, #7544D6 0%, #5421A8 100%)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                boxShadow: '0 6px 16px rgba(84, 33, 168, 0.28)',
+                color: '#FFFFFF',
+                flexShrink: 0,
+              }}
+            >
+              <FolderTree size={22} />
+            </div>
+            <div>
+              <h1
+                style={{
+                  margin: 0,
+                  fontSize: 18,
+                  fontWeight: 800,
+                  color: '#1E1B4B',
+                  letterSpacing: '-0.02em',
+                }}
+              >
+                Customer Groups & Classification
+              </h1>
+              <p
+                style={{
+                  margin: '3px 0 0 0',
+                  fontSize: 12,
+                  color: '#64748B',
+                  fontWeight: 500,
+                }}
+              >
+                Segment clients by pricing tiers, default discounts, payment terms, and dedicated account managers.
+              </p>
+            </div>
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-            {/* Search input with rounded pill */}
-            <div style={{ position: 'relative', width: 240 }}>
-              <Search
-                size={14}
-                color="#9CA3AF"
-                style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', zIndex: 1 }}
-              />
-              <Input
-                placeholder="Search customer groups..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                style={{
-                  borderRadius: 20,
-                  paddingLeft: 34,
-                  height: 34,
-                  fontSize: 12,
-                  borderColor: '#E5E7EB',
-                }}
-              />
-            </div>
-
-            <Select
-              value={statusFilter}
-              onChange={setStatusFilter}
-              style={{ width: 130, height: 34 }}
-              options={[
-                { label: 'All Status', value: 'ALL' },
-                { label: 'Active', value: 'Active' },
-                { label: 'Inactive', value: 'Inactive' },
-              ]}
-            />
-
             <Button
-              icon={<Filter size={13} color="#5421A8" />}
-              onClick={() => {
-                setStatusFilter('ALL');
-                setSearchTerm('');
-              }}
-              style={{
-                borderRadius: 20,
-                fontSize: 12,
-                fontWeight: 600,
-                borderColor: '#E5E7EB',
-                color: '#374151',
-                height: 34,
-                padding: '0 14px',
-              }}
-            >
-              Filter
-            </Button>
-
-            <Button
-              icon={<Download size={13} color="#5421A8" />}
+              icon={<FileSpreadsheet size={14} />}
               onClick={handleExportCSV}
               style={{
                 borderRadius: 20,
-                fontSize: 12,
                 fontWeight: 600,
-                borderColor: '#E5E7EB',
-                color: '#374151',
-                height: 34,
+                fontSize: 12,
+                borderColor: '#ECE8F6',
+                color: '#4B5563',
+                height: 36,
                 padding: '0 14px',
+                backgroundColor: '#FFFFFF',
               }}
             >
-              Export
+              Export Excel
+            </Button>
+
+            <Button
+              icon={<Download size={14} />}
+              onClick={handleExportPDF}
+              style={{
+                borderRadius: 20,
+                fontWeight: 600,
+                fontSize: 12,
+                borderColor: '#ECE8F6',
+                color: '#4B5563',
+                height: 36,
+                padding: '0 14px',
+                backgroundColor: '#FFFFFF',
+              }}
+            >
+              Export PDF
+            </Button>
+
+            <Button
+              type="primary"
+              icon={<Plus size={15} />}
+              onClick={() => handleOpenModal()}
+              style={{
+                background: 'linear-gradient(135deg, #7544D6 0%, #5421A8 100%)',
+                borderColor: '#5421A8',
+                borderRadius: 24,
+                fontWeight: 700,
+                height: 36,
+                padding: '0 18px',
+                boxShadow: '0 4px 12px rgba(84, 33, 168, 0.25)',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 6,
+                fontSize: 12.5,
+              }}
+            >
+              Add Customer Group
             </Button>
           </div>
         </div>
+      )}
 
-        {/* High-Contrast Deep Purple Header Table */}
-        <div style={{ overflowX: 'auto', width: '100%' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
-            <thead>
-              <tr style={{ background: 'linear-gradient(135deg, #4C1D95 0%, #3B0764 100%)', color: '#FFFFFF' }}>
-                <th style={{ padding: '12px 14px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', width: 50, textAlign: 'center' }}>
-                  #
-                </th>
-                <th style={{ padding: '12px 14px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                  Group Code
-                </th>
-                <th style={{ padding: '12px 14px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                  Group Name
-                </th>
-                <th style={{ padding: '12px 14px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                  Description
-                </th>
-                <th style={{ padding: '12px 14px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px', textAlign: 'center' }}>
-                  Customer Count
-                </th>
-                <th style={{ padding: '12px 14px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px', textAlign: 'center' }}>
-                  Status
-                </th>
-                <th style={{ padding: '12px 14px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px', textAlign: 'center' }}>
-                  Actions
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {filteredGroups.length === 0 ? (
-                <tr>
-                  <td colSpan={7} style={{ padding: '36px', textAlign: 'center', color: '#6B7280', fontSize: 13, fontStyle: 'italic' }}>
-                    No customer groups found matching your criteria.
-                  </td>
-                </tr>
-              ) : (
-                filteredGroups.map((g, index) => {
-                  return (
-                    <tr
-                      key={g.id}
-                      style={{
-                        borderBottom: '1px solid #F3F4F6',
-                        backgroundColor: index % 2 === 0 ? '#FFFFFF' : '#FAF9FE',
-                        transition: 'background-color 0.15s ease',
-                      }}
-                      onMouseEnter={e => (e.currentTarget.style.backgroundColor = '#F5F0FF')}
-                      onMouseLeave={e => (e.currentTarget.style.backgroundColor = index % 2 === 0 ? '#FFFFFF' : '#FAF9FE')}
-                    >
-                      {/* # */}
-                      <td style={{ padding: '14px 14px', textAlign: 'center', fontWeight: 800, color: '#1E1B4B', fontSize: 12.5 }}>
-                        {g.sNo}
-                      </td>
+      {/* 2. Top 4 Compact Premium KPI Cards */}
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(4, 1fr)',
+          gap: 16,
+          width: '100%',
+        }}
+      >
+        {kpiCards.map((kpi, idx) => (
+          <div
+            key={idx}
+            style={{
+              background: kpi.cardBg,
+              borderRadius: 16,
+              padding: '16px 18px',
+              border: kpi.isDark ? 'none' : '1px solid #ECE8F6',
+              boxShadow: kpi.boxShadow,
+              position: 'relative',
+              overflow: 'hidden',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+            }}
+          >
+            <div>
+              <div
+                style={{
+                  fontSize: 11.5,
+                  fontWeight: 600,
+                  color: kpi.titleColor,
+                  textTransform: 'uppercase',
+                  letterSpacing: '0.5px',
+                  marginBottom: 4,
+                }}
+              >
+                {kpi.title}
+              </div>
+              <div
+                style={{
+                  fontSize: 24,
+                  fontWeight: 900,
+                  color: kpi.valueColor,
+                  lineHeight: 1.1,
+                  fontFamily: 'Inter, system-ui, sans-serif',
+                }}
+              >
+                {kpi.value}
+              </div>
+              <div
+                style={{
+                  fontSize: 11.5,
+                  fontWeight: 700,
+                  color: kpi.growthColor,
+                  marginTop: 6,
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 4,
+                }}
+              >
+                <span>{kpi.growth}</span>
+                <span
+                  style={{
+                    color: kpi.isDark ? 'rgba(255, 255, 255, 0.65)' : '#9CA3AF',
+                    fontWeight: 500,
+                  }}
+                >
+                  &bull; verified
+                </span>
+              </div>
+            </div>
+            <div
+              style={{
+                width: 42,
+                height: 42,
+                borderRadius: 12,
+                background: kpi.iconBg,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                boxShadow: kpi.isDark ? '0 4px 10px rgba(0,0,0,0.18)' : '0 3px 8px rgba(0,0,0,0.06)',
+                flexShrink: 0,
+              }}
+            >
+              {kpi.icon}
+            </div>
+          </div>
+        ))}
+      </div>
 
-                      {/* Group Code */}
-                      <td style={{ padding: '14px 14px' }}>
-                        <span
-                          style={{
-                            display: 'inline-block',
-                            backgroundColor: '#F3E8FF',
-                            color: '#4C1D95',
-                            padding: '3px 12px',
-                            borderRadius: 8,
-                            fontWeight: 800,
-                            fontSize: 12,
-                            border: '1px solid #E9D5FF',
-                          }}
-                        >
-                          {g.groupCode}
-                        </span>
-                      </td>
-
-                      {/* Group Name */}
-                      <td style={{ padding: '14px 14px' }}>
-                        <span style={{ fontWeight: 800, color: '#1E1B4B', fontSize: 13.5 }}>
-                          {g.groupName}
-                        </span>
-                      </td>
-
-                      {/* Description */}
-                      <td style={{ padding: '14px 14px' }}>
-                        <span style={{ color: '#4B5563', fontSize: 12.5, fontWeight: 500 }}>
-                          {g.description}
-                        </span>
-                      </td>
-
-                      {/* Customer Count */}
-                      <td style={{ padding: '14px 14px', textAlign: 'center' }}>
-                        <span style={{ fontWeight: 800, color: '#1E1B4B', fontSize: 13 }}>
-                          {g.customerCount}
-                        </span>
-                      </td>
-
-                      {/* Status */}
-                      <td style={{ padding: '14px 14px', textAlign: 'center', whiteSpace: 'nowrap' }}>
-                        <span
-                          style={{
-                            backgroundColor: g.status === 'Active' ? '#DCFCE7' : '#F3F4F6',
-                            color: g.status === 'Active' ? '#15803D' : '#6B7280',
-                            padding: '3px 12px',
-                            borderRadius: 14,
-                            fontSize: 11,
-                            fontWeight: 700,
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: 5,
-                            boxShadow: g.status === 'Active' ? '0 1px 2px rgba(21, 128, 61, 0.12)' : 'none',
-                          }}
-                        >
-                          <span
-                            style={{
-                              width: 6,
-                              height: 6,
-                              borderRadius: '50%',
-                              backgroundColor: g.status === 'Active' ? '#16A34A' : '#94A3B8',
-                              display: 'inline-block',
-                            }}
-                          />
-                          {g.status}
-                        </span>
-                      </td>
-
-                      {/* Actions */}
-                      <td style={{ padding: '14px 14px', textAlign: 'center', whiteSpace: 'nowrap' }}>
-                        <button
-                          onClick={() => handleOpenModal(g)}
-                          style={{
-                            backgroundColor: '#F3E8FF',
-                            color: '#4C1D95',
-                            border: '1px solid #E9D5FF',
-                            fontWeight: 700,
-                            borderRadius: 16,
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: 6,
-                            height: 28,
-                            padding: '0 12px',
-                            fontSize: 11.5,
-                            cursor: 'pointer',
-                            transition: 'all 0.15s ease',
-                          }}
-                        >
-                          <Eye size={12} color="#4C1D95" />
-                          <span>View / Edit</span>
-                        </button>
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
-
-        {/* Bottom Pagination & Counter Bar */}
+      {/* 3. Group Directory Table Card */}
+      <div
+        style={{
+          backgroundColor: '#FFFFFF',
+          borderRadius: 16,
+          padding: '18px 20px',
+          border: '1px solid #ECE8F6',
+          boxShadow: '0 4px 18px rgba(84, 33, 168, 0.05)',
+          display: 'flex',
+          flexDirection: 'column',
+          overflow: 'hidden',
+        }}
+      >
+        {/* Table Top Header and Filter Bar */}
         <div
           style={{
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center',
-            padding: '14px 18px',
-            borderTop: '1px solid #F1F5F9',
-            backgroundColor: '#FAF9FE',
+            marginBottom: 16,
+            paddingBottom: 14,
+            borderBottom: '1px solid #F5F3FB',
+            flexWrap: 'wrap',
+            gap: 12,
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12.5, color: '#4C1D95', fontWeight: 600 }}>
-            <span
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <div
               style={{
-                width: 18,
-                height: 18,
-                borderRadius: '50%',
-                backgroundColor: '#4C1D95',
-                color: '#FFFFFF',
-                display: 'inline-flex',
+                width: 34,
+                height: 34,
+                borderRadius: 10,
+                background: '#FAF8FD',
+                border: '1px solid #ECE7F6',
+                display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                fontSize: 10.5,
-                fontWeight: 900,
+                color: '#5421A8',
               }}
             >
-              i
-            </span>
-            <span>
-              Showing 1 to {filteredGroups.length} of {filteredGroups.length} entries
-            </span>
+              <FolderTree size={16} />
+            </div>
+            <div>
+              <h2 style={{ margin: 0, fontSize: 14.5, fontWeight: 800, color: '#1E1B4B' }}>
+                Customer Group Tiers & Policies
+              </h2>
+              <span style={{ fontSize: 11.5, color: '#64748B' }}>
+                Showing {filteredGroups.length} configured customer categories
+              </span>
+            </div>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-            <button
-              disabled
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+            {/* Search Input */}
+            <div
               style={{
-                width: 28,
-                height: 28,
-                borderRadius: '50%',
-                border: '1px solid #E2E8F0',
-                backgroundColor: '#FFFFFF',
                 display: 'flex',
                 alignItems: 'center',
-                justifyContent: 'center',
-                cursor: 'not-allowed',
-                color: '#94A3B8',
+                backgroundColor: '#FAF8FD',
+                border: '1px solid #ECE7F6',
+                borderRadius: 30,
+                padding: '6px 14px',
+                width: 240,
+                boxShadow: '0 2px 6px rgba(84, 33, 168, 0.04)',
               }}
             >
-              <ChevronLeft size={14} />
-            </button>
-            <button
-              style={{
-                width: 28,
-                height: 28,
-                borderRadius: '50%',
-                border: 'none',
-                backgroundColor: '#4C1D95',
-                color: '#FFFFFF',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                fontWeight: 800,
-                fontSize: 12,
-                cursor: 'pointer',
-              }}
+              <Search size={14} color="#7544D6" style={{ marginRight: 8, flexShrink: 0 }} />
+              <input
+                placeholder="Search groups..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                style={{
+                  border: 'none',
+                  outline: 'none',
+                  background: 'transparent',
+                  fontSize: 12.5,
+                  color: '#1F2937',
+                  width: '100%',
+                }}
+              />
+            </div>
+
+            {/* Classification Type Filter */}
+            <Select
+              value={typeFilter}
+              onChange={(val) => setTypeFilter(val)}
+              style={{ width: 150 }}
             >
-              1
-            </button>
-            <button
-              disabled
-              style={{
-                width: 28,
-                height: 28,
-                borderRadius: '50%',
-                border: '1px solid #E2E8F0',
-                backgroundColor: '#FFFFFF',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                cursor: 'not-allowed',
-                color: '#94A3B8',
-              }}
+              <Select.Option value="ALL">All Types</Select.Option>
+              <Select.Option value="Enterprise">Enterprise</Select.Option>
+              <Select.Option value="Distributor">Distributor</Select.Option>
+              <Select.Option value="SME">SME</Select.Option>
+              <Select.Option value="Retail">Retail</Select.Option>
+              <Select.Option value="Government / Institutional">Government</Select.Option>
+            </Select>
+
+            {/* Status Filter */}
+            <Select
+              value={statusFilter}
+              onChange={(val) => setStatusFilter(val)}
+              style={{ width: 120 }}
             >
-              <ChevronRight size={14} />
-            </button>
+              <Select.Option value="ALL">All Status</Select.Option>
+              <Select.Option value="Active">Active</Select.Option>
+              <Select.Option value="Inactive">Inactive</Select.Option>
+            </Select>
           </div>
         </div>
+
+        {/* Ant Design Table */}
+        <Table
+          dataSource={filteredGroups}
+          columns={columns}
+          rowKey="id"
+          pagination={{ pageSize: 8, showSizeChanger: false }}
+          size="middle"
+        />
       </div>
 
       {/* Add / Edit Customer Group Modal */}
       <Modal
-        title={editingGroup ? `Edit Group - ${editingGroup.groupCode}` : 'Create Customer Group'}
+        title={
+          <div style={{ fontWeight: 800, color: '#1E1B4B', fontSize: 16 }}>
+            {editingGroup ? `Edit Group - ${editingGroup.code}` : 'Create Customer Group'}
+          </div>
+        }
         open={isModalOpen}
         onCancel={() => setIsModalOpen(false)}
         onOk={handleSave}
         okText={editingGroup ? 'Save Changes' : 'Create Group'}
+        width={560}
         okButtonProps={{
           style: {
-            background: 'linear-gradient(135deg, #7544D6 0%, #5421A8 100%)',
+            backgroundColor: '#5421A8',
             borderColor: '#5421A8',
             borderRadius: 8,
             fontWeight: 700,
@@ -734,19 +839,15 @@ export const CustomerGroupsPage: React.FC = () => {
           <Row gutter={12}>
             <Col span={12}>
               <Form.Item
-                name="groupCode"
+                name="code"
                 label="Group Code"
                 rules={[{ required: true, message: 'Please enter group code' }]}
               >
-                <Input placeholder="e.g. CG-005" />
+                <Input placeholder="e.g. GRP-CORP" />
               </Form.Item>
             </Col>
             <Col span={12}>
-              <Form.Item
-                name="status"
-                label="Status"
-                rules={[{ required: true }]}
-              >
+              <Form.Item name="status" label="Status" rules={[{ required: true }]}>
                 <Select>
                   <Select.Option value="Active">Active</Select.Option>
                   <Select.Option value="Inactive">Inactive</Select.Option>
@@ -756,11 +857,11 @@ export const CustomerGroupsPage: React.FC = () => {
           </Row>
 
           <Form.Item
-            name="groupName"
+            name="name"
             label="Group Name"
             rules={[{ required: true, message: 'Please enter group name' }]}
           >
-            <Input placeholder="e.g. Government Agencies" />
+            <Input placeholder="e.g. VIP Corporate Accounts" />
           </Form.Item>
 
           <Form.Item
@@ -768,17 +869,159 @@ export const CustomerGroupsPage: React.FC = () => {
             label="Description"
             rules={[{ required: true, message: 'Please enter description' }]}
           >
-            <Input placeholder="e.g. Public sector departments" />
+            <Input.TextArea rows={2} placeholder="Purpose and details of this client tier..." />
           </Form.Item>
 
-          <Form.Item
-            name="customerCount"
-            label="Customer Count"
-            initialValue={0}
-          >
-            <Input type="number" />
-          </Form.Item>
+          <Row gutter={12}>
+            <Col span={12}>
+              <Form.Item name="groupType" label="Classification Type">
+                <Select>
+                  <Select.Option value="Enterprise">Enterprise</Select.Option>
+                  <Select.Option value="Distributor">Distributor</Select.Option>
+                  <Select.Option value="SME">SME</Select.Option>
+                  <Select.Option value="Retail">Retail</Select.Option>
+                  <Select.Option value="Government / Institutional">Government</Select.Option>
+                  <Select.Option value="Custom">Custom</Select.Option>
+                </Select>
+              </Form.Item>
+            </Col>
+            <Col span={12}>
+              <Form.Item name="pricingType" label="Pricing Structure">
+                <Select>
+                  <Select.Option value="Standard Pricing">Standard Pricing</Select.Option>
+                  <Select.Option value="Group-based Pricing">Group-based Pricing</Select.Option>
+                  <Select.Option value="Custom Pricing">Custom Pricing</Select.Option>
+                </Select>
+              </Form.Item>
+            </Col>
+          </Row>
+
+          <Row gutter={12}>
+            <Col span={8}>
+              <Form.Item name="discountPercentage" label="Default Discount (%)">
+                <Input type="number" min={0} max={100} placeholder="10" />
+              </Form.Item>
+            </Col>
+            <Col span={8}>
+              <Form.Item name="creditDays" label="Credit Days">
+                <Input type="number" min={0} placeholder="30" />
+              </Form.Item>
+            </Col>
+            <Col span={8}>
+              <Form.Item name="paymentTerms" label="Payment Terms">
+                <Select>
+                  <Select.Option value="Advance Payment">Advance</Select.Option>
+                  <Select.Option value="Net 15">Net 15</Select.Option>
+                  <Select.Option value="Net 30">Net 30</Select.Option>
+                  <Select.Option value="Net 45">Net 45</Select.Option>
+                  <Select.Option value="Net 60">Net 60</Select.Option>
+                </Select>
+              </Form.Item>
+            </Col>
+          </Row>
+
+          <Row gutter={12}>
+            <Col span={12}>
+              <Form.Item name="defaultCreditLimit" label="Default Credit Limit (₹)">
+                <Input type="number" placeholder="1000000" />
+              </Form.Item>
+            </Col>
+            <Col span={12}>
+              <Form.Item name="assignedManager" label="Dedicated Account Manager">
+                <Input placeholder="e.g. Vikram Seth" />
+              </Form.Item>
+            </Col>
+          </Row>
         </Form>
+      </Modal>
+
+      {/* Group Detail Drawer */}
+      <Drawer
+        title={
+          <div style={{ fontWeight: 800, color: '#1E1B4B', fontSize: 16 }}>
+            {selectedGroupForDetail?.name} ({selectedGroupForDetail?.code})
+          </div>
+        }
+        placement="right"
+        width={440}
+        open={isDetailDrawerOpen}
+        onClose={() => setIsDetailDrawerOpen(false)}
+      >
+        {selectedGroupForDetail && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+            <Descriptions column={1} bordered size="small">
+              <Descriptions.Item label="Group Code">{selectedGroupForDetail.code}</Descriptions.Item>
+              <Descriptions.Item label="Group Name">{selectedGroupForDetail.name}</Descriptions.Item>
+              <Descriptions.Item label="Classification">{selectedGroupForDetail.groupType || 'Enterprise'}</Descriptions.Item>
+              <Descriptions.Item label="Pricing Rule">{selectedGroupForDetail.pricingType || 'Standard'}</Descriptions.Item>
+              <Descriptions.Item label="Default Discount">{selectedGroupForDetail.discountPercentage || 0}%</Descriptions.Item>
+              <Descriptions.Item label="Credit Period">{selectedGroupForDetail.creditDays || 0} Days</Descriptions.Item>
+              <Descriptions.Item label="Payment Terms">{selectedGroupForDetail.paymentTerms || 'Net 30'}</Descriptions.Item>
+              <Descriptions.Item label="Credit Limit">
+                ₹{(selectedGroupForDetail.defaultCreditLimit || 0).toLocaleString('en-IN')}
+              </Descriptions.Item>
+              <Descriptions.Item label="Assigned Manager">{selectedGroupForDetail.assignedManager || 'None'}</Descriptions.Item>
+              <Descriptions.Item label="Total Accounts">{selectedGroupForDetail.customerCount || 0}</Descriptions.Item>
+              <Descriptions.Item label="Status">
+                <Tag color={selectedGroupForDetail.status === 'Active' ? 'green' : 'default'}>
+                  {selectedGroupForDetail.status}
+                </Tag>
+              </Descriptions.Item>
+              <Descriptions.Item label="Description">{selectedGroupForDetail.description}</Descriptions.Item>
+            </Descriptions>
+
+            <Button
+              type="primary"
+              onClick={() => {
+                setIsDetailDrawerOpen(false);
+                handleOpenModal(selectedGroupForDetail);
+              }}
+              style={{
+                backgroundColor: '#5421A8',
+                borderColor: '#5421A8',
+                borderRadius: 8,
+                fontWeight: 700,
+                marginTop: 10,
+              }}
+            >
+              Edit This Group
+            </Button>
+          </div>
+        )}
+      </Drawer>
+
+      {/* Assign Customers to Group Modal */}
+      <Modal
+        title={`Assign Accounts to "${selectedGroupForAssign?.name}"`}
+        open={isAssignModalOpen}
+        onCancel={() => setIsAssignModalOpen(false)}
+        onOk={handleConfirmAssignment}
+        okText="Assign Selected"
+        okButtonProps={{
+          style: {
+            backgroundColor: '#5421A8',
+            borderColor: '#5421A8',
+            borderRadius: 8,
+            fontWeight: 700,
+          },
+        }}
+      >
+        <p style={{ fontSize: 13, color: '#64748B' }}>
+          Select registered customer accounts to map to this tier. Discount rules and payment terms will apply automatically.
+        </p>
+        <Select
+          mode="multiple"
+          style={{ width: '100%', marginTop: 10 }}
+          placeholder="Select customer accounts..."
+          value={selectedCustomerIds}
+          onChange={(vals) => setSelectedCustomerIds(vals)}
+        >
+          {customers.map((c) => (
+            <Select.Option key={c.id} value={c.id}>
+              {c.name} ({c.code}) - {c.companyName}
+            </Select.Option>
+          ))}
+        </Select>
       </Modal>
     </div>
   );

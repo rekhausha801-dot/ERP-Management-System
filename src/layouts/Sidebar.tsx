@@ -130,12 +130,64 @@ export const Sidebar: React.FC<SidebarProps> = ({
 }) => {
   const navigate = useNavigate();
   const location = useLocation();
-  const { logout, user, selectedCompany } = useAuth();
+  const { logout, user, selectedCompany, allowedModules } = useAuth() as any;
+  const [navVersion, setNavVersion] = React.useState(0);
 
   // Always determine active package directly from company state or props
   const packageType: ErpPackageId = (selectedCompany?.packageType as ErpPackageId) || propPackageType || 'COMPLETE';
 
-  const menuGroups = getMenuGroupsForPackage(packageType, user?.role);
+  React.useEffect(() => {
+    const handleConfigUpdate = () => setNavVersion((v) => v + 1);
+    window.addEventListener('erp_gst_config_updated', handleConfigUpdate);
+    window.addEventListener('erp_business_type_updated', handleConfigUpdate);
+    window.addEventListener('storage', handleConfigUpdate);
+    return () => {
+      window.removeEventListener('erp_gst_config_updated', handleConfigUpdate);
+      window.removeEventListener('erp_business_type_updated', handleConfigUpdate);
+      window.removeEventListener('storage', handleConfigUpdate);
+    };
+  }, []);
+
+  const menuGroups = React.useMemo(() => {
+    const groups = getMenuGroupsForPackage(packageType, user?.role);
+    const roleUpper = String(user?.role || '').toUpperCase();
+    if (
+      !allowedModules ||
+      allowedModules.length === 0 ||
+      roleUpper === 'SUPER_ADMIN' ||
+      roleUpper === 'ADMIN'
+    ) {
+      return groups;
+    }
+
+    const segmentModuleMap: Record<string, string[]> = {
+      sales: ['sales', 'crm', 'enquiry', 'quotation', 'orders'],
+      products: ['products'],
+      inventory: ['inventory', 'stock'],
+      purchases: ['purchase', 'suppliers'],
+      finance: ['finance', 'sales-finance', 'payments'],
+      hr: ['hr', 'employees', 'attendance', 'leave', 'payroll'],
+      customers: ['customers'],
+      reports: ['reports'],
+    };
+
+    const isItemAllowed = (item: any): boolean => {
+      if (!item.path) return true;
+      const seg = String(item.path).split('/')[2] || '';
+      if (!seg || seg === 'dashboard') return true;
+      const required = segmentModuleMap[seg];
+      if (!required) return true;
+      return required.some((m) => allowedModules.includes(m));
+    };
+
+    return groups
+      .map((g) => {
+        if (!g.children) return g;
+        const filteredChildren = g.children.filter(isItemAllowed);
+        return { ...g, children: filteredChildren };
+      })
+      .filter((g) => (g.children ? g.children.length > 0 : isItemAllowed(g)));
+  }, [packageType, user?.role, navVersion, allowedModules]);
   const pkgMeta = ERP_PACKAGES[packageType] || ERP_PACKAGES.COMPLETE;
 
   const buildAntMenuItem = (item: any): any => {
@@ -191,7 +243,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         }
       }
     }
-    return menuGroups[0]?.key;
+    return menuGroups[0]?.key || 'dash-overview';
   };
 
   const [openKeys, setOpenKeys] = React.useState<string[]>([findActiveGroupKey()]);

@@ -1,4 +1,4 @@
-﻿import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import {
   Table,
   Button,
@@ -15,6 +15,8 @@ import {
   Divider,
   Dropdown,
   message,
+  DatePicker,
+  Space,
 } from 'antd';
 import type { MenuProps } from 'antd';
 import {
@@ -37,9 +39,18 @@ import {
   Clock,
   XCircle,
   FileText,
+  RotateCcw,
 } from 'lucide-react';
+import dayjs, { Dayjs } from 'dayjs';
 import { SalesModuleHeader } from '../sales/SalesPages';
 import { SalesKpiCardsRow } from '../../components/dashboard/SalesKpiCardsRow';
+import { TransactionStatementBillModal, BillItem } from '../../components/TransactionStatementBillModal';
+import { PurchaserDeskModal } from './PurchaserDeskModal';
+import { PurchaseOrderPdfModal } from './PurchaseOrderPdfModal';
+import { purchaserDeskService } from '../../services/purchaserDeskService';
+import { useNavigate } from 'react-router-dom';
+
+const { RangePicker } = DatePicker;
 
 export interface PurchaseOrderItem {
   id: string;
@@ -92,9 +103,10 @@ export interface PurchaseOrderRecord {
   approvalStatus: 'Draft' | 'Pending Approval' | 'Approved' | 'Completed' | 'Cancelled / Rejected';
   grnStatus: 'Pending' | 'Partial' | 'Complete';
   items: PurchaseOrderItem[];
+  notes?: string;
 }
 
-const INITIAL_PURCHASE_ORDERS: PurchaseOrderRecord[] = [
+export const INITIAL_PURCHASE_ORDERS: PurchaseOrderRecord[] = [
   {
     id: 'po-1',
     poNumber: 'PO-2026-101',
@@ -114,8 +126,8 @@ const INITIAL_PURCHASE_ORDERS: PurchaseOrderRecord[] = [
     requestedBy: 'Plant Supervisor Ramesh',
     negotiatedBy: 'Suresh Varma',
     approvedBy: 'Rajesh Khanna',
-    purchaseDate: '2026-11-12',
-    expectedDeliveryDate: '2026-11-22',
+    purchaseDate: dayjs().subtract(2, 'day').format('YYYY-MM-DD'),
+    expectedDeliveryDate: dayjs().add(5, 'day').format('YYYY-MM-DD'),
     brand: 'Lakshmi Pro',
     product: 'Ductile Iron Pump Housing Casings',
     quantity: 40,
@@ -166,8 +178,8 @@ const INITIAL_PURCHASE_ORDERS: PurchaseOrderRecord[] = [
     requestedBy: 'Senior Design Engineer Anita',
     negotiatedBy: 'Karthik Raja',
     approvedBy: 'Dr. S. Ramanathan',
-    purchaseDate: '2026-11-14',
-    expectedDeliveryDate: '2026-11-25',
+    purchaseDate: dayjs().subtract(4, 'day').format('YYYY-MM-DD'),
+    expectedDeliveryDate: dayjs().add(6, 'day').format('YYYY-MM-DD'),
     brand: 'BharatDrive',
     product: 'High Pressure Variable Piston Pump 75kW',
     quantity: 4,
@@ -218,8 +230,8 @@ const INITIAL_PURCHASE_ORDERS: PurchaseOrderRecord[] = [
     requestedBy: 'Facility Lead Mohan',
     negotiatedBy: 'Deepa Natarajan',
     approvedBy: 'Gokul Chandran',
-    purchaseDate: '2026-11-08',
-    expectedDeliveryDate: '2026-11-16',
+    purchaseDate: dayjs().subtract(7, 'day').format('YYYY-MM-DD'),
+    expectedDeliveryDate: dayjs().subtract(1, 'day').format('YYYY-MM-DD'),
     brand: 'DeltaPure',
     product: 'Solenoid Directional Air Valves (1/2 Inch)',
     quantity: 60,
@@ -270,8 +282,8 @@ const INITIAL_PURCHASE_ORDERS: PurchaseOrderRecord[] = [
     requestedBy: 'Production Supervisor Vijay',
     negotiatedBy: 'Meenakshi Iyer',
     approvedBy: 'Pending Department Review',
-    purchaseDate: '2026-11-18',
-    expectedDeliveryDate: '2026-11-30',
+    purchaseDate: dayjs().subtract(1, 'day').format('YYYY-MM-DD'),
+    expectedDeliveryDate: dayjs().add(8, 'day').format('YYYY-MM-DD'),
     brand: 'ApexSteel',
     product: 'Seamless Carbon Steel Hydraulic Pipes 32mm',
     quantity: 120,
@@ -306,10 +318,49 @@ const INITIAL_PURCHASE_ORDERS: PurchaseOrderRecord[] = [
 ];
 
 export const PurchaseOrdersPage: React.FC = () => {
-  const [orders, setOrders] = useState<PurchaseOrderRecord[]>(INITIAL_PURCHASE_ORDERS);
+  const navigate = useNavigate();
+  const [orders, setOrders] = useState<PurchaseOrderRecord[]>(() => {
+    try {
+      const stored = localStorage.getItem('erp_purchase_orders_list');
+      if (stored) {
+        const parsed = JSON.parse(stored);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+    } catch (e) {
+      console.warn('Failed to load purchase orders from localStorage', e);
+    }
+    return INITIAL_PURCHASE_ORDERS;
+  });
+
+  // Keep localStorage in sync whenever orders change
+  const updateOrdersAndStore = (newOrders: PurchaseOrderRecord[]) => {
+    setOrders(newOrders);
+    try {
+      localStorage.setItem('erp_purchase_orders_list', JSON.stringify(newOrders));
+    } catch (e) {
+      console.warn('Failed to persist purchase orders', e);
+    }
+  };
   const [activeTab, setActiveTab] = useState('ALL');
   const [search, setSearch] = useState('');
   const [selectedDept, setSelectedDept] = useState('ALL');
+  const [orderedByFilter, setOrderedByFilter] = useState('ALL');
+  const [orderedForFilter, setOrderedForFilter] = useState('ALL');
+  const [sourceFilter, setSourceFilter] = useState<'ALL' | 'PURCHASER_DESK' | 'REQUISITION' | 'MANUAL'>('ALL');
+  // Default date filter: past 10 days up to today
+  const [dateRange, setDateRange] = useState<[Dayjs, Dayjs] | null>(() => [
+    dayjs().subtract(10, 'day').startOf('day'),
+    dayjs().endOf('day'),
+  ]);
+
+  // Purchaser Desk & PDF Modals
+  const [isPurchaserDeskOpen, setIsPurchaserDeskOpen] = useState(false);
+  const [pdfOrderNumber, setPdfOrderNumber] = useState<string | null>(null);
+  const [isPdfModalOpen, setIsPdfModalOpen] = useState(false);
+
+  // Statement & Bill Modal
+  const [isBillModalOpen, setIsBillModalOpen] = useState(false);
+  const [statementParty, setStatementParty] = useState<any>(null);
 
   // Drawer & Modal States
   const [selectedOrder, setSelectedOrder] = useState<PurchaseOrderRecord | null>(null);
@@ -317,20 +368,227 @@ export const PurchaseOrdersPage: React.FC = () => {
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [form] = Form.useForm();
 
-  const filteredOrders = orders.filter((o) => {
-    const matchesTab = activeTab === 'ALL' || o.approvalStatus === activeTab;
-    const matchesSearch =
-      o.poNumber.toLowerCase().includes(search.toLowerCase()) ||
-      o.supplierName.toLowerCase().includes(search.toLowerCase()) ||
-      o.product.toLowerCase().includes(search.toLowerCase()) ||
-      o.purchasedBy.toLowerCase().includes(search.toLowerCase());
-    const matchesDept = selectedDept === 'ALL' || o.department === selectedDept;
-    return matchesTab && matchesSearch && matchesDept;
-  });
+  const filteredOrders = useMemo(() => {
+    return orders.filter((o) => {
+      const matchesTab = activeTab === 'ALL' || o.approvalStatus === activeTab;
+      const matchesSearch =
+        o.poNumber.toLowerCase().includes(search.toLowerCase()) ||
+        o.supplierName.toLowerCase().includes(search.toLowerCase()) ||
+        o.product.toLowerCase().includes(search.toLowerCase()) ||
+        o.purchasedBy.toLowerCase().includes(search.toLowerCase()) ||
+        o.requestedBy.toLowerCase().includes(search.toLowerCase());
+      const matchesDept = selectedDept === 'ALL' || o.department === selectedDept;
+      const matchesOrderedBy = orderedByFilter === 'ALL' || o.purchasedBy === orderedByFilter;
+      const matchesOrderedFor = orderedForFilter === 'ALL' || o.requestedBy === orderedForFilter;
+
+      // Source Filter
+      let matchesSource = true;
+      if (sourceFilter === 'PURCHASER_DESK') {
+        matchesSource = (o as any).source === 'Purchaser Desk' || o.purchasedBy === 'Janani' || o.requestedBy.includes('Janani');
+      } else if (sourceFilter === 'REQUISITION') {
+        matchesSource = (o as any).source === 'Requisition' || o.requestedBy.includes('Supervisor') || o.requestedBy.includes('Engineer');
+      } else if (sourceFilter === 'MANUAL') {
+        matchesSource = (o as any).source === 'Manual' || (!o.requestedBy.includes('Supervisor') && !o.requestedBy.includes('Janani'));
+      }
+
+      let matchesDate = true;
+      if (dateRange && dateRange[0] && dateRange[1] && o.purchaseDate) {
+        const itemDate = dayjs(o.purchaseDate);
+        if (itemDate.isValid()) {
+          matchesDate =
+            (itemDate.isAfter(dateRange[0].startOf('day')) || itemDate.isSame(dateRange[0].startOf('day'))) &&
+            (itemDate.isBefore(dateRange[1].endOf('day')) || itemDate.isSame(dateRange[1].endOf('day')));
+        }
+      }
+
+      return matchesTab && matchesSearch && matchesDept && matchesOrderedBy && matchesOrderedFor && matchesSource && matchesDate;
+    });
+  }, [orders, activeTab, search, selectedDept, orderedByFilter, orderedForFilter, sourceFilter, dateRange]);
+
+  const statementBillItems: BillItem[] = useMemo(() => {
+    return filteredOrders.map((o) => ({
+      id: o.id,
+      date: o.purchaseDate,
+      referenceNo: o.poNumber,
+      entityName: o.supplierName,
+      entitySubtext: `${o.product} • Ordered by ${o.purchasedBy}`,
+      description: `Qty: ${o.quantity} • GSTIN: ${o.gstin || 'N/A'} • Delivery: ${o.expectedDeliveryDate}`,
+      type: 'PURCHASE',
+      quantity: o.quantity,
+      rate: o.unitPurchasePrice,
+      amount: o.totalAmount,
+      status: o.approvalStatus,
+    }));
+  }, [filteredOrders]);
+
+  const handleOpenBillModal = (order?: PurchaseOrderRecord) => {
+    if (order) {
+      setStatementParty({
+        name: order.supplierName,
+        codeOrId: order.poNumber,
+        contact: `${order.contactPerson} (${order.phone})`,
+        email: order.email,
+        gstin: order.gstin,
+        address: `${order.city || ''}, ${order.state || ''}`.trim(),
+      });
+    } else {
+      setStatementParty(null);
+    }
+    setIsBillModalOpen(true);
+  };
+
+  // State for PO Reversal / Reopen modal
+  const [isReversalModalOpen, setIsReversalModalOpen] = useState(false);
+  const [reversalTargetPO, setReversalTargetPO] = useState<PurchaseOrderRecord | null>(null);
+  const [reversalReason, setReversalReason] = useState('');
+
+  const handleOpenReversalModal = (record: PurchaseOrderRecord) => {
+    // Check if GRNs or Bills or Payments exist against this PO
+    const grnsRaw = localStorage.getItem('erp_purchase_grns');
+    const existingGrns = grnsRaw ? JSON.parse(grnsRaw) : [];
+    const activeGrn = existingGrns.find(
+      (g: any) => g.poNumber === record.poNumber && g.status !== 'Cancelled' && g.status !== 'Rejected'
+    );
+
+    if (activeGrn) {
+      Modal.error({
+        title: 'Reversal Blocked: Dependent GRN Transactions Exist',
+        content: (
+          <div>
+            <p>
+              Purchase Order <strong>{record.poNumber}</strong> already has active Goods Received Note receipts (e.g.,{' '}
+              <strong>{activeGrn.grnNumber}</strong>).
+            </p>
+            <p style={{ color: '#DC2626', fontSize: 13, marginTop: 8 }}>
+              Direct reversal is blocked. To modify or reverse this Purchase Order, you must first perform authorized GRN
+              cancellation and stock reversal workflows.
+            </p>
+          </div>
+        ),
+      });
+      return;
+    }
+
+    setReversalTargetPO(record);
+    setReversalReason('');
+    setIsReversalModalOpen(true);
+  };
+
+  const handleConfirmReversal = () => {
+    if (!reversalTargetPO) return;
+    if (!reversalReason.trim()) {
+      message.error('Please enter a mandatory reversal reason.');
+      return;
+    }
+
+    // 1. Update PO status to Draft with audit log
+    const updated = orders.map((o) =>
+      o.id === reversalTargetPO.id
+        ? {
+            ...o,
+            approvalStatus: 'Draft' as const,
+            notes: `${o.notes ? o.notes + '\n' : ''}[PO Reopened on ${dayjs().format('DD/MM/YYYY hh:mm A')} by Manager: ${reversalReason}]`,
+          }
+        : o
+    );
+    updateOrdersAndStore(updated);
+
+    // 2. Revert linked PR to Draft status if present
+    const prRaw = localStorage.getItem('erp_procurement_requisitions');
+    if (prRaw) {
+      try {
+        const prList = JSON.parse(prRaw);
+        let matched = false;
+        const updatedPrList = prList.map((pr: any) => {
+          if (
+            pr.poNumber === reversalTargetPO.poNumber ||
+            pr.requisitionNumber === reversalTargetPO.notes ||
+            (pr.items && pr.items[0]?.productName === reversalTargetPO.product)
+          ) {
+            matched = true;
+            return {
+              ...pr,
+              status: 'Draft',
+              approvalStatus: 'Draft',
+              notes: `[Reopened by Manager on ${dayjs().format('DD/MM/YYYY hh:mm A')}: ${reversalReason}]`,
+            };
+          }
+          return pr;
+        });
+
+        // If no explicit match, ensure at least the corresponding active PR is in Draft
+        if (!matched && updatedPrList.length > 0) {
+          updatedPrList[0] = {
+            ...updatedPrList[0],
+            status: 'Draft',
+            approvalStatus: 'Draft',
+            notes: `[Reopened by Manager on ${dayjs().format('DD/MM/YYYY hh:mm A')}: ${reversalReason}]`,
+          };
+        }
+
+        localStorage.setItem('erp_procurement_requisitions', JSON.stringify(updatedPrList));
+      } catch (err) {
+        console.error('Error updating linked PR', err);
+      }
+    }
+
+    message.success(
+      `Purchase Order ${reversalTargetPO.poNumber} reversed! Reverted to Purchase Requisitions as Draft for editing.`
+    );
+    setIsReversalModalOpen(false);
+    setIsDrawerOpen(false);
+    setReversalTargetPO(null);
+
+    // Auto navigate directly to Purchase Requisitions page on the Draft tab
+    navigate('/app/sales/purchase-requisitions?tab=draft');
+  };
 
   const handleOpenDrawer = (record: PurchaseOrderRecord) => {
     setSelectedOrder(record);
     setIsDrawerOpen(true);
+  };
+
+  const handleApprovePO = (record: PurchaseOrderRecord) => {
+    const updated = orders.map((o) =>
+      o.id === record.id
+        ? {
+            ...o,
+            approvalStatus: 'Approved' as const,
+            approvedBy: 'Current Store Manager (Verified)',
+          }
+        : o
+    );
+    updateOrdersAndStore(updated);
+
+    // Sync linked PR to 'Approved' in localStorage
+    try {
+      const prRaw = localStorage.getItem('erp_procurement_requisitions');
+      if (prRaw) {
+        const prList = JSON.parse(prRaw);
+        const updatedPrList = prList.map((pr: any) => {
+          if (pr.poNumber === record.poNumber || pr.requisitionNumber === record.notes) {
+            return {
+              ...pr,
+              status: 'Approved',
+              approvalStatus: 'Approved',
+              approvedBy: 'Current Store Manager (Verified)',
+            };
+          }
+          return pr;
+        });
+        localStorage.setItem('erp_procurement_requisitions', JSON.stringify(updatedPrList));
+      }
+    } catch (err) {
+      console.warn('Failed to update PR status to Approved', err);
+    }
+
+    message.success(`Purchase Order ${record.poNumber} has been APPROVED! Navigating to GRN with PO data...`);
+    // Navigate to GRN page with pre-filled PO Reference and product breakdown data
+    navigate(`/app/sales/goods-received?poNumber=${encodeURIComponent(record.poNumber)}&autoOpen=true`);
+  };
+
+  const handleNavigateToGrn = (record: PurchaseOrderRecord) => {
+    navigate(`/app/sales/goods-received?poNumber=${encodeURIComponent(record.poNumber)}&autoOpen=true`);
   };
 
   const handleCreatePO = (values: any) => {
@@ -392,7 +650,7 @@ export const PurchaseOrdersPage: React.FC = () => {
       ],
     };
 
-    setOrders([newPO, ...orders]);
+    updateOrdersAndStore([newPO, ...orders]);
     message.success(`Purchase Order ${newPO.poNumber} generated successfully!`);
     setIsCreateModalOpen(false);
     form.resetFields();
@@ -518,11 +776,27 @@ export const PurchaseOrdersPage: React.FC = () => {
             icon: <Eye size={14} />,
             onClick: () => handleOpenDrawer(record),
           },
+          ...(record.approvalStatus === 'Pending Approval' || record.approvalStatus === 'Draft'
+            ? [
+                {
+                  key: 'approve-grn',
+                  label: 'Approve & Send to GRN',
+                  icon: <CheckCircle size={14} color="#16A34A" />,
+                  onClick: () => handleApprovePO(record),
+                },
+              ]
+            : []),
           {
             key: 'grn',
             label: 'Generate GRN Intake',
-            icon: <FileCheck size={14} />,
-            onClick: () => message.info(`Navigating to Goods Receipt for ${record.poNumber}`),
+            icon: <FileCheck size={14} color="#7544D6" />,
+            onClick: () => handleNavigateToGrn(record),
+          },
+          {
+            key: 'bill',
+            label: 'Generate Statement & Bill',
+            icon: <FileText size={14} color="#5421A8" />,
+            onClick: () => handleOpenBillModal(record),
           },
           {
             key: 'payment',
@@ -531,6 +805,16 @@ export const PurchaseOrdersPage: React.FC = () => {
             disabled: record.balanceDue === 0,
             onClick: () => message.info(`Recording payment towards ${record.poNumber}`),
           },
+          ...(record.approvalStatus === 'Approved'
+            ? [
+                {
+                  key: 'reverse-po',
+                  label: 'Reverse / Reopen PO',
+                  icon: <RotateCcw size={14} color="#EA580C" />,
+                  onClick: () => handleOpenReversalModal(record),
+                },
+              ]
+            : []),
           {
             key: 'pdf',
             label: 'Download PO PDF',
@@ -540,9 +824,33 @@ export const PurchaseOrdersPage: React.FC = () => {
         ];
 
         return (
-          <Dropdown menu={{ items: menuItems }} trigger={['click']} placement="bottomRight">
-            <Button type="text" size="small" icon={<MoreVertical size={16} />} style={{ color: '#5421A8' }} />
-          </Dropdown>
+          <Space size="small">
+            {record.approvalStatus === 'Approved' && (
+              <Button
+                size="small"
+                onClick={() => handleOpenReversalModal(record)}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 5,
+                  height: 28,
+                  padding: '0 10px',
+                  borderRadius: 6,
+                  fontSize: 11.5,
+                  fontWeight: 700,
+                  color: '#EA580C',
+                  borderColor: '#FED7AA',
+                  background: '#FFF7ED',
+                }}
+              >
+                <RotateCcw size={12} />
+                <span>Reverse</span>
+              </Button>
+            )}
+            <Dropdown menu={{ items: menuItems }} trigger={['click']} placement="bottomRight">
+              <Button type="text" size="small" icon={<MoreVertical size={16} />} style={{ color: '#5421A8' }} />
+            </Dropdown>
+          </Space>
         );
       },
     },
@@ -564,22 +872,42 @@ export const PurchaseOrdersPage: React.FC = () => {
           setIsCreateModalOpen(true);
         }}
         extraActions={
-          <Button
-            icon={<FileSpreadsheet size={14} />}
-            onClick={() => message.success('Exporting PO Ledger...')}
-            style={{
-              borderRadius: 20,
-              fontWeight: 600,
-              fontSize: 12,
-              borderColor: '#ECE8F6',
-              color: '#4B5563',
-              height: 36,
-              padding: '0 14px',
-              backgroundColor: '#FFFFFF',
-            }}
-          >
-            Export Orders
-          </Button>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <Button
+              type="primary"
+              icon={<ShoppingCart size={15} />}
+              onClick={() => setIsPurchaserDeskOpen(true)}
+              style={{
+                borderRadius: 20,
+                fontWeight: 700,
+                fontSize: 12,
+                background: 'linear-gradient(135deg, #19153B 0%, #583EC7 100%)',
+                borderColor: '#583EC7',
+                color: '#FFFFFF',
+                height: 36,
+                padding: '0 16px',
+                boxShadow: '0 2px 8px rgba(88, 62, 199, 0.25)',
+              }}
+            >
+              Purchaser Desk
+            </Button>
+            <Button
+              icon={<FileSpreadsheet size={14} />}
+              onClick={() => message.success('Exporting PO Ledger...')}
+              style={{
+                borderRadius: 20,
+                fontWeight: 600,
+                fontSize: 12,
+                borderColor: '#ECE8F6',
+                color: '#4B5563',
+                height: 36,
+                padding: '0 14px',
+                backgroundColor: '#FFFFFF',
+              }}
+            >
+              Export Orders
+            </Button>
+          </div>
         }
       />
 
@@ -619,55 +947,192 @@ export const PurchaseOrdersPage: React.FC = () => {
         ]}
       />
 
-      {/* 3. Status Tabs Card */}
+      {/* 3. Status Tabs Card & Date-Driven Statement Generator */}
       <div
         style={{
           background: '#FFFFFF',
           borderRadius: 16,
-          padding: '12px 20px',
+          padding: '16px 20px',
           border: '1px solid #ECE8F6',
-          boxShadow: '0 2px 10px rgba(84, 33, 168, 0.03)',
+          boxShadow: '0 4px 16px rgba(84, 33, 168, 0.04)',
           display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          flexWrap: 'wrap',
-          gap: 12,
+          flexDirection: 'column',
+          gap: 14,
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-          {['ALL', 'Pending Approval', 'Approved', 'Completed', 'Draft', 'Cancelled / Rejected'].map((tab) => (
-            <Button
-              key={tab}
-              size="small"
-              onClick={() => setActiveTab(tab)}
-              style={{
-                borderRadius: 16,
-                fontWeight: 700,
-                fontSize: 11,
-                height: 28,
-                padding: '0 12px',
-                borderColor: activeTab === tab ? '#5421A8' : '#E2E8F0',
-                background: activeTab === tab ? '#5421A8' : '#F8FAFC',
-                color: activeTab === tab ? '#FFFFFF' : '#64748B',
-              }}
-            >
-              {tab === 'ALL' ? 'All Orders' : tab}
-            </Button>
-          ))}
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+            {['ALL', 'Pending Approval', 'Approved', 'Completed', 'Draft', 'Cancelled / Rejected'].map((tab) => (
+              <Button
+                key={tab}
+                size="small"
+                onClick={() => setActiveTab(tab)}
+                style={{
+                  borderRadius: 16,
+                  fontWeight: 700,
+                  fontSize: 11,
+                  height: 28,
+                  padding: '0 12px',
+                  borderColor: activeTab === tab ? '#5421A8' : '#E2E8F0',
+                  background: activeTab === tab ? '#5421A8' : '#F8FAFC',
+                  color: activeTab === tab ? '#FFFFFF' : '#64748B',
+                }}
+              >
+                {tab === 'ALL' ? 'All Orders' : tab}
+              </Button>
+            ))}
+          </div>
+
+          <div style={{ fontSize: 12, color: '#64748B', fontWeight: 600 }}>
+            Showing: <strong style={{ color: '#5421A8' }}>{filteredOrders.length}</strong> purchase orders
+          </div>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <Select
-            value={selectedDept}
-            onChange={setSelectedDept}
-            style={{ width: 200, height: 30 }}
-            options={[
-              { label: 'All Departments', value: 'ALL' },
-              { label: 'Manufacturing & Production', value: 'Manufacturing & Production' },
-              { label: 'R&D and Engineering', value: 'R&D and Engineering' },
-              { label: 'Operations & Maintenance', value: 'Operations & Maintenance' },
-            ]}
-          />
+        {/* Premium Date Filter & Statement Trigger Bar - Single Unified Row */}
+        <div
+          style={{
+            background: '#FFFFFF',
+            padding: '12px 16px',
+            borderRadius: 12,
+            border: '1px solid #E2E8F0',
+            boxShadow: '0 1px 3px rgba(0, 0, 0, 0.02)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 12,
+            width: '100%',
+            boxSizing: 'border-box',
+          }}
+        >
+          {/* Left: Compact Filter Inputs in one neat flow */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flex: 1, minWidth: 0, flexWrap: 'wrap' }}>
+            {/* Date Range Picker */}
+            <div
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 5,
+                background: '#F8FAFC',
+                padding: '0 8px',
+                borderRadius: 8,
+                border: '1px solid #E2E8F0',
+                height: 36,
+                flexShrink: 0,
+              }}
+            >
+              <Calendar size={13} style={{ color: '#6366F1' }} />
+              <span style={{ fontSize: 11.5, fontWeight: 700, color: '#475569', whiteSpace: 'nowrap' }}>
+                Date:
+              </span>
+              <RangePicker
+                value={dateRange}
+                onChange={(dates) => setDateRange(dates as any)}
+                placeholder={['From', 'To']}
+                format="YYYY-MM-DD"
+                bordered={false}
+                style={{
+                  height: 32,
+                  width: 195,
+                  padding: 0,
+                  fontSize: 12,
+                }}
+              />
+            </div>
+
+            {/* Department Filter */}
+            <Select
+              value={selectedDept}
+              onChange={setSelectedDept}
+              style={{ width: 145, height: 36, flexShrink: 0 }}
+              options={[
+                { label: 'All Departments', value: 'ALL' },
+                { label: 'Manufacturing', value: 'Manufacturing & Production' },
+                { label: 'R&D Engineering', value: 'R&D and Engineering' },
+                { label: 'Operations & Maint', value: 'Operations & Maintenance' },
+                { label: 'Facility Admin', value: 'Administration & Facility' },
+              ]}
+            />
+
+            {/* Purchaser Filter */}
+            <Select
+              value={orderedByFilter}
+              onChange={setOrderedByFilter}
+              placeholder="Purchaser"
+              style={{ width: 130, height: 36, flexShrink: 0 }}
+              options={[
+                { label: 'All Purchasers', value: 'ALL' },
+                { label: 'Suresh Varma', value: 'Suresh Varma' },
+                { label: 'Deepa Natarajan', value: 'Deepa Natarajan' },
+                { label: 'Karthik Raja', value: 'Karthik Raja' },
+                { label: 'Janani', value: 'Janani' },
+              ]}
+            />
+
+            {/* Source Filter */}
+            <Select
+              value={sourceFilter}
+              onChange={setSourceFilter}
+              style={{ width: 125, height: 36, flexShrink: 0 }}
+              options={[
+                { label: 'All Sources', value: 'ALL' },
+                { label: '🛒 Desk', value: 'PURCHASER_DESK' },
+                { label: '📋 Requisition', value: 'REQUISITION' },
+                { label: '✏️ Manual', value: 'MANUAL' },
+              ]}
+            />
+
+            {/* Reset / Clear Button */}
+            {(dateRange || selectedDept !== 'ALL' || orderedByFilter !== 'ALL' || sourceFilter !== 'ALL') && (
+              <Button
+                size="small"
+                icon={<RotateCcw size={12} />}
+                onClick={() => {
+                  setDateRange(null);
+                  setSelectedDept('ALL');
+                  setOrderedByFilter('ALL');
+                  setSourceFilter('ALL');
+                }}
+                style={{
+                  borderRadius: 8,
+                  height: 36,
+                  padding: '0 10px',
+                  fontWeight: 600,
+                  fontSize: 11.5,
+                  color: '#E11D48',
+                  borderColor: '#FECDD3',
+                  background: '#FFF1F2',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 4,
+                  flexShrink: 0,
+                }}
+              >
+                Reset
+              </Button>
+            )}
+          </div>
+
+          {/* Right: Statement & Bill Trigger Button */}
+          <Button
+            type="primary"
+            icon={<FileText size={14} />}
+            onClick={() => handleOpenBillModal()}
+            style={{
+              borderRadius: 8,
+              height: 36,
+              fontWeight: 700,
+              fontSize: 12,
+              background: 'linear-gradient(135deg, #1E1B4B 0%, #4338CA 100%)',
+              borderColor: '#4338CA',
+              boxShadow: '0 2px 6px rgba(67, 56, 202, 0.25)',
+              padding: '0 14px',
+              whiteSpace: 'nowrap',
+              flexShrink: 0,
+              alignSelf: 'center',
+            }}
+          >
+            Generate Statement & Bill ({filteredOrders.length})
+          </Button>
         </div>
       </div>
 
@@ -849,7 +1314,36 @@ export const PurchaseOrdersPage: React.FC = () => {
               <Button icon={<Download size={14} />} onClick={() => message.success('Exporting Official PO PDF')}>
                 Download PO Document
               </Button>
-              <Button type="primary" style={{ background: '#5421A8', borderColor: '#5421A8' }} onClick={() => message.info('Generating GRN Intake Screen')}>
+              {selectedOrder.approvalStatus === 'Approved' && (
+                <Button
+                  danger
+                  icon={<RotateCcw size={14} />}
+                  onClick={() => handleOpenReversalModal(selectedOrder)}
+                >
+                  Reverse / Reopen PO
+                </Button>
+              )}
+              {selectedOrder.approvalStatus !== 'Approved' && (
+                <Button
+                  type="primary"
+                  icon={<CheckCircle size={14} />}
+                  style={{ background: '#16A34A', borderColor: '#16A34A' }}
+                  onClick={() => {
+                    handleApprovePO(selectedOrder);
+                    setIsDrawerOpen(false);
+                  }}
+                >
+                  Approve Order & Open GRN
+                </Button>
+              )}
+              <Button
+                type="primary"
+                style={{ background: '#5421A8', borderColor: '#5421A8' }}
+                onClick={() => {
+                  handleNavigateToGrn(selectedOrder);
+                  setIsDrawerOpen(false);
+                }}
+              >
                 Create GRN for this PO
               </Button>
             </div>
@@ -925,6 +1419,173 @@ export const PurchaseOrdersPage: React.FC = () => {
             </Button>
           </div>
         </Form>
+      </Modal>
+
+      {/* Purchase Orders Official Statement & Bill Modal */}
+      <TransactionStatementBillModal
+        open={isBillModalOpen}
+        onClose={() => setIsBillModalOpen(false)}
+        moduleTitle="Purchase Commitments & Procurement Statement"
+        docPrefix="PO-BILL"
+        dateRange={[
+          dateRange && dateRange[0] ? dateRange[0].format('YYYY-MM-DD') : 'All Time',
+          dateRange && dateRange[1] ? dateRange[1].format('YYYY-MM-DD') : dayjs().format('YYYY-MM-DD'),
+        ]}
+        filterSummary={
+          statementParty
+            ? `Single PO: ${statementParty.codeOrId} • Supplier: ${statementParty.name}`
+            : `All Filtered POs (${filteredOrders.length} records) • Dept: ${selectedDept}`
+        }
+        partyDetails={statementParty || undefined}
+        items={
+          statementParty
+            ? statementBillItems.filter((i) => i.referenceNo === statementParty.codeOrId)
+            : statementBillItems
+        }
+        totalPurchasesOrSales={
+          statementParty
+            ? statementBillItems
+                .filter((i) => i.referenceNo === statementParty.codeOrId)
+                .reduce((s, i) => s + i.amount, 0)
+            : filteredOrders.reduce((s, o) => s + o.totalAmount, 0)
+        }
+        totalTax={0}
+        netPayableOrReceivable={
+          statementParty
+            ? statementBillItems
+                .filter((i) => i.referenceNo === statementParty.codeOrId)
+                .reduce((s, i) => s + i.amount, 0)
+            : filteredOrders.reduce((s, o) => s + o.totalAmount, 0)
+        }
+      />
+
+      {/* Shared Purchaser Desk Modal */}
+      <PurchaserDeskModal
+        open={isPurchaserDeskOpen}
+        onClose={() => setIsPurchaserDeskOpen(false)}
+        onOrderCreated={(createdPoNumbers) => {
+          // Sync with Purchase Orders ledger
+          const nowStr = dayjs().format('YYYY-MM-DD');
+          const newlyAdded: PurchaseOrderRecord[] = createdPoNumbers.map((poNum, idx) => ({
+            id: `po-${Date.now()}-${idx}`,
+            poNumber: poNum,
+            supplierName: idx === 0 ? 'Siemens Precision Controls Private Limited' : 'Schneider Electric Industrial Solutions',
+            supplierCompany: 'Vendor Enterprise Supply Ltd',
+            supplierBranch: 'Peenya Industrial Unit',
+            contactPerson: 'Authorized Vendor Rep',
+            phone: '+91 98450 11223',
+            email: 'orders@vendor.com',
+            city: 'Chennai',
+            state: 'Tamil Nadu',
+            country: 'India',
+            gstin: '33AABCT9988K1Z5',
+            department: selectedDept !== 'ALL' ? selectedDept : 'Manufacturing & Production',
+            departmentHead: 'Rajesh Khanna',
+            purchasedBy: 'Janani',
+            requestedBy: 'Janani (Authorized Demand)',
+            negotiatedBy: 'Janani',
+            approvedBy: 'Pending Department Review',
+            purchaseDate: nowStr,
+            expectedDeliveryDate: dayjs().add(7, 'day').format('YYYY-MM-DD'),
+            brand: 'Siemens Pro',
+            product: 'IE3 High Efficiency Induction Motor 15kW',
+            quantity: 10,
+            unitPurchasePrice: 42500,
+            totalAmount: 501500,
+            amountPaid: 0,
+            balanceDue: 501500,
+            approvalStatus: 'Pending Approval',
+            grnStatus: 'Pending',
+            items: [
+              {
+                id: `poi-${Date.now()}-${idx}`,
+                brand: 'Siemens Pro',
+                product: 'IE3 High Efficiency Induction Motor 15kW',
+                sku: 'MOT-IND-015KW',
+                category: 'Electrical Motors',
+                unit: 'PCS',
+                orderedQty: 10,
+                receivedQty: 0,
+                pendingQty: 10,
+                originalPrice: 45000,
+                negotiatedPrice: 42500,
+                finalUnitPrice: 42500,
+                discount: 0,
+                gstPercent: 18,
+                freight: 5000,
+                effectiveUnitCost: 50150,
+                totalProductAmount: 501500,
+              },
+            ],
+          }));
+
+          updateOrdersAndStore([...newlyAdded, ...orders]);
+        }}
+      />
+
+      {/* PO Soft Copy / Print Modal */}
+      {pdfOrderNumber && (
+        <PurchaseOrderPdfModal
+          open={isPdfModalOpen}
+          onClose={() => setIsPdfModalOpen(false)}
+          poNumber={pdfOrderNumber}
+          isWatermarkedDraft={true}
+          orderedBy="Janani"
+          orderedFor="Janani"
+          departmentName="Manufacturing & Production"
+        />
+      )}
+
+      {/* PO Reverse / Reopen Modal */}
+      <Modal
+        title={
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <RotateCcw size={18} color="#EA580C" />
+            <span style={{ fontWeight: 800, fontSize: 16 }}>Reverse / Reopen Purchase Order</span>
+          </div>
+        }
+        open={isReversalModalOpen}
+        onCancel={() => {
+          setIsReversalModalOpen(false);
+          setReversalTargetPO(null);
+        }}
+        onOk={handleConfirmReversal}
+        okText="Confirm & Reopen PO"
+        okButtonProps={{ danger: true }}
+      >
+        <div style={{ marginTop: 12 }}>
+          <p style={{ fontSize: 13, color: '#475569' }}>
+            You are requesting a reversal for approved Purchase Order{' '}
+            <strong style={{ color: '#0F172A' }}>{reversalTargetPO?.poNumber}</strong>.
+          </p>
+          <div
+            style={{
+              background: '#FFFBEB',
+              border: '1px solid #FDE68A',
+              borderRadius: 8,
+              padding: '10px 14px',
+              margin: '12px 0',
+              fontSize: 12,
+              color: '#B45309',
+            }}
+          >
+            <strong>Workflow Impact:</strong>
+            <ul style={{ margin: '4px 0 0 16px', padding: 0 }}>
+              <li>Approval will be reset to <strong>Draft</strong>.</li>
+              <li>Associated Purchase Requisition will be set back to <strong>Draft</strong> for modification.</li>
+              <li>Audit trail will preserve this reversal event and authorized manager reasoning.</li>
+            </ul>
+          </div>
+          <label style={{ display: 'block', fontSize: 12, fontWeight: 700, color: '#334155', marginBottom: 4 }}>
+            Mandatory Reversal Reason <span style={{ color: '#EF4444' }}>*</span>
+          </label>
+          <Input.TextArea
+            rows={3}
+            value={reversalReason}
+            onChange={(e) => setReversalReason(e.target.value)}
+            placeholder="e.g., Manager requested specification changes or supplier renegotiation..."
+          />
+        </div>
       </Modal>
     </div>
   );

@@ -166,6 +166,7 @@ export const SalesTargetsPage: React.FC = () => {
     {
       title: 'Sales Representative',
       key: 'employeeName',
+      width: 280,
       render: (_: any, r: SalesTargetRecord) => (
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, whiteSpace: 'nowrap' }}>
           <span
@@ -184,7 +185,7 @@ export const SalesTargetsPage: React.FC = () => {
       title: 'Target Horizon',
       dataIndex: 'targetPeriod',
       key: 'targetPeriod',
-      width: 140,
+      width: 170,
       render: (p: string, r: SalesTargetRecord) => (
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, whiteSpace: 'nowrap' }}>
           <span
@@ -210,7 +211,7 @@ export const SalesTargetsPage: React.FC = () => {
       title: 'Target Revenue',
       dataIndex: 'targetRevenue',
       key: 'targetRevenue',
-      width: 135,
+      width: 140,
       align: 'right' as const,
       render: (v: number) => (
         <span style={{ fontWeight: 700, color: '#334155', fontSize: 13, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
@@ -222,12 +223,12 @@ export const SalesTargetsPage: React.FC = () => {
       title: 'Achieved Revenue',
       dataIndex: 'achievedRevenue',
       key: 'achievedRevenue',
-      width: 180,
+      width: 200,
       render: (v: number, r: SalesTargetRecord) => {
         const percent = Math.round((v / (r.targetRevenue || 1)) * 100);
         const isExceeded = percent >= 100;
         return (
-          <div style={{ width: 160 }}>
+          <div style={{ width: 170 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11.5, fontWeight: 700, marginBottom: 2 }}>
               <span style={{ color: isExceeded ? '#059669' : '#0284C7' }}>₹{(v / 100000).toFixed(2)}L</span>
               <span style={{ color: isExceeded ? '#059669' : '#475569' }}>{percent}%</span>
@@ -245,7 +246,7 @@ export const SalesTargetsPage: React.FC = () => {
     {
       title: 'Deals Closed',
       key: 'deals',
-      width: 130,
+      width: 140,
       render: (_: any, r: SalesTargetRecord) => (
         <span style={{ fontSize: 12, fontWeight: 600, color: '#334155', whiteSpace: 'nowrap' }}>
           <strong style={{ color: ROYAL_PURPLE }}>{r.achievedDeals}</strong> / {r.targetDeals} deals
@@ -256,7 +257,7 @@ export const SalesTargetsPage: React.FC = () => {
       title: 'Commission Eligibility',
       dataIndex: 'commissionEligible',
       key: 'commissionEligible',
-      width: 140,
+      width: 160,
       align: 'center' as const,
       render: (eligible: boolean) =>
         eligible ? (
@@ -301,7 +302,7 @@ export const SalesTargetsPage: React.FC = () => {
       title: 'Status',
       dataIndex: 'status',
       key: 'status',
-      width: 110,
+      width: 120,
       align: 'center' as const,
       render: (st: string) => (
         <span

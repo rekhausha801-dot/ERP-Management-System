@@ -27,6 +27,13 @@ import {
   AlertTriangle,
   Info,
   ExternalLink,
+  ChevronDown,
+  Layers,
+  ShoppingBag,
+  Wrench,
+  Store,
+  Boxes,
+  Monitor,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
@@ -386,7 +393,8 @@ export const Navbar: React.FC<NavbarProps> = ({ collapsed, onToggleCollapse }) =
     >
       {/* 1. Left Greeting Area with Elegant Toggle */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexShrink: 0 }}>
-        <div
+        <button
+          type="button"
           onClick={onToggleCollapse}
           title={collapsed ? 'Expand Menu' : 'Collapse Menu'}
           style={{
@@ -403,9 +411,12 @@ export const Navbar: React.FC<NavbarProps> = ({ collapsed, onToggleCollapse }) =
             color: '#5421A8',
             fontSize: 16,
             flexShrink: 0,
+            outline: 'none',
+            padding: 0,
             transition: 'all 0.2s cubic-bezier(0.4, 0, 0.2, 1)',
           }}
           onMouseEnter={(e) => {
+            e.currentTarget.style.backgroundColor = '#F5F2FC';
             e.currentTarget.style.transform = 'translateY(-1px)';
             e.currentTarget.style.borderColor = '#7544D6';
             e.currentTarget.style.boxShadow = '0 4px 12px rgba(84, 33, 168, 0.16)';
@@ -417,28 +428,39 @@ export const Navbar: React.FC<NavbarProps> = ({ collapsed, onToggleCollapse }) =
           }}
         >
           {collapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
-        </div>
+        </button>
 
         <div style={{ whiteSpace: 'nowrap', flexShrink: 0 }}>
           <h1
             style={{
               margin: 0,
-              fontSize: 20,
-              fontWeight: 800,
-              color: '#181433',
-              letterSpacing: '-0.03em',
+              fontSize: 18,
+              fontWeight: 700,
+              letterSpacing: '-0.02em',
               lineHeight: 1.2,
               whiteSpace: 'nowrap',
+              color: '#19153B',
+              display: 'flex',
+              alignItems: 'center',
+              gap: 6,
             }}
           >
-            Welcome, {user?.name ? user.name.replace(/\s*\(.*?\)\s*/g, '').split('@')[0].split(' ')[0] : 'Janani'}!
+            <span style={{ color: '#19153B', fontWeight: 700 }}>Welcome,</span>
+            <span
+              style={{
+                color: '#4338CA',
+                fontWeight: 800,
+              }}
+            >
+              {user?.name ? user.name.replace(/\s*\(.*?\)\s*/g, '').split('@')[0].split(' ')[0] : 'Janani'}!
+            </span>
           </h1>
         </div>
       </div>
 
-      {/* 2. Right Interactive Controls */}
+      {/* 2. Right Interactive Controls: Premium Rounded Pill Theme */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexShrink: 0 }}>
-        {/* Search Bar */}
+        {/* Search Bar: Clean Rounded Pill */}
         <div style={{ position: 'relative' }}>
           <AutoComplete
             options={searchOptions}
@@ -449,11 +471,11 @@ export const Navbar: React.FC<NavbarProps> = ({ collapsed, onToggleCollapse }) =
               setSearchText('');
             }}
             popupMatchSelectWidth={340}
-            style={{ width: 210 }}
+            style={{ width: 320 }}
           >
             <Input
               prefix={<SearchOutlined style={{ color: '#7544D6', fontSize: 14, marginRight: 6 }} />}
-              placeholder="Search anything..."
+              placeholder="Search features, modules..."
               allowClear
               onPressEnter={() => {
                 if (searchOptions.length > 0) {
@@ -465,14 +487,14 @@ export const Navbar: React.FC<NavbarProps> = ({ collapsed, onToggleCollapse }) =
                 width: '100%',
                 borderRadius: 20,
                 backgroundColor: '#FFFFFF',
-                boxShadow: '0 2px 10px rgba(84, 33, 168, 0.05)',
                 height: 38,
                 border: '1px solid #E2D9F3',
                 fontSize: 12,
                 fontWeight: 500,
                 paddingLeft: 14,
                 color: '#1E1035',
-                transition: 'all 0.2s ease',
+                boxShadow: '0 2px 10px rgba(84, 33, 168, 0.05)',
+                transition: 'all 0.2s cubic-bezier(0.4, 0, 0.2, 1)',
               }}
               onFocus={(e) => {
                 e.currentTarget.style.borderColor = '#7544D6';
@@ -486,58 +508,9 @@ export const Navbar: React.FC<NavbarProps> = ({ collapsed, onToggleCollapse }) =
           </AutoComplete>
         </div>
 
+        {/* Business Type & ERP Mode Switcher (Retail, Wholesale, IT Sales, Manufacturing, Complete) */}
+
         {/* Company Switcher Pill */}
-        <div
-          style={{
-            height: 38,
-            borderRadius: 20,
-            backgroundColor: '#FFFFFF',
-            border: '1px solid #E2D9F3',
-            boxShadow: '0 2px 10px rgba(84, 33, 168, 0.05)',
-            padding: '0 12px',
-            display: 'flex',
-            alignItems: 'center',
-            gap: 6,
-            flexShrink: 0,
-            transition: 'all 0.15s ease',
-          }}
-          onMouseEnter={(e) => (e.currentTarget.style.borderColor = '#7544D6')}
-          onMouseLeave={(e) => (e.currentTarget.style.borderColor = '#E2D9F3')}
-        >
-          <div
-            style={{
-              width: 22,
-              height: 22,
-              borderRadius: 6,
-              background: '#F1ECFA',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              color: '#5421A8',
-            }}
-          >
-            <Building2 size={13} />
-          </div>
-          <Select
-            value={selectedCompany?.id}
-            onChange={(val) => selectCompany(val)}
-            variant="borderless"
-            style={{
-              minWidth: 120,
-              maxWidth: 155,
-              fontWeight: 700,
-              color: '#1E1035',
-              fontSize: 12,
-            }}
-            popupMatchSelectWidth={false}
-          >
-            {companies.map((c) => (
-              <Select.Option key={c.id} value={c.id}>
-                <span style={{ fontWeight: 700 }}>{c.name}</span>
-              </Select.Option>
-            ))}
-          </Select>
-        </div>
 
         {/* ERP Package Switcher Pill */}
         <Tooltip title="Switch Active Package Subscription">
@@ -573,18 +546,34 @@ export const Navbar: React.FC<NavbarProps> = ({ collapsed, onToggleCollapse }) =
                 color: '#5421A8',
                 fontSize: 12,
               }}
-              popupMatchSelectWidth={false}
             >
-              <Select.Option value="COMPLETE">COMPLETE</Select.Option>
-              <Select.Option value="SALES">SALES</Select.Option>
-              <Select.Option value="SERVICE">SERVICE</Select.Option>
+              <Select.Option value="COMPLETE">
+                <span style={{ fontWeight: 800, color: '#5421A8' }}>COMPLETE</span>
+              </Select.Option>
+              <Select.Option value="SALES">
+                <span style={{ fontWeight: 800, color: '#059669' }}>SALES</span>
+              </Select.Option>
+              <Select.Option value="SERVICE">
+                <span style={{ fontWeight: 800, color: '#2563EB' }}>SERVICE</span>
+              </Select.Option>
             </Select>
           </div>
         </Tooltip>
 
+        {/* Divider */}
+        <div style={{ width: 1, height: 20, backgroundColor: '#E2E8F0', margin: '0 2px' }} />
+
         {/* Theme Button */}
-        <div
-          title="Toggle Ambient Theme"
+        <button
+          type="button"
+          title="Toggle Light / Dark Theme"
+          onClick={() => {
+            const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+            const next = isDark ? 'light' : 'dark';
+            document.documentElement.setAttribute('data-theme', next);
+            document.body.style.backgroundColor = next === 'dark' ? '#0F172A' : '#F8FAFC';
+            localStorage.setItem('erp_theme', next);
+          }}
           style={{
             width: 38,
             height: 38,
@@ -595,6 +584,8 @@ export const Navbar: React.FC<NavbarProps> = ({ collapsed, onToggleCollapse }) =
             justifyContent: 'center',
             color: '#FFFFFF',
             cursor: 'pointer',
+            padding: 0,
+            outline: 'none',
             boxShadow: '0 4px 14px rgba(84, 33, 168, 0.35)',
             transition: 'all 0.2s cubic-bezier(0.4, 0, 0.2, 1)',
             flexShrink: 0,
@@ -610,7 +601,7 @@ export const Navbar: React.FC<NavbarProps> = ({ collapsed, onToggleCollapse }) =
           }}
         >
           <Sun size={16} />
-        </div>
+        </button>
 
         {/* Notifications Button */}
         <Dropdown
@@ -644,16 +635,20 @@ export const Navbar: React.FC<NavbarProps> = ({ collapsed, onToggleCollapse }) =
                   justifyContent: 'center',
                   cursor: 'pointer',
                   color: '#5421A8',
+                  padding: 0,
+                  outline: 'none',
                   boxShadow: '0 2px 10px rgba(84, 33, 168, 0.05)',
                   transition: 'all 0.2s cubic-bezier(0.4, 0, 0.2, 1)',
                   flexShrink: 0,
                 }}
                 onMouseEnter={(e) => {
+                  e.currentTarget.style.backgroundColor = '#FAF8FD';
                   e.currentTarget.style.transform = 'translateY(-1px)';
                   e.currentTarget.style.borderColor = '#7544D6';
                   e.currentTarget.style.boxShadow = '0 4px 14px rgba(84, 33, 168, 0.15)';
                 }}
                 onMouseLeave={(e) => {
+                  e.currentTarget.style.backgroundColor = '#FFFFFF';
                   e.currentTarget.style.transform = 'translateY(0)';
                   e.currentTarget.style.borderColor = '#E2D9F3';
                   e.currentTarget.style.boxShadow = '0 2px 10px rgba(84, 33, 168, 0.05)';
@@ -692,7 +687,7 @@ export const Navbar: React.FC<NavbarProps> = ({ collapsed, onToggleCollapse }) =
                 border: '2px solid #FFFFFF',
               }}
             >
-              {user?.name?.charAt(0) || 'R'}
+              {user?.name?.charAt(0) || 'J'}
             </Avatar>
           </div>
         </Dropdown>

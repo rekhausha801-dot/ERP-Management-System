@@ -960,7 +960,7 @@ export const LeadsListPage: React.FC = () => {
               setIsAddModalOpen(true);
             }}
           >
-            + Add New Lead
+            Add New Lead
           </Button>
         </div>
       </div>
@@ -1164,16 +1164,18 @@ export const LeadsListPage: React.FC = () => {
           border: '1px solid #ECE6F8',
           boxShadow: '0 2px 8px rgba(68, 26, 135, 0.03)',
           display: 'flex',
-          flexWrap: 'wrap',
+          flexWrap: 'nowrap',
           gap: 10,
           alignItems: 'center',
+          overflowX: 'auto',
+          width: '100%',
         }}
       >
         {/* Search by Lead ID / Name / Company */}
-        <div style={{ flex: '1 1 220px', minWidth: 200 }}>
+        <div style={{ flex: '1 1 200px', minWidth: 180 }}>
           <Input
             prefix={<Search size={14} color="#94A3B8" />}
-            placeholder="Search by Lead ID / Name / Company"
+            placeholder="Search Lead ID / Name / Company..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             allowClear
@@ -1182,7 +1184,7 @@ export const LeadsListPage: React.FC = () => {
         </div>
 
         {/* Lead Status Filter */}
-        <div style={{ width: 145 }}>
+        <div style={{ width: 130, flexShrink: 0 }}>
           <Select
             value={statusFilter}
             onChange={setStatusFilter}
@@ -1198,7 +1200,7 @@ export const LeadsListPage: React.FC = () => {
         </div>
 
         {/* Lead Source Filter */}
-        <div style={{ width: 145 }}>
+        <div style={{ width: 130, flexShrink: 0 }}>
           <Select
             value={sourceFilter}
             onChange={setSourceFilter}
@@ -1215,7 +1217,7 @@ export const LeadsListPage: React.FC = () => {
         </div>
 
         {/* Assigned Salesperson Filter */}
-        <div style={{ width: 160 }}>
+        <div style={{ width: 145, flexShrink: 0 }}>
           <Select
             value={salespersonFilter}
             onChange={setSalespersonFilter}
@@ -1228,7 +1230,7 @@ export const LeadsListPage: React.FC = () => {
         </div>
 
         {/* Priority Filter */}
-        <div style={{ width: 130 }}>
+        <div style={{ width: 120, flexShrink: 0 }}>
           <Select
             value={priorityFilter}
             onChange={setPriorityFilter}
@@ -1244,7 +1246,7 @@ export const LeadsListPage: React.FC = () => {
         </div>
 
         {/* Date Range Filter */}
-        <div style={{ width: 230 }}>
+        <div style={{ width: 220, flexShrink: 0 }}>
           <DatePicker.RangePicker
             value={dateRange}
             onChange={(dates) => setDateRange(dates as any)}
@@ -1272,7 +1274,7 @@ export const LeadsListPage: React.FC = () => {
               setPriorityFilter('ALL');
               setDateRange(null);
             }}
-            style={{ height: 36, borderRadius: 8, fontSize: 12, color: '#64748B' }}
+            style={{ height: 36, borderRadius: 8, fontSize: 12, color: '#64748B', flexShrink: 0 }}
           >
             Reset
           </Button>

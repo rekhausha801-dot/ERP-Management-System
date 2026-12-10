@@ -79,205 +79,7 @@ export interface ProformaRecord {
   termsAndNotes: string;
 }
 
-const INITIAL_PROFORMAS: ProformaRecord[] = [
-  {
-    id: 'pi-1',
-    proformaNumber: 'PI-2026-301',
-    orderReference: 'SO-2026-398',
-    orderDate: '2026-11-12',
-    customerName: 'Bharat Bio Labs Ltd',
-    customerGst: '33AABCB1234F1Z8',
-    billingAddress: 'Plot 42, Guindy Industrial Estate, Chennai, TN 600032',
-    shippingAddress: 'Plot 42, Guindy Industrial Estate, Chennai, TN 600032',
-    isInterState: false,
-    piDate: '2026-11-14',
-    validUntil: '2026-12-14',
-    paymentTerms: '50% Advance, Balance on Dispatch',
-    advancePercentage: 50,
-    advancePaid: 365800,
-    paymentMode: 'NEFT / RTGS',
-    paymentDate: '2026-11-18',
-    paymentRef: 'CMS-UTR-9921041',
-    status: 'Advance Cleared',
-    paymentStatus: 'Partially Paid',
-    salesExecutive: 'Vikram Seth',
-    termsAndNotes: 'Preliminary billing. Tax liability is finalized upon formal Tax Invoice generation.',
-    items: [
-      {
-        id: 'item-1',
-        productName: 'Cleanroom Environmental HVAC System 20TR',
-        sku: 'HVAC-CR-20TR',
-        qty: 1,
-        unitPrice: 620000,
-        discountPercent: 0,
-        gstRate: 18,
-      },
-    ],
-  },
-  {
-    id: 'pi-2',
-    proformaNumber: 'PI-2026-302',
-    orderReference: 'SO-2026-402',
-    orderDate: '2026-11-15',
-    customerName: 'Southern Automation Works',
-    customerGst: '29AAECS4591K1ZY',
-    billingAddress: 'Peenya Industrial Area 2nd Phase, Bengaluru, KA 560058',
-    shippingAddress: 'Peenya Industrial Area 2nd Phase, Bengaluru, KA 560058',
-    isInterState: true,
-    piDate: '2026-11-16',
-    validUntil: '2026-12-16',
-    paymentTerms: '100% Advance Prior to Dispatch',
-    advancePercentage: 100,
-    advancePaid: 1003000,
-    paymentMode: 'RTGS',
-    paymentDate: '2026-11-19',
-    paymentRef: 'HDFC-RTGS-882194',
-    status: 'Converted',
-    paymentStatus: 'Fully Paid',
-    convertedInvoiceNumber: 'INV-2026-1052',
-    convertedDate: '2026-11-19',
-    salesExecutive: 'Ananya Sharma',
-    termsAndNotes: 'Goods manufactured to customer spec. Advance received and converted to Tax Invoice.',
-    items: [
-      {
-        id: 'item-2',
-        productName: 'Factory Packaging Line PLC Retrofit & Drive Cabinet',
-        sku: 'PLC-CAB-RET-01',
-        qty: 1,
-        unitPrice: 850000,
-        discountPercent: 0,
-        gstRate: 18,
-      },
-    ],
-  },
-  {
-    id: 'pi-3',
-    proformaNumber: 'PI-2026-303',
-    orderReference: 'SO-2026-410',
-    orderDate: '2026-11-18',
-    customerName: 'Omni Infra Ventures',
-    customerGst: '33AABCO8892D1Z4',
-    billingAddress: 'Ambattur Industrial Estate, Chennai, TN 600058',
-    shippingAddress: 'Ambattur Industrial Estate, Chennai, TN 600058',
-    isInterState: false,
-    piDate: '2026-11-18',
-    validUntil: '2026-12-05',
-    paymentTerms: '30% Advance, 70% Net 30',
-    advancePercentage: 30,
-    advancePaid: 0,
-    status: 'Issued',
-    paymentStatus: 'Pending',
-    salesExecutive: 'Ananya Sharma',
-    termsAndNotes: 'Proforma for bank letter of credit clearance and advance release.',
-    items: [
-      {
-        id: 'item-3',
-        productName: 'Warehouse Automated Stacker Actuators (Heavy Duty)',
-        sku: 'ACT-HVY-STK-04',
-        qty: 4,
-        unitPrice: 300000,
-        discountPercent: 0,
-        gstRate: 18,
-      },
-    ],
-  },
-  {
-    id: 'pi-4',
-    proformaNumber: 'PI-2026-304',
-    orderReference: 'SO-2026-415',
-    orderDate: '2026-11-19',
-    customerName: 'Apex Precision Tools Ltd',
-    customerGst: '33AAICA9012B1Z1',
-    billingAddress: 'SIDCO Industrial Estate, Coimbatore, TN 641021',
-    shippingAddress: 'SIDCO Industrial Estate, Coimbatore, TN 641021',
-    isInterState: false,
-    piDate: '2026-11-19',
-    validUntil: '2026-12-10',
-    paymentTerms: '50% Advance with Order',
-    advancePercentage: 50,
-    advancePaid: 150000,
-    paymentMode: 'Cheque Clearance',
-    paymentDate: '2026-11-20',
-    paymentRef: 'CHQ-AXIS-002194',
-    status: 'Partially Paid',
-    paymentStatus: 'Partially Paid',
-    salesExecutive: 'Vikram Seth',
-    termsAndNotes: 'Part-advance received. Balance advance awaiting confirmation prior to assembly stage.',
-    items: [
-      {
-        id: 'item-4',
-        productName: 'Assembly Line 15kW VFD Overhaul & Servo Kit',
-        sku: 'VFD-SRV-KIT-15K',
-        qty: 1,
-        unitPrice: 450000,
-        discountPercent: 0,
-        gstRate: 18,
-      },
-    ],
-  },
-  {
-    id: 'pi-5',
-    proformaNumber: 'PI-2026-305',
-    orderReference: 'SO-2026-422',
-    orderDate: '2026-11-20',
-    customerName: 'Kaveri Heavy Engineering Works',
-    customerGst: '33AABCK3314L1Z2',
-    billingAddress: 'Thuvakudi Industrial Complex, Tiruchirappalli, TN 620015',
-    shippingAddress: 'Thuvakudi Industrial Complex, Tiruchirappalli, TN 620015',
-    isInterState: false,
-    piDate: '2026-11-20',
-    validUntil: '2026-12-20',
-    paymentTerms: '100% Advance Prior to Dispatch',
-    advancePercentage: 100,
-    advancePaid: 0,
-    status: 'Draft',
-    paymentStatus: 'Pending',
-    salesExecutive: 'Priya Sundaram',
-    termsAndNotes: 'Draft proforma awaiting purchase manager review before issuing.',
-    items: [
-      {
-        id: 'item-5',
-        productName: '3-Phase Induction Motor 22kW Premium Eff IE3',
-        sku: 'MOT-3PH-022KW',
-        qty: 2,
-        unitPrice: 140000,
-        discountPercent: 5,
-        gstRate: 18,
-      },
-    ],
-  },
-  {
-    id: 'pi-6',
-    proformaNumber: 'PI-2026-306',
-    orderReference: 'SO-2026-360',
-    orderDate: '2026-10-15',
-    customerName: 'Delta Robotics & Mechatronics',
-    customerGst: '36AABCD9012R1ZZ',
-    billingAddress: 'HITEC City, Madhapur, Hyderabad, TS 500081',
-    shippingAddress: 'HITEC City, Madhapur, Hyderabad, TS 500081',
-    isInterState: true,
-    piDate: '2026-10-18',
-    validUntil: '2026-11-15',
-    paymentTerms: '50% Advance against PI',
-    advancePercentage: 50,
-    advancePaid: 0,
-    status: 'Expired',
-    paymentStatus: 'Pending',
-    salesExecutive: 'Vikram Seth',
-    termsAndNotes: 'Validity expired without advance realization. Re-quote required if client re-initiates.',
-    items: [
-      {
-        id: 'item-6',
-        productName: 'Pneumatic Gripper Actuator Modules 40mm',
-        sku: 'PN-GRIP-040M',
-        qty: 5,
-        unitPrice: 32000,
-        discountPercent: 0,
-        gstRate: 18,
-      },
-    ],
-  },
-];
+const INITIAL_PROFORMAS: ProformaRecord[] = [];
 
 // Helper calculations for PI records
 const calculateItemTotals = (item: ProformaItem) => {
@@ -982,7 +784,7 @@ export const SalesProformaInvoicesPage: React.FC = () => {
             boxShadow: '0 2px 6px rgba(68, 26, 135, 0.25)',
           }}
         >
-          + Create Proforma Invoice
+          Create Proforma Invoice
         </Button>
       </div>
 
@@ -1340,48 +1142,76 @@ export const SalesProformaInvoicesPage: React.FC = () => {
           </Button>,
         ]}
       >
-        <Form form={form} layout="vertical" style={{ marginTop: 12 }}>
+        <Form form={form} layout="vertical" style={{ marginTop: 8 }}>
           {/* Section 1: Customer & Order Details */}
-          <div style={{ fontSize: 13, fontWeight: 700, color: '#441A87', marginBottom: 12, borderBottom: '1px solid #F3F4F6', paddingBottom: 6 }}>
+          <div
+            style={{
+              fontSize: 12,
+              fontWeight: 800,
+              textTransform: 'uppercase',
+              letterSpacing: '0.04em',
+              color: '#441A87',
+              background: '#FAF5FF',
+              padding: '6px 12px',
+              borderRadius: 6,
+              marginBottom: 14,
+              border: '1px solid #E9D5FF',
+            }}
+          >
             1. Customer & Sales Order Details
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '0 16px' }}>
             <Form.Item name="customerName" label="Customer Name" rules={[{ required: true, message: 'Please enter customer name' }]}>
-              <Input placeholder="e.g. Bharat Bio Labs Ltd" />
+              <Input placeholder="e.g. Bharat Bio Labs Ltd" style={{ borderRadius: 8, height: 36 }} />
             </Form.Item>
             <Form.Item name="customerGst" label="Customer GSTIN" rules={[{ required: true, message: 'Please enter GSTIN' }]}>
-              <Input placeholder="e.g. 33AABCB1234F1Z8" />
+              <Input placeholder="e.g. 33AABCB1234F1Z8" style={{ borderRadius: 8, height: 36 }} />
             </Form.Item>
             <Form.Item name="orderReference" label="Sales Order Reference">
-              <Input placeholder="e.g. SO-2026-398" />
+              <Input placeholder="e.g. SO-2026-398" style={{ borderRadius: 8, height: 36 }} />
             </Form.Item>
             <Form.Item name="orderDate" label="Order Date">
-              <DatePicker style={{ width: '100%' }} />
+              <DatePicker style={{ width: '100%', borderRadius: 8, height: 36 }} />
             </Form.Item>
             <Form.Item name="billingAddress" label="Billing Address" style={{ gridColumn: 'span 2' }}>
-              <Input.TextArea rows={2} placeholder="Complete billing address" />
+              <Input.TextArea rows={2} placeholder="Complete billing address" style={{ borderRadius: 8 }} />
             </Form.Item>
           </div>
 
           {/* Section 2: Product & Commercial Item */}
-          <div style={{ fontSize: 13, fontWeight: 700, color: '#441A87', marginBottom: 12, marginTop: 8, borderBottom: '1px solid #F3F4F6', paddingBottom: 6 }}>
+          <div
+            style={{
+              fontSize: 12,
+              fontWeight: 800,
+              textTransform: 'uppercase',
+              letterSpacing: '0.04em',
+              color: '#441A87',
+              background: '#FAF5FF',
+              padding: '6px 12px',
+              borderRadius: 6,
+              marginBottom: 14,
+              marginTop: 6,
+              border: '1px solid #E9D5FF',
+            }}
+          >
             2. Product / Service Item & Taxation
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr', gap: '0 16px' }}>
             <Form.Item name="sampleProduct" label="Product / Description" rules={[{ required: true, message: 'Item required' }]}>
-              <Input placeholder="e.g. Cleanroom HVAC System 20TR" />
+              <Input placeholder="e.g. Cleanroom HVAC System 20TR" style={{ borderRadius: 8, height: 36 }} />
             </Form.Item>
             <Form.Item name="sampleQty" label="Quantity" initialValue={1}>
-              <InputNumber min={1} style={{ width: '100%' }} />
+              <InputNumber min={1} style={{ width: '100%', borderRadius: 8, height: 36 }} />
             </Form.Item>
             <Form.Item name="samplePrice" label="Unit Price (Excl. Tax)" initialValue={100000}>
-              <InputNumber min={0} prefix="₹" style={{ width: '100%' }} />
+              <InputNumber min={0} prefix="₹" style={{ width: '100%', borderRadius: 8, height: 36 }} />
             </Form.Item>
           </div>
 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '0 16px' }}>
             <Form.Item name="isInterState" label="GST Supply Type" initialValue={false}>
               <Select
+                style={{ height: 36 }}
                 options={[
                   { label: 'Intra-State Supply (CGST 9% + SGST 9%)', value: false },
                   { label: 'Inter-State Supply (IGST 18%)', value: true },
@@ -1389,17 +1219,32 @@ export const SalesProformaInvoicesPage: React.FC = () => {
               />
             </Form.Item>
             <Form.Item name="salesExecutive" label="Sales Executive" initialValue="Vikram Seth">
-              <Input />
+              <Input style={{ borderRadius: 8, height: 36 }} />
             </Form.Item>
           </div>
 
           {/* Section 3: Payment & Advance Tracking */}
-          <div style={{ fontSize: 13, fontWeight: 700, color: '#441A87', marginBottom: 12, marginTop: 8, borderBottom: '1px solid #F3F4F6', paddingBottom: 6 }}>
+          <div
+            style={{
+              fontSize: 12,
+              fontWeight: 800,
+              textTransform: 'uppercase',
+              letterSpacing: '0.04em',
+              color: '#441A87',
+              background: '#FAF5FF',
+              padding: '6px 12px',
+              borderRadius: 6,
+              marginBottom: 14,
+              marginTop: 6,
+              border: '1px solid #E9D5FF',
+            }}
+          >
             3. Payment Terms & Advance Tracking
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0 16px' }}>
             <Form.Item name="paymentTerms" label="Payment Terms" initialValue="50% Advance with Order">
               <Select
+                style={{ height: 36 }}
                 options={[
                   { label: '100% Advance Clearance', value: '100% Advance Prior to Dispatch' },
                   { label: '50% Advance, Balance on Dispatch', value: '50% Advance, Balance on Dispatch' },
@@ -1409,22 +1254,23 @@ export const SalesProformaInvoicesPage: React.FC = () => {
               />
             </Form.Item>
             <Form.Item name="advancePercentage" label="Advance Req (%)" initialValue={50}>
-              <InputNumber min={0} max={100} addonAfter="%" style={{ width: '100%' }} />
+              <InputNumber min={0} max={100} addonAfter="%" style={{ width: '100%', borderRadius: 8, height: 36 }} />
             </Form.Item>
             <Form.Item name="advancePaid" label="Initial Advance Paid (₹)" initialValue={0}>
-              <InputNumber min={0} prefix="₹" style={{ width: '100%' }} />
+              <InputNumber min={0} prefix="₹" style={{ width: '100%', borderRadius: 8, height: 36 }} />
             </Form.Item>
             <Form.Item name="piDate" label="PI Issue Date" initialValue={dayjs()}>
-              <DatePicker style={{ width: '100%' }} />
+              <DatePicker style={{ width: '100%', borderRadius: 8, height: 36 }} />
             </Form.Item>
             <Form.Item name="validUntil" label="Valid Until" initialValue={dayjs().add(30, 'day')}>
-              <DatePicker style={{ width: '100%' }} />
+              <DatePicker style={{ width: '100%', borderRadius: 8, height: 36 }} />
             </Form.Item>
           </div>
 
           <Form.Item name="termsAndNotes" label="Terms & Notes">
             <Input.TextArea
               rows={2}
+              style={{ borderRadius: 8 }}
               placeholder="Terms of supply, freight charges, warranty conditions, payment bank details"
               defaultValue="This proforma invoice is issued for advance payment authorization. Final statutory Tax Invoice will be issued upon dispatch."
             />

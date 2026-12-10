@@ -1,7 +1,32 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import { Card, Table, Button, Tag, Space, Typography, Modal, Form, Input, Select, Drawer, Tabs, Row, Col, Statistic, Tooltip, App, Spin } from 'antd';
+import React, { useState, useMemo, useEffect } from 'react';
+import {
+  Card,
+  Table,
+  Button,
+  Tag,
+  Space,
+  Typography,
+  Modal,
+  Form,
+  Input,
+  Select,
+  Drawer,
+  Tabs,
+  Row,
+  Col,
+  Statistic,
+  Tooltip,
+  message,
+  Progress,
+  Badge,
+  Avatar,
+  Divider,
+  InputNumber,
+  Upload,
+} from 'antd';
 import {
   Plus,
+  Building2,
   Search,
   Filter,
   Download,
@@ -17,23 +42,38 @@ import {
   Phone,
   Calendar,
   CheckCircle,
-  FileSpreadsheet,
   Clock,
-  Building,
-  ShieldCheck,
-  ChevronRight,
+  CheckSquare,
+  AlertCircle,
+  HelpCircle,
+  ArrowRight,
   TrendingUp,
   Award,
-  RefreshCw,
+  Sparkles,
+  ExternalLink,
+  CreditCard,
+  DollarSign,
+  Save,
+  Send,
 } from 'lucide-react';
-import { employeeService } from '../../services/employeeService';
+import dayjs from 'dayjs';
+import { useNavigate } from 'react-router-dom';
+import { PageHeader } from '../../components';
+import {
+  UniversalTaskItem,
+  INITIAL_UNIVERSAL_TASKS,
+} from '../../mock/taskCommunicationStore';
+import {
+  AttendanceRecord,
+  INITIAL_ATTENDANCE_RECORDS,
+} from './attendanceData';
+import { PayrollItem } from './PayrollManagementPage';
 
-const { Text } = Typography;
+const { Text, Title } = Typography;
 
 export interface EmployeeItem {
   key: string;
   id: string;
-  empId: string;
   name: string;
   email: string;
   phone: string;
@@ -43,508 +83,767 @@ export interface EmployeeItem {
   status: 'Active' | 'Inactive' | 'On Leave';
   joiningDate: string;
   salary: string;
+  avatarColor?: string;
 }
 
+const INITIAL_EMPLOYEES: EmployeeItem[] = [
+  { key: '1', id: 'EMP-001', name: 'Janani', email: 'janani@abctraders.com', phone: '+91 98401 23456', department: 'Executive Management', designation: 'General Manager', branch: 'Chennai HQ', status: 'Active', joiningDate: '2023-01-10', salary: '₹1,20,000', avatarColor: '#6E56CF' },
+  { key: '2', id: 'EMP-002', name: 'Suresh Kumar', email: 'suresh@abctraders.com', phone: '+91 98401 88990', department: 'Service Contracts', designation: 'Senior Service Manager', branch: 'Chennai HQ', status: 'Active', joiningDate: '2023-04-15', salary: '₹85,000', avatarColor: '#0ea5e9' },
+  { key: '3', id: 'EMP-003', name: 'Murugan K.', email: 'murugan@abctraders.com', phone: '+91 98402 11223', department: 'Field Services', designation: 'Lead Field Engineer', branch: 'Coimbatore Hub', status: 'Active', joiningDate: '2022-08-10', salary: '₹75,000', avatarColor: '#10b981' },
+  { key: '4', id: 'EMP-004', name: 'Ananya Sharma', email: 'ananya@abctraders.com', phone: '+91 98403 44556', department: 'Human Resources', designation: 'HR Specialist', branch: 'Chennai HQ', status: 'Active', joiningDate: '2023-11-01', salary: '₹60,000', avatarColor: '#f59e0b' },
+  { key: '5', id: 'EMP-005', name: 'Dinesh V.', email: 'dinesh@abctraders.com', phone: '+91 98404 77889', department: 'Technical Dispatch', designation: 'Hydraulics Specialist', branch: 'Madurai Depot', status: 'On Leave', joiningDate: '2024-01-20', salary: '₹55,000', avatarColor: '#8b5cf6' },
+  { key: '6', id: 'EMP-006', name: 'Karthik Raja', email: 'karthik@abctraders.com', phone: '+91 98405 99001', department: 'Accounts & Finance', designation: 'Senior Accountant', branch: 'Chennai HQ', status: 'Inactive', joiningDate: '2022-03-01', salary: '₹70,000', avatarColor: '#ef4444' },
+];
+
+const STORAGE_EMPLOYEES_KEY = 'erp_employee_master_roster_v1';
+const STORAGE_TASKS_KEY = 'erp_universal_tasks_master_v1';
+const STORAGE_ATTENDANCE_KEY = 'erp_attendance_records_v1';
+const STORAGE_PAYROLL_KEY = 'erp_payroll_records_master_v1';
+
 export const EmployeeManagementPage: React.FC = () => {
-  const { message } = App.useApp();
-  const [employees, setEmployees] = useState<EmployeeItem[]>([]);
-  const [loading, setLoading] = useState(false);
+  const navigate = useNavigate();
+
+  // Master Employee State
+  const [employees, setEmployees] = useState<EmployeeItem[]>(() => {
+    try {
+      const raw = localStorage.getItem(STORAGE_EMPLOYEES_KEY);
+      return raw ? JSON.parse(raw) : INITIAL_EMPLOYEES;
+    } catch {
+      return INITIAL_EMPLOYEES;
+    }
+  });
+
+  // Master Tasks State from LocalStorage
+  const [tasks] = useState<UniversalTaskItem[]>(() => {
+    try {
+      const raw = localStorage.getItem(STORAGE_TASKS_KEY);
+      return raw ? JSON.parse(raw) : INITIAL_UNIVERSAL_TASKS;
+    } catch {
+      return INITIAL_UNIVERSAL_TASKS;
+    }
+  });
+
+  // Master Attendance State from LocalStorage
+  const [attendanceRecords] = useState<AttendanceRecord[]>(() => {
+    try {
+      const raw = localStorage.getItem(STORAGE_ATTENDANCE_KEY);
+      return raw ? JSON.parse(raw) : INITIAL_ATTENDANCE_RECORDS;
+    } catch {
+      return INITIAL_ATTENDANCE_RECORDS;
+    }
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_EMPLOYEES_KEY, JSON.stringify(employees));
+    } catch (e) {
+      console.warn('Storage sync failed for employees', e);
+    }
+  }, [employees]);
+
+  // Tab & Filters
   const [activeTab, setActiveTab] = useState('all');
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedDept, setSelectedDept] = useState('all');
   const [selectedBranch, setSelectedBranch] = useState('all');
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
-  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
-  const [editingEmployee, setEditingEmployee] = useState<EmployeeItem | null>(null);
-  const [drawerEmployee, setDrawerEmployee] = useState<EmployeeItem | null>(null);
-  const [departmentsList, setDepartmentsList] = useState<any[]>([]);
-  const [designationsList, setDesignationsList] = useState<any[]>([]);
-  const [dashboardSummary, setDashboardSummary] = useState({
-    totalEmployees: 0,
-    activeEmployees: 0,
-    employeesOnLeave: 0,
-    totalDepartments: 0,
-    workforceGrowth: '+18% MoM • verified',
-    activePercentage: '100% Active',
+  const [isAddDeptModalOpen, setIsAddDeptModalOpen] = useState(false);
+  const [deptForm] = Form.useForm();
+
+  // Selected Employee for 360-Degree Profile & Records Drawer
+  const [selectedEmployee, setSelectedEmployee] = useState<EmployeeItem | null>(null);
+  const [profileDrawerTab, setProfileDrawerTab] = useState('overview');
+
+  // Manual Salary Entry Modal State for Employee
+  const [isSalaryModalOpen, setIsSalaryModalOpen] = useState(false);
+  const [salaryEmployee, setSalaryEmployee] = useState<EmployeeItem | null>(null);
+  const [salaryForm] = Form.useForm();
+  const [salaryCalc, setSalaryCalc] = useState({
+    grossSalary: 0,
+    totalDeductions: 0,
+    netPay: 0,
   });
 
   const [form] = Form.useForm();
-  const [editForm] = Form.useForm();
 
-  // Load live data from PostgreSQL via NestJS backend
-  const fetchData = useCallback(async () => {
-    setLoading(true);
-    try {
-      const [empRes, summaryRes, depts, desigs] = await Promise.all([
-        employeeService.getAll(),
-        employeeService.getDashboardSummary(),
-        employeeService.getDepartments(),
-        employeeService.getDesignations(),
-      ]);
+  // Handle salary form changes for live calculation
+  const handleSalaryValuesChange = (_: any, allValues: any) => {
+    const basic = Number(allValues.basicSalary) || 0;
+    const hra = Number(allValues.hra) || 0;
+    const allowances = Number(allValues.allowances) || 0;
+    const overtime = Number(allValues.overtime) || 0;
+    const bonus = Number(allValues.bonus) || 0;
 
-      if (empRes && empRes.items) {
-        setEmployees(empRes.items);
-      }
-      if (summaryRes) {
-        setDashboardSummary(summaryRes);
-      }
-      if (depts && Array.isArray(depts)) {
-        setDepartmentsList(depts);
-      }
-      if (desigs && Array.isArray(desigs)) {
-        setDesignationsList(desigs);
-      }
-    } catch (err) {
-      console.error('Error fetching employee records:', err);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+    const advance = Number(allValues.advanceDeduction) || 0;
+    const pf = Number(allValues.pfDeduction) || 0;
+    const esi = Number(allValues.esiDeduction) || 0;
+    const tax = Number(allValues.taxDeduction) || 0;
+    const other = Number(allValues.otherDeductions) || 0;
 
-  useEffect(() => {
-    fetchData();
-  }, [fetchData]);
+    const gross = basic + hra + allowances + overtime + bonus;
+    const deductions = advance + pf + esi + tax + other;
+    const net = Math.max(0, gross - deductions);
 
-  // Filtered employees from real data
-  const filtered = employees.filter((emp) => {
-    const matchesSearch =
-      emp.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      emp.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      emp.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      emp.designation.toLowerCase().includes(searchTerm.toLowerCase());
-
-    const matchesTab =
-      activeTab === 'all'
-        ? true
-        : activeTab === 'active'
-        ? emp.status === 'Active'
-        : activeTab === 'inactive'
-        ? emp.status === 'Inactive'
-        : activeTab === 'onleave'
-        ? emp.status === 'On Leave'
-        : true;
-
-    const matchesDept = selectedDept === 'all' || emp.department === selectedDept;
-    const matchesBranch = selectedBranch === 'all' || emp.branch === selectedBranch;
-
-    return matchesSearch && matchesTab && matchesDept && matchesBranch;
-  });
-
-  // Add Employee directly to PostgreSQL & Auto Create Account
-  const handleAddEmployee = async (values: any) => {
-    try {
-      message.loading({ content: 'Enrolling employee & generating credentials...', key: 'empAdd' });
-      const nextCode = `EMP-00${employees.length + 1}`;
-      const nameParts = (values.name || 'Employee').trim().split(' ');
-      const firstName = nameParts[0] || 'Employee';
-      const lastName = nameParts.slice(1).join(' ') || '';
-
-      await employeeService.create({
-        employeeCode: nextCode,
-        firstName,
-        lastName,
-        email: values.email.trim(),
-        phone: values.phone || '+91 98400 00000',
-        hireDate: new Date().toISOString().split('T')[0],
-        employeeType: 'FULL_TIME',
-        status: values.status === 'Inactive' ? 'INACTIVE' : 'ACTIVE',
-      });
-
-      message.success({ content: `Employee ${values.name} enrolled successfully! Login ID: ${nextCode}`, key: 'empAdd' });
-      setIsAddModalOpen(false);
-      form.resetFields();
-      await fetchData();
-    } catch (err: any) {
-      message.error({ content: err?.response?.data?.message || 'Failed to enroll employee', key: 'empAdd' });
-    }
-  };
-
-  // Edit Employee
-  const handleOpenEdit = (emp: EmployeeItem) => {
-    setEditingEmployee(emp);
-    editForm.setFieldsValue({
-      name: emp.name,
-      email: emp.email,
-      phone: emp.phone,
-      department: emp.department,
-      designation: emp.designation,
-      branch: emp.branch,
-      status: emp.status,
-    });
-    setIsEditModalOpen(true);
-  };
-
-  const handleSaveEdit = async (values: any) => {
-    if (!editingEmployee) return;
-    try {
-      message.loading({ content: 'Updating employee...', key: 'empEdit' });
-      const nameParts = (values.name || '').trim().split(' ');
-      const firstName = nameParts[0] || '';
-      const lastName = nameParts.slice(1).join(' ') || '';
-
-      await employeeService.update(editingEmployee.id, {
-        firstName,
-        lastName,
-        email: values.email,
-        phone: values.phone,
-        status: values.status === 'Active' ? 'ACTIVE' : 'INACTIVE',
-      });
-
-      message.success({ content: `Employee ${values.name} updated successfully!`, key: 'empEdit' });
-      setIsEditModalOpen(false);
-      await fetchData();
-    } catch (err: any) {
-      message.error({ content: err?.response?.data?.message || 'Failed to update employee', key: 'empEdit' });
-    }
-  };
-
-  // Delete / Deactivate Employee
-  const handleDeleteEmployee = async (emp: EmployeeItem) => {
-    Modal.confirm({
-      title: `Deactivate ${emp.name}?`,
-      content: 'This will disable employee portal login access while safely preserving all historical service records.',
-      okText: 'Deactivate',
-      okType: 'danger',
-      cancelText: 'Cancel',
-      onOk: async () => {
-        try {
-          await employeeService.remove(emp.id);
-          message.success(`Employee ${emp.name} deactivated.`);
-          await fetchData();
-        } catch (err) {
-          message.error('Failed to deactivate employee');
-        }
-      },
+    setSalaryCalc({
+      grossSalary: gross,
+      totalDeductions: deductions,
+      netPay: net,
     });
   };
 
-  const handleExportRoster = () => {
-    const csvHeader = 'Employee ID,Name,Email,Phone,Department,Designation,Branch,Status,Joining Date\n';
-    const csvRows = filtered
-      .map(
-        (e) =>
-          `"${e.empId || e.id}","${e.name}","${e.email}","${e.phone}","${e.department}","${e.designation}","${e.branch}","${e.status}","${e.joiningDate}"`
-      )
-      .join('\n');
-    const blob = new Blob([csvHeader + csvRows], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.setAttribute('download', `Employee_Roster_${new Date().toISOString().split('T')[0]}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    message.success('Actual employee roster exported as CSV / Excel');
+  // Open manual salary modal for employee
+  const handleOpenSalaryModal = (emp?: EmployeeItem) => {
+    const target = emp || selectedEmployee || employees[0];
+    setSalaryEmployee(target);
+    const numericSalary = Number(target.salary.replace(/[^0-9]/g, '')) || 50000;
+    const basic = Math.round(numericSalary * 0.55);
+    const hra = Math.round(numericSalary * 0.25);
+    const allowances = Math.round(numericSalary * 0.20);
+    const pf = Math.round(basic * 0.12);
+    const esi = basic < 21000 ? Math.round(basic * 0.0075) : 0;
+    const tax = basic > 50000 ? Math.round(basic * 0.1) : 0;
+    const advance = Number((target as any).advanceBalance || 0);
+    const totalQuota = Number((target as any).totalLeaveQuota ?? 12);
+    const leavesTaken = Number((target as any).leavesTaken ?? (target.status === 'On Leave' ? 5 : 2));
+    const extraLeaveDays = Math.max(0, leavesTaken - totalQuota);
+    const lopDeduction = extraLeaveDays > 0 ? extraLeaveDays * Math.round(numericSalary / 30) : 0;
+
+    salaryForm.setFieldsValue({
+      empId: target.id,
+      month: 'November 2026',
+      basicSalary: basic,
+      hra: hra,
+      allowances: allowances,
+      overtime: 0,
+      bonus: 0,
+      advanceDeduction: advance,
+      pfDeduction: pf,
+      esiDeduction: esi,
+      taxDeduction: tax,
+      extraLeaveDays: extraLeaveDays,
+      otherDeductions: lopDeduction,
+      remarks: 'Manually logged from Employee Management',
+    });
+
+    const gross = basic + hra + allowances;
+    const deductions = advance + pf + esi + tax + lopDeduction;
+    setSalaryCalc({
+      grossSalary: gross,
+      totalDeductions: deductions,
+      netPay: Math.max(0, gross - deductions),
+    });
+
+    setIsSalaryModalOpen(true);
   };
 
-  const kpis = [
-    {
-      title: 'Total Workforce',
-      value: dashboardSummary.totalEmployees || employees.length,
-      growth: dashboardSummary.workforceGrowth || '+18% MoM • verified',
-      icon: <Users size={18} color="#7544D6" />,
-      iconBg: '#F3E8FF',
-      borderColor: '#ECE8F6',
-      growthColor: '#7544D6',
-    },
-    {
-      title: 'Active Personnel',
-      value: dashboardSummary.activeEmployees || employees.filter((e) => e.status === 'Active').length,
-      growth: dashboardSummary.activePercentage || `${Math.round((employees.filter((e) => e.status === 'Active').length / (employees.length || 1)) * 100)}% Active • verified`,
-      icon: <CheckCircle size={18} color="#0D9488" />,
-      iconBg: '#E6FFFA',
-      borderColor: '#CCFBF1',
-      growthColor: '#0D9488',
-    },
-    {
-      title: 'On Leave',
-      value: dashboardSummary.employeesOnLeave || employees.filter((e) => e.status === 'On Leave').length,
-      growth: 'Planned Leave • verified',
-      icon: <Clock size={18} color="#D97706" />,
-      iconBg: '#FEF3C7',
-      borderColor: '#FDE68A',
-      growthColor: '#D97706',
-    },
-    {
-      title: 'Departments',
-      value: dashboardSummary.totalDepartments || (departmentsList.length > 0 ? departmentsList.length : 4),
-      growth: `${dashboardSummary.totalDepartments || 4} Key Divisions • verified`,
-      icon: <Boxes size={18} color="#2563EB" />,
-      iconBg: '#EFF6FF',
-      borderColor: '#BFDBFE',
-      growthColor: '#2563EB',
-    },
-  ];
+  // Save manual salary entry to Payroll Store
+  const handleSaveSalaryEntry = (status: 'Draft' | 'Pending Approval') => {
+    salaryForm.validateFields().then((values) => {
+      const targetEmp = employees.find((e) => e.id === values.empId) || salaryEmployee;
+      const empName = targetEmp ? targetEmp.name : values.empId;
 
-  return (
-    <div
-      style={{
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 18,
-        minHeight: '100%',
-        paddingBottom: 24,
-      }}
-    >
-      {/* 1. Header Bar matching modern deep purple ERP style */}
-      <div
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          flexWrap: 'wrap',
-          rowGap: 14,
-          columnGap: 20,
-          padding: '14px 20px',
-          background: 'linear-gradient(135deg, rgba(255, 255, 255, 0.95) 0%, rgba(248, 245, 254, 0.9) 100%)',
-          borderRadius: 18,
-          border: '1px solid #EAE4F5',
-          boxShadow: '0 4px 20px rgba(84, 33, 168, 0.04)',
-          backdropFilter: 'blur(8px)',
-          width: '100%',
-          boxSizing: 'border-box',
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 14, minWidth: 260, flex: '1 1 auto' }}>
+      const basic = Number(values.basicSalary) || 0;
+      const hra = Number(values.hra) || 0;
+      const allowances = Number(values.allowances) || 0;
+      const overtime = Number(values.overtime) || 0;
+      const bonus = Number(values.bonus) || 0;
+
+      const advance = Number(values.advanceDeduction) || 0;
+      const pf = Number(values.pfDeduction) || 0;
+      const esi = Number(values.esiDeduction) || 0;
+      const tax = Number(values.taxDeduction) || 0;
+      const other = Number(values.otherDeductions) || 0;
+
+      const gross = basic + hra + allowances + overtime + bonus;
+      const deductions = advance + pf + esi + tax + other;
+      const net = Math.max(0, gross - deductions);
+
+      // Read existing payroll
+      let existingPayroll: any[] = [];
+      try {
+        const raw = localStorage.getItem(STORAGE_PAYROLL_KEY);
+        existingPayroll = raw ? JSON.parse(raw) : [];
+      } catch (e) {
+        existingPayroll = [];
+      }
+
+      // Duplicate check
+      const duplicateIndex = existingPayroll.findIndex(
+        (p: any) => p.empId === values.empId && p.month.toLowerCase() === values.month.toLowerCase()
+      );
+
+      const newRecord: PayrollItem = {
+        key: duplicateIndex >= 0 ? existingPayroll[duplicateIndex].key : String(Date.now()),
+        empId: values.empId,
+        name: empName,
+        department: targetEmp?.department || 'General',
+        month: values.month,
+        basicSalary: basic,
+        hra: hra,
+        allowances: allowances,
+        overtime: overtime,
+        bonus: bonus,
+        advanceDeduction: advance,
+        pfDeduction: pf,
+        esiDeduction: esi,
+        taxDeduction: tax,
+        otherDeductions: other,
+        grossSalary: gross,
+        totalDeductions: deductions,
+        netPayable: net,
+        status: status,
+        remarks: values.remarks,
+        entryType: 'Manual Entry',
+        submittedAt: dayjs().format('hh:mm A'),
+      };
+
+      if (duplicateIndex >= 0) {
+        existingPayroll[duplicateIndex] = newRecord;
+      } else {
+        existingPayroll.unshift(newRecord);
+      }
+
+      localStorage.setItem(STORAGE_PAYROLL_KEY, JSON.stringify(existingPayroll));
+      message.success(
+        status === 'Draft'
+          ? `Salary for ${empName} saved as Draft in Payroll Suite!`
+          : `Salary for ${empName} submitted for HR Approval in Payroll Suite!`
+      );
+      setIsSalaryModalOpen(false);
+      if (status === 'Pending Approval') {
+        navigate('/app/hr/payroll');
+      }
+    }).catch((err) => {
+      console.error('Salary validation failed:', err);
+      message.error('Please fill all required salary fields before submitting.');
+    });
+  };
+
+  // Filtered employee roster
+  const filteredEmployees = useMemo(() => {
+    return employees.filter((emp) => {
+      const matchesSearch =
+        emp.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        emp.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        emp.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        emp.designation.toLowerCase().includes(searchTerm.toLowerCase());
+
+      const matchesTab =
+        activeTab === 'all'
+          ? true
+          : activeTab === 'active'
+          ? emp.status === 'Active'
+          : activeTab === 'inactive'
+          ? emp.status === 'Inactive'
+          : activeTab === 'onleave'
+          ? emp.status === 'On Leave'
+          : true;
+
+      const matchesDept = selectedDept === 'all' || emp.department === selectedDept;
+      const matchesBranch = selectedBranch === 'all' || emp.branch === selectedBranch;
+
+      return matchesSearch && matchesTab && matchesDept && matchesBranch;
+    });
+  }, [employees, searchTerm, activeTab, selectedDept, selectedBranch]);
+
+  // Handle Add Employee
+  const handleAddEmployee = (values: any) => {
+    const newEmp: EmployeeItem = {
+      key: String(Date.now()),
+      id: values.id?.trim() || `EMP-00${employees.length + 1}`,
+      name: values.name,
+      email: values.email,
+      phone: values.phone,
+      department: values.department,
+      designation: values.designation,
+      branch: values.branch,
+      status: values.status || 'Active',
+      joiningDate: values.joiningDate || new Date().toISOString().split('T')[0],
+      salary: values.salary ? `₹${Number(values.salary).toLocaleString()}` : '₹50,000',
+      avatarColor: '#6E56CF',
+      ...(values.leavesTaken !== undefined ? { leavesTaken: Number(values.leavesTaken) } : {}),
+      ...(values.permissionsUsed !== undefined ? { permissionsUsed: Number(values.permissionsUsed) } : {}),
+    } as any;
+    setEmployees([newEmp, ...employees]);
+    message.success(`Employee ${values.name} enrolled successfully!`);
+    setIsAddModalOpen(false);
+    form.resetFields();
+  };
+
+  // Helper: Get Tasks for specific Employee
+  const getEmployeeTasks = (emp: EmployeeItem) => {
+    return tasks.filter(
+      (t) =>
+        t.assignedToId === emp.id ||
+        t.assignedToName?.toLowerCase().includes(emp.name.toLowerCase()) ||
+        t.assignedToEmail?.toLowerCase() === emp.email.toLowerCase()
+    );
+  };
+
+  // Helper: Get Attendance Records for specific Employee
+  const getEmployeeAttendance = (emp: EmployeeItem) => {
+    return attendanceRecords.filter(
+      (a) =>
+        a.empId === emp.id ||
+        a.empName?.toLowerCase().includes(emp.name.toLowerCase())
+    );
+  };
+
+  // Main Roster Table Columns with Integrated Task & Attendance Quick Metrics
+  const columns = [
+    {
+      title: 'Employee ID',
+      dataIndex: 'id',
+      key: 'id',
+      width: 110,
+      render: (text: string) => (
+        <span
+          style={{
+            fontWeight: 800,
+            color: '#4F46E5',
+            fontFamily: 'monospace',
+            backgroundColor: '#EEF2FF',
+            padding: '3px 8px',
+            borderRadius: 6,
+            border: '1px solid #C7D2FE',
+            fontSize: 12,
+          }}
+        >
+          {text}
+        </span>
+      ),
+    },
+    {
+      title: 'Employee Profile',
+      dataIndex: 'name',
+      key: 'name',
+      render: (name: string, r: EmployeeItem) => (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           <div
             style={{
-              width: 42,
-              height: 42,
-              borderRadius: 12,
-              background: 'linear-gradient(135deg, #7544D6 0%, #5421A8 100%)',
+              width: 38,
+              height: 38,
+              borderRadius: '50%',
+              backgroundColor: r.avatarColor || '#6E56CF',
+              color: '#FFFFFF',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              boxShadow: '0 4px 12px rgba(84, 33, 168, 0.28)',
-              flexShrink: 0,
+              fontWeight: 800,
+              fontSize: 15,
+              boxShadow: '0 2px 6px rgba(0,0,0,0.1)',
             }}
           >
-            <Users size={22} color="#FFFFFF" />
+            {name.charAt(0)}
           </div>
           <div>
-            <h1
-              style={{
-                fontSize: 20,
-                fontWeight: 800,
-                color: '#211044',
-                margin: 0,
-                letterSpacing: '-0.3px',
-                lineHeight: 1.25,
-              }}
-            >
-              Employee Management
-            </h1>
-            <p
-              style={{
-                fontSize: 12,
-                color: '#6B7280',
-                margin: '3px 0 0 0',
-                lineHeight: 1.3,
-              }}
-            >
-              Comprehensive employee profiles, organizational hierarchy, branch assignments, and records.
-            </p>
+            <div style={{ fontWeight: 700, color: '#0F172A', fontSize: 13.5 }}>{name}</div>
+            <div style={{ fontSize: 11.5, color: '#64748B' }}>{r.email}</div>
           </div>
         </div>
-
-        {/* Action Controls */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', flexShrink: 0 }}>
-          <Button
-            icon={<Download size={14} />}
-            onClick={handleExportRoster}
-            style={{
-              borderRadius: 20,
-              fontWeight: 600,
-              fontSize: 12,
-              borderColor: '#ECE8F6',
-              color: '#4B5563',
-              height: 38,
-              padding: '0 16px',
-              backgroundColor: '#FFFFFF',
-              boxShadow: '0 2px 6px rgba(0,0,0,0.02)',
-            }}
-          >
-            Export
-          </Button>
-
-          <Button
-            type="primary"
-            icon={<UserPlus size={15} />}
-            onClick={() => setIsAddModalOpen(true)}
-            style={{
-              background: 'linear-gradient(135deg, #7544D6 0%, #5421A8 100%)',
-              border: 'none',
-              borderRadius: 22,
-              fontWeight: 700,
-              fontSize: 12.5,
-              height: 38,
-              padding: '0 18px',
-              boxShadow: '0 4px 14px rgba(84, 33, 168, 0.35)',
-              display: 'flex',
-              alignItems: 'center',
-              gap: 6,
-            }}
-          >
-            Add Employee
-          </Button>
+      ),
+    },
+    {
+      title: 'Department & Role',
+      key: 'deptRole',
+      render: (_: any, r: EmployeeItem) => (
+        <div>
+          <Tag color="purple" style={{ fontWeight: 650, borderRadius: 4 }}>{r.department}</Tag>
+          <div style={{ fontSize: 11.5, color: '#475569', marginTop: 2, fontWeight: 500 }}>{r.designation}</div>
         </div>
-      </div>
+      ),
+    },
+    {
+      title: 'Branch',
+      dataIndex: 'branch',
+      key: 'branch',
+      render: (b: string) => (
+        <Space orientation="horizontal" size={4}>
+          <MapPin size={13} color="#64748B" />
+          <span style={{ fontSize: 12.5, color: '#334155', fontWeight: 500 }}>{b}</span>
+        </Space>
+      ),
+    },
+    {
+      title: 'Assigned Tasks',
+      key: 'tasksSummary',
+      render: (_: any, r: EmployeeItem) => {
+        const empTasks = getEmployeeTasks(r);
+        const inProgress = empTasks.filter((t) => t.status === 'In Progress').length;
+        const completed = empTasks.filter((t) => t.status === 'Completed').length;
+        const total = empTasks.length;
 
-      {/* 2. Top KPI Cards */}
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))',
-          gap: 14,
-          width: '100%',
-        }}
-      >
-        {kpis.map((kpi, idx) => (
+        return (
           <div
-            key={idx}
-            style={{
-              backgroundColor: '#FFFFFF',
-              border: `1px solid ${kpi.borderColor}`,
-              borderRadius: 16,
-              padding: '16px 18px',
-              boxShadow: '0 2px 10px rgba(0,0,0,0.03)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              transition: 'transform 0.15s ease, box-shadow 0.15s ease',
+            onClick={() => {
+              setSelectedEmployee(r);
+              setProfileDrawerTab('tasks');
             }}
+            style={{ cursor: 'pointer' }}
           >
-            <div>
-              <div
-                style={{
-                  fontSize: 11,
-                  fontWeight: 700,
-                  color: '#6B7280',
-                  textTransform: 'uppercase',
-                  letterSpacing: '0.6px',
-                  marginBottom: 4,
-                }}
-              >
-                {kpi.title}
-              </div>
-              <div
-                style={{
-                  fontSize: 26,
-                  fontWeight: 900,
-                  color: '#111827',
-                  lineHeight: 1.1,
-                  fontFamily: 'Inter, system-ui, sans-serif',
-                }}
-              >
-                {kpi.value}
-              </div>
-              <div
-                style={{
-                  fontSize: 11,
-                  fontWeight: 700,
-                  color: kpi.growthColor,
-                  marginTop: 6,
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 4,
-                }}
-              >
-                <span>{kpi.growth}</span>
-              </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              <span style={{ fontWeight: 800, fontSize: 13, color: '#0F172A' }}>{total} Tasks</span>
+              {inProgress > 0 && (
+                <Tag color="processing" style={{ fontSize: 10, padding: '0 5px', borderRadius: 10 }}>
+                  {inProgress} active
+                </Tag>
+              )}
             </div>
-            <div
-              style={{
-                width: 44,
-                height: 44,
-                borderRadius: '50%',
-                background: kpi.iconBg,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                boxShadow: '0 4px 12px rgba(0,0,0,0.05)',
-                flexShrink: 0,
-              }}
-            >
-              {kpi.icon}
+            <div style={{ fontSize: 11, color: '#16A34A', fontWeight: 600 }}>
+              {completed} of {total} completed
             </div>
           </div>
-        ))}
-      </div>
+        );
+      },
+    },
+    {
+      title: 'Attendance Status',
+      key: 'attendanceSummary',
+      render: (_: any, r: EmployeeItem) => {
+        const empAtt = getEmployeeAttendance(r);
+        const latestAtt = empAtt[0];
+        const status = latestAtt?.status || (r.status === 'On Leave' ? 'On Leave' : 'Present');
+        const isPresent = status === 'Present';
 
-      {/* 3. Main Directory Table Card with Custom Deep Purple Header */}
-      <div
+        return (
+          <div
+            onClick={() => {
+              setSelectedEmployee(r);
+              setProfileDrawerTab('attendance');
+            }}
+            style={{ cursor: 'pointer' }}
+          >
+            <Tag
+              color={isPresent ? 'success' : status === 'On Leave' ? 'warning' : 'default'}
+              style={{ fontWeight: 750, borderRadius: 12, padding: '1px 8px' }}
+            >
+              ● {status}
+            </Tag>
+            <div style={{ fontSize: 11, color: '#64748B', marginTop: 2 }}>
+              {latestAtt ? `In: ${latestAtt.punchIn}` : 'Punch tracking active'}
+            </div>
+          </div>
+        );
+      },
+    },
+    {
+      title: 'Leave Balance',
+      key: 'leaveBalance',
+      render: (_: any, r: EmployeeItem) => {
+        const totalQuota = (r as any).totalLeaveQuota ?? 12;
+        const taken = (r as any).leavesTaken ?? (r.status === 'On Leave' ? 5 : 2);
+        const remaining = Math.max(0, totalQuota - taken);
+        return (
+          <div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              <Tag color="orange" style={{ fontWeight: 700, borderRadius: 10, margin: 0 }}>
+                {taken} Taken
+              </Tag>
+              <Tag color="green" style={{ fontWeight: 700, borderRadius: 10, margin: 0 }}>
+                {remaining} Left
+              </Tag>
+            </div>
+            <div style={{ fontSize: 11, color: '#64748B', marginTop: 2 }}>
+              Quota: {totalQuota} days/yr
+            </div>
+          </div>
+        );
+      },
+    },
+    {
+      title: 'Permissions (Max 4)',
+      key: 'permissionsBalance',
+      render: (_: any, r: EmployeeItem) => {
+        const maxPerms = 4;
+        const used = (r as any).permissionsUsed ?? (r.status === 'On Leave' ? 3 : 1);
+        const left = Math.max(0, maxPerms - used);
+        return (
+          <div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              <Tag color={used >= maxPerms ? 'red' : 'blue'} style={{ fontWeight: 700, borderRadius: 10, margin: 0 }}>
+                {used} / {maxPerms} Used
+              </Tag>
+              <Tag color={left === 0 ? 'default' : 'cyan'} style={{ fontWeight: 700, borderRadius: 10, margin: 0 }}>
+                {left} Left
+              </Tag>
+            </div>
+            <div style={{ fontSize: 11, color: '#64748B', marginTop: 2 }}>
+              Monthly limit: 4
+            </div>
+          </div>
+        );
+      },
+    },
+    {
+      title: 'Status',
+      dataIndex: 'status',
+      key: 'status',
+      render: (st: string) => {
+        const color = st === 'Active' ? 'green' : st === 'On Leave' ? 'gold' : 'default';
+        return <Tag color={color} style={{ fontWeight: 700 }}>{st}</Tag>;
+      },
+    },
+    {
+      title: 'Actions',
+      key: 'actions',
+      render: (_: any, record: EmployeeItem) => (
+        <Space orientation="horizontal" size={6}>
+          <Tooltip title="View Complete 360° Profile (Tasks & Attendance)">
+            <Button
+              size="small"
+              type="primary"
+              ghost
+              style={{
+                borderRadius: 8,
+                fontWeight: 700,
+                color: '#6E56CF',
+                borderColor: '#C4B5FD',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 4,
+              }}
+              onClick={() => {
+                setSelectedEmployee(record);
+                setProfileDrawerTab('overview');
+              }}
+            >
+              <Eye size={13} />
+              <span>Details</span>
+            </Button>
+          </Tooltip>
+          <Tooltip title="Post Manual Salary Entry for this Employee">
+            <Button
+              size="small"
+              type="default"
+              style={{
+                borderRadius: 8,
+                fontWeight: 700,
+                color: '#059669',
+                borderColor: '#A7F3D0',
+                backgroundColor: '#F0FDF4',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 4,
+              }}
+              onClick={() => handleOpenSalaryModal(record)}
+            >
+              <CreditCard size={13} />
+              <span>Salary</span>
+            </Button>
+          </Tooltip>
+          <Tooltip title="Deactivate / Toggle Status">
+            <Button
+              size="small"
+              type="text"
+              danger
+              icon={<Trash2 size={14} />}
+              onClick={() => {
+                setEmployees(
+                  employees.map((e) =>
+                    e.id === record.id
+                      ? { ...e, status: e.status === 'Active' ? 'Inactive' : 'Active' }
+                      : e
+                  )
+                );
+                message.success(`Status updated for ${record.name}`);
+              }}
+            />
+          </Tooltip>
+        </Space>
+      ),
+    },
+  ];
+
+  // Specific employee's tasks and attendance
+  const currentEmpTasks = useMemo(() => {
+    return selectedEmployee ? getEmployeeTasks(selectedEmployee) : [];
+  }, [selectedEmployee, tasks]);
+
+  const currentEmpAttendance = useMemo(() => {
+    return selectedEmployee ? getEmployeeAttendance(selectedEmployee) : [];
+  }, [selectedEmployee, attendanceRecords]);
+
+  return (
+    <div style={{ padding: '4px 0' }}>
+      <PageHeader
+        title="Employee Management"
+        subtitle="Manage complete employee directory, personal records, assigned tasks, and real-time attendance logs."
+        extra={
+          <Space wrap size={[8, 8]}>
+            <Button
+              icon={<Clock size={15} />}
+              onClick={() => navigate('/app/hr/attendance')}
+              style={{ fontWeight: 650, borderRadius: 8 }}
+            >
+              Attendance Desk
+            </Button>
+            <Button
+              icon={<CreditCard size={15} color="#4F46E5" />}
+              onClick={() => handleOpenSalaryModal()}
+              style={{
+                borderRadius: 8,
+                fontWeight: 700,
+                color: '#4F46E5',
+                borderColor: '#C7D2FE',
+                backgroundColor: '#EEF2FF',
+              }}
+            >
+              Manual Salary Entry
+            </Button>
+            <Button
+              icon={<Download size={15} />}
+              onClick={() => message.success('Employee master roster exported successfully')}
+              style={{ borderRadius: 8 }}
+            >
+              Export
+            </Button>
+            <Button
+              type="primary"
+              icon={<UserPlus size={15} />}
+              style={{
+                backgroundColor: '#6E56CF',
+                borderColor: '#6E56CF',
+                borderRadius: 8,
+                fontWeight: 700,
+              }}
+              onClick={() => setIsAddModalOpen(true)}
+            >
+              Add Employee
+            </Button>
+          </Space>
+        }
+      />
+
+      {/* KPI Summary Cards */}
+      <Row gutter={[16, 16]} style={{ marginBottom: 20 }}>
+        <Col xs={12} sm={6}>
+          <div
+
+            style={{
+              padding: '20px 24px',
+              borderRadius: 16,
+              backgroundColor: '#F5F3FF', backgroundImage: 'linear-gradient(135deg, #F5F3FF 0%, #EDE9FE 100%)',
+              boxShadow: '0 4px 18px rgba(110, 86, 207, 0.12)',
+              border: '1px solid #DDD6FE',
+            }}
+          >
+            <Statistic
+              title={<span style={{ fontSize: 13, color: '#5B21B6', fontWeight: 700 }}>Total Workforce</span>}
+              value={employees.length}
+              prefix={<Users size={18} color="#6E56CF" style={{ marginRight: 6 }} />}
+              valueStyle={{ fontWeight: 800, color: '#4C1D95' }}
+            />
+          </div>
+        </Col>
+        <Col xs={12} sm={6}>
+          <div
+
+            style={{
+              padding: '20px 24px',
+              borderRadius: 16,
+              backgroundColor: '#ECFDF5', backgroundImage: 'linear-gradient(135deg, #ECFDF5 0%, #D1FAE5 100%)',
+              boxShadow: '0 4px 18px rgba(16, 185, 129, 0.12)',
+              border: '1px solid #A7F3D0',
+            }}
+          >
+            <Statistic
+              title={<span style={{ fontSize: 13, color: '#065F46', fontWeight: 700 }}>Active Personnel</span>}
+              value={employees.filter((e) => e.status === 'Active').length}
+              prefix={<CheckCircle size={18} color="#10B981" style={{ marginRight: 6 }} />}
+              valueStyle={{ fontWeight: 800, color: '#047857' }}
+            />
+          </div>
+        </Col>
+        <Col xs={12} sm={6}>
+          <div
+
+            style={{
+              padding: '20px 24px',
+              borderRadius: 16,
+              backgroundColor: '#EFF6FF', backgroundImage: 'linear-gradient(135deg, #EFF6FF 0%, #DBEAFE 100%)',
+              boxShadow: '0 4px 18px rgba(59, 130, 246, 0.12)',
+              border: '1px solid #BFDBFE',
+            }}
+          >
+            <Statistic
+              title={<span style={{ fontSize: 13, color: '#1E40AF', fontWeight: 700 }}>Total Active Tasks</span>}
+              value={tasks.filter((t) => t.status !== 'Completed').length}
+              prefix={<CheckSquare size={18} color="#3B82F6" style={{ marginRight: 6 }} />}
+              valueStyle={{ fontWeight: 800, color: '#1D4ED8' }}
+            />
+          </div>
+        </Col>
+        <Col xs={12} sm={6}>
+          <div
+
+            style={{
+              padding: '20px 24px',
+              borderRadius: 16,
+              backgroundColor: '#FFFBEB', backgroundImage: 'linear-gradient(135deg, #FFFBEB 0%, #FEF3C7 100%)',
+              boxShadow: '0 4px 18px rgba(245, 158, 11, 0.12)',
+              border: '1px solid #FDE68A',
+            }}
+          >
+            <Statistic
+              title={<span style={{ fontSize: 13, color: '#92400E', fontWeight: 700 }}>Today Attendance</span>}
+              value="94.2%"
+              prefix={<Clock size={18} color="#D97706" style={{ marginRight: 6 }} />}
+              valueStyle={{ fontWeight: 800, color: '#B45309' }}
+            />
+          </div>
+        </Col>
+      </Row>
+
+      {/* Main Roster & Departments Card */}
+      <Card
+        bordered={false}
         style={{
-          backgroundColor: '#FFFFFF',
-          borderRadius: 20,
-          border: '1px solid #ECE8F6',
-          boxShadow: '0 4px 20px rgba(84, 33, 168, 0.05)',
-          display: 'flex',
-          flexDirection: 'column',
+          borderRadius: 16,
+          boxShadow: '0 4px 20px rgba(0,0,0,0.04)',
+          border: '1px solid #E2E8F0',
           overflow: 'hidden',
         }}
       >
-        {/* Navigation Tabs Bar */}
-        <div style={{ padding: '8px 20px 0 20px', borderBottom: '1px solid #F5F3FB' }}>
-          <Tabs
-            activeKey={activeTab}
-            onChange={setActiveTab}
-            items={[
-              { key: 'all', label: `All Employees (${employees.length})` },
-              { key: 'active', label: `Active (${employees.filter((e) => e.status === 'Active').length})` },
-              { key: 'onleave', label: `On Leave (${employees.filter((e) => e.status === 'On Leave').length})` },
-              { key: 'inactive', label: `Inactive (${employees.filter((e) => e.status === 'Inactive').length})` },
-              { key: 'departments', label: 'Departments & Hierarchy' },
-              { key: 'designations', label: 'Designations' },
-            ]}
-          />
-        </div>
+        {/* Horizontal Navigation Tabs */}
+        <Tabs
+          activeKey={activeTab}
+          onChange={setActiveTab}
+          tabBarGutter={24}
+          items={[
+            { key: 'all', label: `All Employees (${employees.length})` },
+            { key: 'active', label: `Active (${employees.filter((e) => e.status === 'Active').length})` },
+            { key: 'onleave', label: `On Leave (${employees.filter((e) => e.status === 'On Leave').length})` },
+            { key: 'inactive', label: `Inactive (${employees.filter((e) => e.status === 'Inactive').length})` },
+            { key: 'departments', label: 'Departments & Hierarchy' },
+            { key: 'designations', label: 'Designations' },
+          ]}
+        />
 
         {activeTab !== 'departments' && activeTab !== 'designations' ? (
           <>
-            {/* Table Filters Toolbar */}
+            {/* Filter Toolbar */}
             <div
               style={{
                 display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                padding: '16px 20px 14px',
                 flexWrap: 'wrap',
                 gap: 12,
+                margin: '16px 0 20px 0',
+                alignItems: 'center',
+                justifyContent: 'space-between',
               }}
             >
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-                <div
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    background: '#FFFFFF',
-                    border: '1px solid #E5E7EB',
-                    borderRadius: 20,
-                    padding: '6px 14px',
-                    width: 280,
-                    boxShadow: '0 1px 3px rgba(0,0,0,0.03)',
-                  }}
-                >
-                  <Search size={14} color="#7544D6" style={{ marginRight: 8, flexShrink: 0 }} />
-                  <input
-                    placeholder="Search by ID, name, email, design..."
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                    style={{
-                      border: 'none',
-                      outline: 'none',
-                      background: 'transparent',
-                      fontSize: 12.5,
-                      color: '#1F2937',
-                      width: '100%',
-                    }}
-                  />
-                </div>
-
+              <Space wrap size={12}>
+                <Input
+                  prefix={<Search size={15} color="#8C89A0" />}
+                  placeholder="Search by ID, name, email, designation..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  style={{ width: 280, borderRadius: 8 }}
+                />
                 <Select
                   value={selectedDept}
                   onChange={setSelectedDept}
-                  style={{ width: 180, height: 36 }}
+                  style={{ width: 190 }}
                   options={[
                     { value: 'all', label: 'All Departments' },
                     { value: 'Executive Management', label: 'Executive Management' },
@@ -555,11 +854,10 @@ export const EmployeeManagementPage: React.FC = () => {
                     { value: 'Accounts & Finance', label: 'Accounts & Finance' },
                   ]}
                 />
-
                 <Select
                   value={selectedBranch}
                   onChange={setSelectedBranch}
-                  style={{ width: 160, height: 36 }}
+                  style={{ width: 160 }}
                   options={[
                     { value: 'all', label: 'All Branches' },
                     { value: 'Chennai HQ', label: 'Chennai HQ' },
@@ -567,681 +865,153 @@ export const EmployeeManagementPage: React.FC = () => {
                     { value: 'Madurai Depot', label: 'Madurai Depot' },
                   ]}
                 />
-
-                {(searchTerm || selectedDept !== 'all' || selectedBranch !== 'all') && (
-                  <Button
-                    onClick={() => {
-                      setSearchTerm('');
-                      setSelectedDept('all');
-                      setSelectedBranch('all');
-                    }}
-                    style={{
-                      height: 36,
-                      borderRadius: 18,
-                      fontSize: 11.5,
-                      fontWeight: 600,
-                      color: '#6B7280',
-                    }}
-                  >
-                    Clear
-                  </Button>
-                )}
-              </div>
-
-              <div style={{ fontSize: 12, color: '#6B7280', fontWeight: 600 }}>
-                Showing <strong style={{ color: '#5421A8' }}>{filtered.length}</strong> of{' '}
-                <strong style={{ color: '#111827' }}>{employees.length}</strong> personnel
-              </div>
+              </Space>
+              <Text type="secondary" style={{ fontSize: 13, fontWeight: 500 }}>
+                Showing <strong>{filteredEmployees.length}</strong> of {employees.length} personnel
+              </Text>
             </div>
 
-            {/* High-Contrast Deep Purple Gradient Table */}
-            <div style={{ overflowX: 'auto', width: '100%', padding: '0 16px 16px' }}>
-              <table style={{ width: '100%', borderCollapse: 'separate', borderSpacing: 0, textAlign: 'left' }}>
-                <thead>
-                  <tr style={{ background: 'linear-gradient(135deg, #4C1D95 0%, #3B0764 100%)', color: '#FFFFFF' }}>
-                    <th
-                      style={{
-                        padding: '12px 14px',
-                        fontSize: 11,
-                        color: '#FFFFFF',
-                        fontWeight: 800,
-                        textTransform: 'uppercase',
-                        letterSpacing: '0.5px',
-                        borderTopLeftRadius: 10,
-                        borderBottomLeftRadius: 10,
-                        width: 120,
-                      }}
-                    >
-                      Employee ID
-                    </th>
-                    <th
-                      style={{
-                        padding: '12px 14px',
-                        fontSize: 11,
-                        color: '#FFFFFF',
-                        fontWeight: 800,
-                        textTransform: 'uppercase',
-                        letterSpacing: '0.5px',
-                        minWidth: 220,
-                      }}
-                    >
-                      Employee Name
-                    </th>
-                    <th
-                      style={{
-                        padding: '12px 14px',
-                        fontSize: 11,
-                        color: '#FFFFFF',
-                        fontWeight: 800,
-                        textTransform: 'uppercase',
-                        letterSpacing: '0.5px',
-                        minWidth: 180,
-                      }}
-                    >
-                      Department
-                    </th>
-                    <th
-                      style={{
-                        padding: '12px 14px',
-                        fontSize: 11,
-                        color: '#FFFFFF',
-                        fontWeight: 800,
-                        textTransform: 'uppercase',
-                        letterSpacing: '0.5px',
-                        minWidth: 160,
-                      }}
-                    >
-                      Designation
-                    </th>
-                    <th
-                      style={{
-                        padding: '12px 14px',
-                        fontSize: 11,
-                        color: '#FFFFFF',
-                        fontWeight: 800,
-                        textTransform: 'uppercase',
-                        letterSpacing: '0.5px',
-                        minWidth: 140,
-                      }}
-                    >
-                      Branch
-                    </th>
-                    <th
-                      style={{
-                        padding: '12px 14px',
-                        fontSize: 11,
-                        color: '#FFFFFF',
-                        fontWeight: 800,
-                        textTransform: 'uppercase',
-                        letterSpacing: '0.5px',
-                        width: 100,
-                        textAlign: 'center',
-                      }}
-                    >
-                      Status
-                    </th>
-                    <th
-                      style={{
-                        padding: '12px 14px',
-                        fontSize: 11,
-                        color: '#FFFFFF',
-                        fontWeight: 800,
-                        textTransform: 'uppercase',
-                        letterSpacing: '0.5px',
-                        minWidth: 110,
-                      }}
-                    >
-                      Joining Date
-                    </th>
-                    <th
-                      style={{
-                        padding: '12px 14px',
-                        fontSize: 11,
-                        color: '#FFFFFF',
-                        fontWeight: 800,
-                        textTransform: 'uppercase',
-                        letterSpacing: '0.5px',
-                        borderTopRightRadius: 10,
-                        borderBottomRightRadius: 10,
-                        width: 130,
-                        textAlign: 'center',
-                      }}
-                    >
-                      Actions
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {filtered.length === 0 ? (
-                    <tr>
-                      <td colSpan={8} style={{ textAlign: 'center', padding: '40px 20px', color: '#9CA3AF' }}>
-                        No employee records found matching your filters.
-                      </td>
-                    </tr>
-                  ) : (
-                    filtered.map((emp, index) => (
-                      <tr
-                        key={emp.key}
-                        style={{
-                          borderBottom: '1px solid #F3F4F6',
-                          backgroundColor: index % 2 === 0 ? '#FFFFFF' : '#FAFAFD',
-                          transition: 'background-color 0.15s ease',
-                        }}
-                      >
-                        {/* Employee ID */}
-                        <td style={{ padding: '12px 14px' }}>
-                          <span
-                            style={{
-                              display: 'inline-block',
-                              padding: '4px 10px',
-                              backgroundColor: '#F3E8FF',
-                              color: '#4C1D95',
-                              fontWeight: 700,
-                              fontSize: 12,
-                              borderRadius: 8,
-                            }}
-                          >
-                            {emp.empId || emp.id}
-                          </span>
-                        </td>
-
-                        {/* Employee Name & Email */}
-                        <td style={{ padding: '12px 14px' }}>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                            <div
-                              style={{
-                                width: 34,
-                                height: 34,
-                                borderRadius: '50%',
-                                backgroundColor: '#EDE9FE',
-                                color: '#4C1D95',
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                fontWeight: 700,
-                                fontSize: 13,
-                                flexShrink: 0,
-                              }}
-                            >
-                              {emp.name.charAt(0)}
-                            </div>
-                            <div>
-                              <div style={{ fontWeight: 700, color: '#1F2937', fontSize: 13 }}>{emp.name}</div>
-                              <div style={{ fontSize: 11.5, color: '#6B7280', display: 'flex', alignItems: 'center', gap: 4 }}>
-                                <Mail size={11} color="#9CA3AF" />
-                                {emp.email}
-                              </div>
-                            </div>
-                          </div>
-                        </td>
-
-                        {/* Department */}
-                        <td style={{ padding: '12px 14px' }}>
-                          <span
-                            style={{
-                              display: 'inline-block',
-                              padding: '3px 10px',
-                              backgroundColor: '#E0F2FE',
-                              color: '#0369A1',
-                              fontWeight: 600,
-                              fontSize: 11.5,
-                              borderRadius: 6,
-                            }}
-                          >
-                            {emp.department}
-                          </span>
-                        </td>
-
-                        {/* Designation */}
-                        <td style={{ padding: '12px 14px' }}>
-                          <span style={{ fontWeight: 600, color: '#374151', fontSize: 12.5 }}>{emp.designation}</span>
-                        </td>
-
-                        {/* Branch */}
-                        <td style={{ padding: '12px 14px' }}>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 5, color: '#4B5563', fontSize: 12 }}>
-                            <MapPin size={13} color="#9CA3AF" />
-                            <span>{emp.branch}</span>
-                          </div>
-                        </td>
-
-                        {/* Status */}
-                        <td style={{ padding: '12px 14px', textAlign: 'center' }}>
-                          <span
-                            style={{
-                              display: 'inline-block',
-                              padding: '3px 10px',
-                              borderRadius: 12,
-                              fontSize: 11,
-                              fontWeight: 700,
-                              backgroundColor:
-                                emp.status === 'Active'
-                                  ? '#DEF7EC'
-                                  : emp.status === 'On Leave'
-                                  ? '#FEF3C7'
-                                  : '#F3F4F6',
-                              color:
-                                emp.status === 'Active'
-                                  ? '#03543F'
-                                  : emp.status === 'On Leave'
-                                  ? '#92400E'
-                                  : '#4B5563',
-                            }}
-                          >
-                            {emp.status}
-                          </span>
-                        </td>
-
-                        {/* Joining Date */}
-                        <td style={{ padding: '12px 14px', fontSize: 12, color: '#4B5563', fontWeight: 500 }}>
-                          {emp.joiningDate}
-                        </td>
-
-                        {/* Actions */}
-                        <td style={{ padding: '12px 14px', textAlign: 'center' }}>
-                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
-                            <Tooltip title="View Profile">
-                              <button
-                                onClick={() => setDrawerEmployee(emp)}
-                                style={{
-                                  border: 'none',
-                                  background: '#FAF5FF',
-                                  color: '#7544D6',
-                                  padding: '5px 8px',
-                                  borderRadius: 6,
-                                  cursor: 'pointer',
-                                  display: 'flex',
-                                  alignItems: 'center',
-                                  justifyContent: 'center',
-                                }}
-                              >
-                                <Eye size={14} />
-                              </button>
-                            </Tooltip>
-                            <Tooltip title="Edit Profile">
-                              <button
-                                onClick={() => handleOpenEdit(emp)}
-                                style={{
-                                  border: 'none',
-                                  background: '#EEF2FF',
-                                  color: '#4F46E5',
-                                  padding: '5px 8px',
-                                  borderRadius: 6,
-                                  cursor: 'pointer',
-                                  display: 'flex',
-                                  alignItems: 'center',
-                                  justifyContent: 'center',
-                                }}
-                              >
-                                <Edit size={14} />
-                              </button>
-                            </Tooltip>
-                            <Tooltip title={emp.status === 'Active' ? 'Deactivate' : 'Activate'}>
-                              <button
-                                onClick={() => handleDeleteEmployee(emp)}
-                                style={{
-                                  border: 'none',
-                                  background: '#FEF2F2',
-                                  color: '#DC2626',
-                                  padding: '5px 8px',
-                                  borderRadius: 6,
-                                  cursor: 'pointer',
-                                  display: 'flex',
-                                  alignItems: 'center',
-                                  justifyContent: 'center',
-                                }}
-                              >
-                                <Trash2 size={14} />
-                              </button>
-                            </Tooltip>
-                          </div>
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
+            <Table
+              dataSource={filteredEmployees}
+              columns={columns}
+              pagination={{ pageSize: 8, showSizeChanger: true }}
+              scroll={{ x: 'max-content' }}
+            />
           </>
         ) : activeTab === 'departments' ? (
-          <div style={{ padding: '20px' }}>
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                marginBottom: 16,
-                flexWrap: 'wrap',
-                gap: 10,
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <div
-                  style={{
-                    width: 34,
-                    height: 34,
-                    borderRadius: 10,
-                    background: 'linear-gradient(135deg, #F3E8FF 0%, #EDE9FE 100%)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
-                >
-                  <Boxes size={18} color="#7544D6" />
-                </div>
-                <div>
-                  <div style={{ fontSize: 16, fontWeight: 700, color: '#1E1B4B' }}>
-                    Departments & Organizational Hierarchy
-                  </div>
-                  <div style={{ fontSize: 11.5, color: '#6B7280' }}>
-                    Operational divisions, leadership structure, and monthly allocations
-                  </div>
-                </div>
-              </div>
-            </div>
-
+          <div style={{ padding: '16px 0' }}>
             <Row gutter={[16, 16]}>
               {[
-                { name: 'Executive Management', head: 'Janani Ramesh', staffCount: 4, budget: '₹18.5L / mo', iconBg: '#F3E8FF', iconColor: '#7544D6' },
-                { name: 'Service Contracts & Operations', head: 'Suresh Kumar', staffCount: 12, budget: '₹14.2L / mo', iconBg: '#EFF6FF', iconColor: '#2563EB' },
-                { name: 'Field Services & Engineering', head: 'Murugan K.', staffCount: 16, budget: '₹16.8L / mo', iconBg: '#ECFDF5', iconColor: '#059669' },
-                { name: 'Human Resources & Admin', head: 'Ananya Sharma', staffCount: 5, budget: '₹5.5L / mo', iconBg: '#FEF3C7', iconColor: '#D97706' },
+                { name: 'Executive Management', head: 'Janani', staffCount: 4, budget: '₹18.5L / mo' },
+                { name: 'Service Contracts & Operations', head: 'Suresh Kumar', staffCount: 12, budget: '₹14.2L / mo' },
+                { name: 'Field Services & Engineering', head: 'Murugan K.', staffCount: 16, budget: '₹16.8L / mo' },
+                { name: 'Human Resources & Admin', head: 'Ananya Sharma', staffCount: 5, budget: '₹5.5L / mo' },
               ].map((dept, i) => (
                 <Col xs={24} sm={12} md={6} key={i}>
-                  <div
-                    style={{
-                      borderRadius: 16,
-                      border: '1px solid #ECE8F6',
-                      boxShadow: '0 2px 10px rgba(84, 33, 168, 0.04)',
-                      padding: '18px 20px',
-                      background: '#FFFFFF',
-                      transition: 'all 0.2s ease',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      justifyContent: 'space-between',
-                      height: '100%',
-                    }}
-                  >
-                    <div>
-                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
-                        <div
-                          style={{
-                            width: 38,
-                            height: 38,
-                            borderRadius: 10,
-                            background: dept.iconBg,
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                          }}
-                        >
-                          <Building size={18} color={dept.iconColor} />
-                        </div>
-                        <span
-                          style={{
-                            fontSize: 11,
-                            fontWeight: 700,
-                            padding: '3px 8px',
-                            borderRadius: 12,
-                            backgroundColor: '#F3E8FF',
-                            color: '#4C1D95',
-                          }}
-                        >
-                          {dept.staffCount} Staff
-                        </span>
-                      </div>
-                      <div style={{ fontWeight: 800, fontSize: 14.5, color: '#19153B', marginBottom: 10 }}>
-                        {dept.name}
-                      </div>
-                      <div style={{ fontSize: 12, color: '#6B7280', marginBottom: 6 }}>
-                        Department Head:{' '}
-                        <strong style={{ color: '#4C1D95', fontWeight: 700 }}>{dept.head}</strong>
-                      </div>
+                  <Card style={{ borderRadius: 12, border: '1px solid #ECE8F6' }}>
+                    <div style={{ fontWeight: 700, fontSize: 15, color: '#19153B', marginBottom: 8 }}>{dept.name}</div>
+                    <div style={{ fontSize: 12, color: '#8C89A0', marginBottom: 4 }}>
+                      Department Head: <strong style={{ color: '#6E56CF' }}>{dept.head}</strong>
                     </div>
-                    <div
-                      style={{
-                        marginTop: 14,
-                        paddingTop: 10,
-                        borderTop: '1px dashed #E5E7EB',
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        alignItems: 'center',
-                        fontSize: 12,
-                      }}
-                    >
-                      <span style={{ color: '#6B7280' }}>Monthly Payroll</span>
-                      <strong style={{ color: '#111827', fontWeight: 800 }}>{dept.budget}</strong>
+                    <div style={{ fontSize: 12, color: '#8C89A0', marginBottom: 4 }}>
+                      Active Staff: <strong>{dept.staffCount} Members</strong>
                     </div>
-                  </div>
+                    <div style={{ fontSize: 12, color: '#8C89A0' }}>
+                      Monthly Payroll: <strong>{dept.budget}</strong>
+                    </div>
+                  </Card>
                 </Col>
               ))}
             </Row>
           </div>
         ) : (
-          <div style={{ padding: '20px' }}>
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                marginBottom: 16,
-                flexWrap: 'wrap',
-                gap: 10,
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <div
-                  style={{
-                    width: 34,
-                    height: 34,
-                    borderRadius: 10,
-                    background: 'linear-gradient(135deg, #F3E8FF 0%, #EDE9FE 100%)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
-                >
-                  <Briefcase size={18} color="#7544D6" />
-                </div>
-                <div>
-                  <div style={{ fontSize: 16, fontWeight: 700, color: '#1E1B4B' }}>
-                    Designations & Pay Band Structure
-                  </div>
-                  <div style={{ fontSize: 11.5, color: '#6B7280' }}>
-                    Position hierarchy, pay scales, and current active headcount
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* High-Contrast Deep Purple Gradient Table for Designations */}
-            <div style={{ overflowX: 'auto', width: '100%' }}>
-              <table style={{ width: '100%', borderCollapse: 'separate', borderSpacing: 0, textAlign: 'left' }}>
-                <thead>
-                  <tr style={{ background: 'linear-gradient(135deg, #4C1D95 0%, #3B0764 100%)', color: '#FFFFFF' }}>
-                    <th
-                      style={{
-                        padding: '12px 16px',
-                        fontSize: 11,
-                        color: '#FFFFFF',
-                        fontWeight: 800,
-                        textTransform: 'uppercase',
-                        letterSpacing: '0.5px',
-                        borderTopLeftRadius: 10,
-                        borderBottomLeftRadius: 10,
-                        minWidth: 220,
-                      }}
-                    >
-                      Designation Title
-                    </th>
-                    <th
-                      style={{
-                        padding: '12px 16px',
-                        fontSize: 11,
-                        color: '#FFFFFF',
-                        fontWeight: 800,
-                        textTransform: 'uppercase',
-                        letterSpacing: '0.5px',
-                        minWidth: 160,
-                      }}
-                    >
-                      Pay Grade Level
-                    </th>
-                    <th
-                      style={{
-                        padding: '12px 16px',
-                        fontSize: 11,
-                        color: '#FFFFFF',
-                        fontWeight: 800,
-                        textTransform: 'uppercase',
-                        letterSpacing: '0.5px',
-                        minWidth: 200,
-                      }}
-                    >
-                      Salary Band
-                    </th>
-                    <th
-                      style={{
-                        padding: '12px 16px',
-                        fontSize: 11,
-                        color: '#FFFFFF',
-                        fontWeight: 800,
-                        textTransform: 'uppercase',
-                        letterSpacing: '0.5px',
-                        borderTopRightRadius: 10,
-                        borderBottomRightRadius: 10,
-                        width: 180,
-                        textAlign: 'center',
-                      }}
-                    >
-                      Allocated Employees
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {[
-                    { key: '1', title: 'General Manager', level: 'Grade L1', minSalary: '₹1,00,000', maxSalary: '₹1,50,000', count: 1 },
-                    { key: '2', title: 'Senior Account Executive', level: 'Grade L3', minSalary: '₹75,000', maxSalary: '₹1,00,000', count: 4 },
-                    { key: '3', title: 'Lead Field Engineer', level: 'Grade L3', minSalary: '₹65,000', maxSalary: '₹90,000', count: 6 },
-                    { key: '4', title: 'Field Technician', level: 'Grade L5', minSalary: '₹35,000', maxSalary: '₹50,000', count: 10 },
-                  ].map((row, index) => (
-                    <tr
-                      key={row.key}
-                      style={{
-                        borderBottom: '1px solid #F3F4F6',
-                        backgroundColor: index % 2 === 0 ? '#FFFFFF' : '#FAFAFD',
-                        transition: 'background-color 0.15s ease',
-                      }}
-                    >
-                      <td style={{ padding: '14px 16px' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                          <div
-                            style={{
-                              width: 32,
-                              height: 32,
-                              borderRadius: 8,
-                              backgroundColor: '#EDE9FE',
-                              color: '#4C1D95',
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              fontWeight: 700,
-                              fontSize: 12,
-                            }}
-                          >
-                            L{row.key}
-                          </div>
-                          <span style={{ fontWeight: 700, color: '#1F2937', fontSize: 13.5 }}>
-                            {row.title}
-                          </span>
-                        </div>
-                      </td>
-                      <td style={{ padding: '14px 16px' }}>
-                        <span
-                          style={{
-                            display: 'inline-block',
-                            padding: '4px 10px',
-                            borderRadius: 6,
-                            backgroundColor: '#F3F4F6',
-                            color: '#4B5563',
-                            fontWeight: 600,
-                            fontSize: 12,
-                          }}
-                        >
-                          {row.level}
-                        </span>
-                      </td>
-                      <td style={{ padding: '14px 16px', fontWeight: 600, color: '#111827', fontSize: 13 }}>
-                        {row.minSalary} – {row.maxSalary}
-                      </td>
-                      <td style={{ padding: '14px 16px', textAlign: 'center' }}>
-                        <span
-                          style={{
-                            display: 'inline-block',
-                            padding: '4px 12px',
-                            borderRadius: 14,
-                            backgroundColor: '#F3E8FF',
-                            color: '#4C1D95',
-                            fontWeight: 700,
-                            fontSize: 12,
-                            border: '1px solid #E9D5FF',
-                          }}
-                        >
-                          {row.count} Active
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+          <div style={{ padding: '16px 0' }}>
+            <Table
+              dataSource={[
+                { key: '1', title: 'General Manager', level: 'Grade L1', minSalary: '₹1,00,000', maxSalary: '₹1,50,000', count: 1 },
+                { key: '2', title: 'Senior Account Executive', level: 'Grade L3', minSalary: '₹75,000', maxSalary: '₹1,00,000', count: 4 },
+                { key: '3', title: 'Lead Field Engineer', level: 'Grade L3', minSalary: '₹65,000', maxSalary: '₹90,000', count: 6 },
+                { key: '4', title: 'Field Technician', level: 'Grade L5', minSalary: '₹35,000', maxSalary: '₹50,000', count: 10 },
+              ]}
+              columns={[
+                { title: 'Designation Title', dataIndex: 'title', key: 'title', render: (t: string) => <strong>{t}</strong> },
+                { title: 'Pay Grade Level', dataIndex: 'level', key: 'level' },
+                { title: 'Salary Band', render: (_: any, r: any) => `${r.minSalary} - ${r.maxSalary}` },
+                { title: 'Allocated Employees', dataIndex: 'count', key: 'count', render: (c: number) => <Tag color="purple">{c} Active</Tag> },
+              ]}
+              pagination={false}
+            />
           </div>
         )}
-      </div>
+      </Card>
 
-      {/* Add Employee Modal - Preserved Form logic & inputs */}
+      {/* Add Department Modal */}
       <Modal
-        title={
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <div
-              style={{
-                width: 32,
-                height: 32,
-                borderRadius: 8,
-                background: 'linear-gradient(135deg, #7544D6 0%, #5421A8 100%)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <UserPlus size={16} color="#FFFFFF" />
-            </div>
-            <span style={{ fontWeight: 700, fontSize: 16, color: '#1F2937' }}>Add New Employee</span>
+        title="Add New Department"
+        open={isAddDeptModalOpen}
+        onCancel={() => setIsAddDeptModalOpen(false)}
+        footer={null}
+        width={460}
+      >
+        <Form
+          form={deptForm}
+          layout="vertical"
+          onFinish={async (values) => {
+            try {
+              const token = localStorage.getItem('erp_token') || localStorage.getItem('token') || '';
+              const res = await fetch('http://localhost:5000/api/v1/employees/departments', {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json',
+                  ...(token ? { Authorization: `Bearer ${token}` } : {}),
+                },
+                body: JSON.stringify(values),
+              });
+              if (!res.ok) {
+                const err = await res.json().catch(() => ({}));
+                message.error(err.message || 'Failed to create department');
+                return;
+              }
+              message.success(`Department "${values.name}" created!`);
+              setIsAddDeptModalOpen(false);
+              deptForm.resetFields();
+            } catch {
+              message.error('Network error while creating department');
+            }
+          }}
+        >
+          <Form.Item label="Department Name" name="name" rules={[{ required: true, message: 'Please enter department name' }]}>
+            <Input placeholder="e.g. Field Operations" />
+          </Form.Item>
+          <Form.Item label="Description" name="description">
+            <Input.TextArea rows={3} placeholder="Optional department description..." />
+          </Form.Item>
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
+            <Button onClick={() => setIsAddDeptModalOpen(false)}>Cancel</Button>
+            <Button type="primary" htmlType="submit" style={{ backgroundColor: '#4C1D95', borderColor: '#4C1D95' }}>
+              Create Department
+            </Button>
           </div>
-        }
+        </Form>
+      </Modal>
+
+      {/* Add Employee Modal */}
+      <Modal
+        title="Add New Employee"
         open={isAddModalOpen}
         onCancel={() => setIsAddModalOpen(false)}
         footer={null}
         width={650}
-        style={{ borderRadius: 16 }}
       >
-        <Form form={form} layout="vertical" onFinish={handleAddEmployee} style={{ marginTop: 12 }}>
+        <Form form={form} layout="vertical" onFinish={handleAddEmployee}>
+          <Row gutter={16}>
+            <Col span={12}>
+              <Form.Item label="Employee ID" name="id">
+                <Input placeholder={`Auto (e.g. EMP-00${employees.length + 1})`} />
+              </Form.Item>
+            </Col>
+            <Col span={12}>
+              <Form.Item label="Joining Date" name="joiningDate" initialValue={new Date().toISOString().split('T')[0]}>
+                <Input type="date" />
+              </Form.Item>
+            </Col>
+          </Row>
           <Row gutter={16}>
             <Col span={12}>
               <Form.Item label="Full Name" name="name" rules={[{ required: true, message: 'Please enter employee name' }]}>
-                <Input placeholder="e.g. Ramesh Sundaram" style={{ borderRadius: 8 }} />
+                <Input placeholder="e.g. Ramesh Sundaram" />
               </Form.Item>
             </Col>
             <Col span={12}>
               <Form.Item label="Official Email" name="email" rules={[{ required: true, type: 'email' }]}>
-                <Input placeholder="employee@abctraders.com" style={{ borderRadius: 8 }} />
+                <Input placeholder="employee@abctraders.com" />
               </Form.Item>
             </Col>
           </Row>
           <Row gutter={16}>
             <Col span={12}>
               <Form.Item label="Mobile Number" name="phone" rules={[{ required: true }]}>
-                <Input placeholder="+91 98400 00000" style={{ borderRadius: 8 }} />
+                <Input placeholder="+91 98400 00000" />
               </Form.Item>
             </Col>
             <Col span={12}>
@@ -1258,7 +1028,14 @@ export const EmployeeManagementPage: React.FC = () => {
           </Row>
           <Row gutter={16}>
             <Col span={12}>
-              <Form.Item label="Department" name="department" initialValue="Field Services" rules={[{ required: true }]}>
+              <Form.Item label={
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                    <span>Department</span>
+                    <a onClick={() => setIsAddDeptModalOpen(true)} style={{ fontSize: 11.5, fontWeight: 700, color: '#6E56CF' }}>
+                      + Add Department
+                    </a>
+                  </span>
+                } name="department" initialValue="Field Services" rules={[{ required: true }]}>
                 <Select
                   options={[
                     { value: 'Field Services', label: 'Field Services' },
@@ -1272,14 +1049,14 @@ export const EmployeeManagementPage: React.FC = () => {
             </Col>
             <Col span={12}>
               <Form.Item label="Designation" name="designation" rules={[{ required: true }]}>
-                <Input placeholder="e.g. Senior Specialist" style={{ borderRadius: 8 }} />
+                <Input placeholder="e.g. Senior Specialist" />
               </Form.Item>
             </Col>
           </Row>
           <Row gutter={16}>
             <Col span={12}>
               <Form.Item label="Basic Monthly Gross (INR)" name="salary" initialValue="65000">
-                <Input type="number" placeholder="65000" style={{ borderRadius: 8 }} />
+                <Input type="number" placeholder="65000" />
               </Form.Item>
             </Col>
             <Col span={12}>
@@ -1287,142 +1064,1007 @@ export const EmployeeManagementPage: React.FC = () => {
                 <Select
                   options={[
                     { value: 'Active', label: 'Active' },
+                    { value: 'On Leave', label: 'On Leave' },
                     { value: 'Inactive', label: 'Inactive' },
                   ]}
                 />
               </Form.Item>
             </Col>
           </Row>
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 16 }}>
-            <Button onClick={() => setIsAddModalOpen(false)} style={{ borderRadius: 8 }}>
-              Cancel
-            </Button>
-            <Button
-              type="primary"
-              htmlType="submit"
+          <Row gutter={16}>
+            <Col span={12}>
+              <Form.Item label="Attendance Status" name="attendanceStatus" initialValue="Present">
+                <Select
+                  options={[
+                    { value: 'Present', label: 'Present' },
+                    { value: 'On Leave', label: 'On Leave' },
+                    { value: 'Absent', label: 'Absent' },
+                  ]}
+                />
+              </Form.Item>
+            </Col>
+            <Col span={12}>
+              <Form.Item label="Initial Assigned Task" name="assignedTask">
+                <Input placeholder="e.g. Onboarding & Setup" />
+              </Form.Item>
+            </Col>
+          </Row>
+          <Row gutter={16}>
+            <Col span={12}>
+              <Form.Item label="Leaves Taken (Annual Quota: 12)" name="leavesTaken" initialValue={0}>
+                <InputNumber style={{ width: '100%' }} min={0} max={30} />
+              </Form.Item>
+            </Col>
+            <Col span={12}>
+              <Form.Item label="Permissions Used (Monthly Max: 4)" name="permissionsUsed" initialValue={0}>
+                <InputNumber style={{ width: '100%' }} min={0} max={4} />
+              </Form.Item>
+            </Col>
+          </Row>
+          <Form.Item
+            label="Employee Documents (Resume, ID Proof, Offer Letter, Certificates)"
+            name="documents"
+            valuePropName="fileList"
+            getValueFromEvent={(e) => (Array.isArray(e) ? e : e?.fileList)}
+          >
+            <Upload.Dragger
+              multiple
+              beforeUpload={() => false}
+              accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
               style={{
-                background: 'linear-gradient(135deg, #7544D6 0%, #5421A8 100%)',
-                borderColor: '#5421A8',
-                borderRadius: 8,
-                fontWeight: 600,
+                backgroundColor: '#FAF5FF',
+                borderColor: '#C4B5FD',
+                borderRadius: 12,
+                padding: '8px 12px',
               }}
             >
+              <p style={{ margin: 0, fontWeight: 700, color: '#4C1D95', fontSize: 13 }}>
+                Click or drag files here to upload documents
+              </p>
+              <p style={{ margin: '4px 0 0', color: '#64748B', fontSize: 11.5 }}>
+                Supports PDF, DOC, DOCX, JPG, PNG (multiple files allowed)
+              </p>
+            </Upload.Dragger>
+          </Form.Item>
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 16 }}>
+            <Button onClick={() => setIsAddModalOpen(false)}>Cancel</Button>
+            <Button type="primary" htmlType="submit" style={{ backgroundColor: '#4C1D95', borderColor: '#4C1D95' }}>
               Enroll Employee
             </Button>
           </div>
         </Form>
       </Modal>
 
-      {/* Profile Details Drawer */}
-      <Drawer
-        title={<span style={{ fontWeight: 700, color: '#19153B' }}>Employee Profile & Records</span>}
-        open={!!drawerEmployee}
-        onClose={() => setDrawerEmployee(null)}
-        size={560}
+      {/* DEDICATED MANUAL SALARY ENTRY MODAL */}
+      <Modal
+        title={
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <div
+              style={{
+                width: 36,
+                height: 36,
+                borderRadius: 10,
+                backgroundColor: '#EEF2FF',
+                color: '#4F46E5',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <CreditCard size={18} />
+            </div>
+            <div>
+              <div style={{ fontWeight: 800, fontSize: 16, color: '#0F172A' }}>
+                Manual Salary Entry Desk
+              </div>
+              <div style={{ fontSize: 12, color: '#64748B' }}>
+                Manually enter or adjust earnings, overtime, incentives, and statutory deductions
+              </div>
+            </div>
+          </div>
+        }
+        open={isSalaryModalOpen}
+        onCancel={() => setIsSalaryModalOpen(false)}
+        width={720}
+        footer={[
+          <Button key="cancel" onClick={() => setIsSalaryModalOpen(false)}>
+            Cancel
+          </Button>,
+          <Button
+            key="draft"
+            icon={<Save size={14} />}
+            onClick={() => handleSaveSalaryEntry('Draft')}
+            style={{ fontWeight: 650, borderRadius: 8 }}
+          >
+            Save as Draft
+          </Button>,
+          <Button
+            key="submit"
+            type="primary"
+            icon={<Send size={14} />}
+            onClick={() => handleSaveSalaryEntry('Pending Approval')}
+            style={{
+              backgroundColor: '#4F46E5',
+              borderColor: '#4F46E5',
+              fontWeight: 750,
+              borderRadius: 8,
+              boxShadow: '0 4px 12px rgba(79, 70, 229, 0.3)',
+            }}
+          >
+            Submit for Approval
+          </Button>,
+        ]}
       >
-        {drawerEmployee && (
+        <Form
+          form={salaryForm}
+          layout="vertical"
+          onValuesChange={handleSalaryValuesChange}
+          style={{ marginTop: 14 }}
+        >
+          <Row gutter={16}>
+            <Col span={12}>
+              <Form.Item
+                label={<span style={{ fontWeight: 700 }}>Employee Name / ID</span>}
+                name="empId"
+                rules={[{ required: true }]}
+              >
+                <Select
+                  showSearch
+                  optionFilterProp="label"
+                  options={employees.map((e) => ({
+                    value: e.id,
+                    label: `${e.name} (${e.id}) - ${e.department}`,
+                  }))}
+                  onChange={(val) => {
+                    const found = employees.find((e) => e.id === val);
+                    if (found) handleOpenSalaryModal(found);
+                  }}
+                />
+              </Form.Item>
+            </Col>
+            <Col span={12}>
+              <Form.Item
+                label={<span style={{ fontWeight: 700 }}>Payroll Month</span>}
+                name="month"
+                rules={[{ required: true }]}
+              >
+                <Select
+                  options={[
+                    { value: 'November 2026', label: 'November 2026' },
+                    { value: 'December 2026', label: 'December 2026' },
+                    { value: 'October 2026', label: 'October 2026' },
+                    { value: 'January 2027', label: 'January 2027' },
+                  ]}
+                />
+              </Form.Item>
+            </Col>
+          </Row>
+
+          {/* Earnings Block */}
+          <div
+            style={{
+              backgroundColor: '#F0FDF4',
+              border: '1px solid #BBF7D0',
+              borderRadius: 12,
+              padding: '14px 16px',
+              marginBottom: 14,
+            }}
+          >
+            <div style={{ fontWeight: 800, color: '#166534', fontSize: 13, marginBottom: 10 }}>
+              💰 Earnings Breakdown
+            </div>
+            <Row gutter={12}>
+              <Col span={8}>
+                <Form.Item label={<span style={{ fontSize: 12, fontWeight: 650 }}>Basic Salary (₹)</span>} name="basicSalary">
+                  <InputNumber
+                    style={{ width: '100%', borderRadius: 8 }}
+                    min={0}
+                    formatter={(v) => `₹ ${v}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
+                    parser={(v) => v!.replace(/₹\s?|(,*)/g, '') as any}
+                  />
+                </Form.Item>
+              </Col>
+              <Col span={8}>
+                <Form.Item label={<span style={{ fontSize: 12, fontWeight: 650 }}>HRA (₹)</span>} name="hra">
+                  <InputNumber
+                    style={{ width: '100%', borderRadius: 8 }}
+                    min={0}
+                    formatter={(v) => `₹ ${v}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
+                    parser={(v) => v!.replace(/₹\s?|(,*)/g, '') as any}
+                  />
+                </Form.Item>
+              </Col>
+              <Col span={8}>
+                <Form.Item label={<span style={{ fontSize: 12, fontWeight: 650 }}>Special Allowance (₹)</span>} name="allowances">
+                  <InputNumber
+                    style={{ width: '100%', borderRadius: 8 }}
+                    min={0}
+                    formatter={(v) => `₹ ${v}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
+                    parser={(v) => v!.replace(/₹\s?|(,*)/g, '') as any}
+                  />
+                </Form.Item>
+              </Col>
+            </Row>
+
+            <Row gutter={12}>
+              <Col span={6}>
+                <Form.Item label={<span style={{ fontSize: 12, fontWeight: 650 }}>OT Hours</span>} name="overtimeHours" initialValue={0}>
+                  <InputNumber
+                    style={{ width: '100%', borderRadius: 8 }}
+                    min={0}
+                    onChange={(val) => {
+                      const hrs = Number(val) || 0;
+                      const basic = Number(salaryForm.getFieldValue('basicSalary')) || 0;
+                      const hra = Number(salaryForm.getFieldValue('hra')) || 0;
+                      const allowances = Number(salaryForm.getFieldValue('allowances')) || 0;
+                      const hourlyRate = Math.round((basic + hra + allowances) / 240);
+                      const multiplier = salaryForm.getFieldValue('doubleSalary') === '2x' ? 2 : 1;
+                      salaryForm.setFieldsValue({ overtime: hrs * hourlyRate * multiplier });
+                    }}
+                  />
+                </Form.Item>
+              </Col>
+              <Col span={6}>
+                <Form.Item label={<span style={{ fontSize: 12, fontWeight: 650 }}>Double Salary</span>} name="doubleSalary" initialValue="1x">
+                  <Select
+                    options={[
+                      { value: '1x', label: 'Normal (1x)' },
+                      { value: '2x', label: 'Double (2x)' },
+                    ]}
+                    onChange={(mult) => {
+                      const prevBasic = Number(salaryForm.getFieldValue('basicSalary')) || 0;
+                      const prevHra = Number(salaryForm.getFieldValue('hra')) || 0;
+                      const prevAllowances = Number(salaryForm.getFieldValue('allowances')) || 0;
+                      const prevOt = Number(salaryForm.getFieldValue('overtime')) || 0;
+                      const factor = mult === '2x' ? 2 : 0.5;
+                      const newBasic = Math.round(prevBasic * factor);
+                      const newHra = Math.round(prevHra * factor);
+                      const newAllowances = Math.round(prevAllowances * factor);
+                      const newOt = Math.round(prevOt * factor);
+                      salaryForm.setFieldsValue({
+                        basicSalary: newBasic,
+                        hra: newHra,
+                        allowances: newAllowances,
+                        overtime: newOt,
+                      });
+                      const bonus = Number(salaryForm.getFieldValue('bonus')) || 0;
+                      const gross = newBasic + newHra + newAllowances + newOt + bonus;
+                      const deductions =
+                        (Number(salaryForm.getFieldValue('advanceDeduction')) || 0) +
+                        (Number(salaryForm.getFieldValue('pfDeduction')) || 0) +
+                        (Number(salaryForm.getFieldValue('esiDeduction')) || 0) +
+                        (Number(salaryForm.getFieldValue('taxDeduction')) || 0) +
+                        (Number(salaryForm.getFieldValue('otherDeductions')) || 0);
+                      setSalaryCalc({
+                        grossSalary: gross,
+                        totalDeductions: deductions,
+                        netPay: Math.max(0, gross - deductions),
+                      });
+                    }}
+                  />
+                </Form.Item>
+              </Col>
+              <Col span={6}>
+                <Form.Item label={<span style={{ fontSize: 12, fontWeight: 650 }}>Overtime (OT) Pay (₹)</span>} name="overtime">
+                  <InputNumber
+                    style={{ width: '100%', borderRadius: 8 }}
+                    min={0}
+                    formatter={(v) => `₹ ${v}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
+                    parser={(v) => v!.replace(/₹\s?|(,*)/g, '') as any}
+                  />
+                </Form.Item>
+              </Col>
+              <Col span={6}>
+                <Form.Item label={<span style={{ fontSize: 12, fontWeight: 650 }}>Bonus / Incentive (₹)</span>} name="bonus">
+                  <InputNumber
+                    style={{ width: '100%', borderRadius: 8 }}
+                    min={0}
+                    formatter={(v) => `₹ ${v}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
+                    parser={(v) => v!.replace(/₹\s?|(,*)/g, '') as any}
+                  />
+                </Form.Item>
+              </Col>
+            </Row>
+          </div>
+
+          {/* Extra Leave / Loss of Pay (LOP) Deduction Block */}
+          <div
+            style={{
+              backgroundColor: '#FFF1F2',
+              border: '1px solid #FECDD3',
+              borderRadius: 12,
+              padding: '10px 14px',
+              marginBottom: 14,
+            }}
+          >
+            <div style={{ fontSize: 12, fontWeight: 800, color: '#9F1239', marginBottom: 8 }}>
+              Extra Leave / Loss of Pay (LOP) Deduction
+            </div>
+            <Row gutter={[12, 8]}>
+              <Col span={12}>
+                <Form.Item label={<span style={{ fontSize: 11.5, fontWeight: 650 }}>Extra Leave Days (Beyond Quota)</span>} name="extraLeaveDays" initialValue={0} style={{ marginBottom: 4 }}>
+                  <InputNumber
+                    style={{ width: '100%', borderRadius: 8 }}
+                    min={0}
+                    max={31}
+                    onChange={(val) => {
+                      const days = Number(val) || 0;
+                      const basic = Number(salaryForm.getFieldValue('basicSalary')) || 0;
+                      const hra = Number(salaryForm.getFieldValue('hra')) || 0;
+                      const allowances = Number(salaryForm.getFieldValue('allowances')) || 0;
+                      const perDay = Math.round((basic + hra + allowances) / 30);
+                      const lopAmount = days * perDay;
+                      salaryForm.setFieldsValue({
+                        otherDeductions: lopAmount,
+                      });
+                    }}
+                  />
+                </Form.Item>
+              </Col>
+              <Col span={12}>
+                <Form.Item label={<span style={{ fontSize: 11.5, fontWeight: 650 }}>LOP Salary Deduction (- ₹)</span>} name="otherDeductions" style={{ marginBottom: 4 }}>
+                  <InputNumber
+                    style={{ width: '100%', borderRadius: 8, color: '#DC2626', fontWeight: 700 }}
+                    min={0}
+                    formatter={(v) => `- ₹ ${v}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
+                    parser={(v) => v!.replace(/-\s?₹\s?|(,*)/g, '') as any}
+                  />
+                </Form.Item>
+              </Col>
+            </Row>
+          </div>
+
+          {/* Advance & Deduction History Block (Editable Inputs) */}
+          <div
+            style={{
+              backgroundColor: '#FFFBEB',
+              border: '1px solid #FDE68A',
+              borderRadius: 12,
+              padding: '12px 14px',
+              marginBottom: 14,
+            }}
+          >
+            <div style={{ fontSize: 12, fontWeight: 800, color: '#92400E', marginBottom: 10 }}>
+              Advance &amp; Monthly Deduction Setup
+            </div>
+            <Row gutter={[12, 8]}>
+              <Col span={8}>
+                <Form.Item label={<span style={{ fontSize: 11.5, fontWeight: 650 }}>Total Advance Taken (₹)</span>} name="advanceTotal" initialValue={(salaryEmployee as any)?.advanceTotal ?? 25000} style={{ marginBottom: 8 }}>
+                  <InputNumber
+                    style={{ width: '100%', borderRadius: 8 }}
+                    min={0}
+                    formatter={(v) => `₹ ${v}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
+                    parser={(v) => v!.replace(/₹\s?|(,*)/g, '') as any}
+                  />
+                </Form.Item>
+              </Col>
+              <Col span={8}>
+                <Form.Item label={<span style={{ fontSize: 11.5, fontWeight: 650 }}>Advance Taken Date</span>} name="advanceTakenDate" initialValue={(salaryEmployee as any)?.advanceTakenDate || '2026-08-10'} style={{ marginBottom: 8 }}>
+                  <Input type="date" style={{ borderRadius: 8 }} />
+                </Form.Item>
+              </Col>
+              <Col span={8}>
+                <Form.Item label={<span style={{ fontSize: 11.5, fontWeight: 650 }}>Deduction Started From</span>} name="deductionStartDate" initialValue={(salaryEmployee as any)?.deductionStartDate || '2026-09-01'} style={{ marginBottom: 8 }}>
+                  <Input type="date" style={{ borderRadius: 8 }} />
+                </Form.Item>
+              </Col>
+              <Col span={8}>
+                <Form.Item label={<span style={{ fontSize: 11.5, fontWeight: 650 }}>Months Deducted</span>} name="monthsDeducted" initialValue={(salaryEmployee as any)?.monthsDeducted ?? 2} style={{ marginBottom: 4 }}>
+                  <InputNumber style={{ width: '100%', borderRadius: 8 }} min={0} />
+                </Form.Item>
+              </Col>
+              <Col span={8}>
+                <Form.Item label={<span style={{ fontSize: 11.5, fontWeight: 650 }}>Monthly Deduction (₹)</span>} name="monthlyAdvanceDeduction" initialValue={(salaryEmployee as any)?.monthlyAdvanceDeduction ?? 5000} style={{ marginBottom: 4 }}>
+                  <InputNumber
+                    style={{ width: '100%', borderRadius: 8 }}
+                    min={0}
+                    formatter={(v) => `₹ ${v}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
+                    parser={(v) => v!.replace(/₹\s?|(,*)/g, '') as any}
+                    onChange={(val) => {
+                      const monthly = Number(val) || 0;
+                      const totalAdv = Number(salaryForm.getFieldValue('advanceTotal')) || 0;
+                      const months = Number(salaryForm.getFieldValue('monthsDeducted')) || 0;
+                      const deductedSoFar = monthly * months;
+                      const remaining = Math.max(0, totalAdv - deductedSoFar - monthly);
+                      salaryForm.setFieldsValue({
+                        advanceDeduction: monthly,
+                        totalDeductedSoFar: deductedSoFar,
+                        remainingAdvanceBalance: remaining,
+                      });
+                    }}
+                  />
+                </Form.Item>
+              </Col>
+              <Col span={8}>
+                <Form.Item label={<span style={{ fontSize: 11.5, fontWeight: 650 }}>Remaining Balance (- ₹)</span>} name="remainingAdvanceBalance" initialValue={(salaryEmployee as any)?.advanceBalance ?? 15000} style={{ marginBottom: 4 }}>
+                  <InputNumber
+                    style={{ width: '100%', borderRadius: 8, color: '#DC2626', fontWeight: 700 }}
+                    min={0}
+                    readOnly
+                    formatter={(v) => `- ₹ ${v}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
+                    parser={(v) => v!.replace(/-\s?₹\s?|(,*)/g, '') as any}
+                  />
+                </Form.Item>
+              </Col>
+            </Row>
+          </div>
+
+
+          {/* Deductions Block */}
+          <div
+            style={{
+              backgroundColor: '#FEF2F2',
+              border: '1px solid #FECACA',
+              borderRadius: 12,
+              padding: '14px 16px',
+              marginBottom: 14,
+            }}
+          >
+            <div style={{ fontWeight: 800, color: '#991B1B', fontSize: 13, marginBottom: 10 }}>
+              =ØáÞþ Deductions Breakdown
+            </div>
+            <Row gutter={12}>
+              <Col span={8}>
+                <Form.Item label={<span style={{ fontSize: 12, fontWeight: 650 }}>PF Deduction (₹)</span>} name="pfDeduction">
+                  <InputNumber
+                    style={{ width: '100%', borderRadius: 8 }}
+                    min={0}
+                    formatter={(v) => `₹ ${v}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
+                    parser={(v) => v!.replace(/₹\s?|(,*)/g, '') as any}
+                  />
+                </Form.Item>
+              </Col>
+              <Col span={8}>
+                <Form.Item label={<span style={{ fontSize: 12, fontWeight: 650 }}>ESI Deduction (₹)</span>} name="esiDeduction">
+                  <InputNumber
+                    style={{ width: '100%', borderRadius: 8 }}
+                    min={0}
+                    formatter={(v) => `₹ ${v}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
+                    parser={(v) => v!.replace(/₹\s?|(,*)/g, '') as any}
+                  />
+                </Form.Item>
+              </Col>
+              <Col span={8}>
+                <Form.Item label={<span style={{ fontSize: 12, fontWeight: 650 }}>TDS Tax (₹)</span>} name="taxDeduction">
+                  <InputNumber
+                    style={{ width: '100%', borderRadius: 8 }}
+                    min={0}
+                    formatter={(v) => `₹ ${v}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
+                    parser={(v) => v!.replace(/₹\s?|(,*)/g, '') as any}
+                  />
+                </Form.Item>
+              </Col>
+            </Row>
+            <Row gutter={12}>
+              <Col span={12}>
+                <Form.Item label={<span style={{ fontSize: 12, fontWeight: 650 }}>Salary Advance / Loan (₹)</span>} name="advanceDeduction">
+                  <InputNumber
+                    style={{ width: '100%', borderRadius: 8 }}
+                    min={0}
+                    formatter={(v) => `₹ ${v}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
+                    parser={(v) => v!.replace(/₹\s?|(,*)/g, '') as any}
+                  />
+                </Form.Item>
+              </Col>
+              <Col span={12}>
+                <Form.Item label={<span style={{ fontSize: 12, fontWeight: 650 }}>Other Loss of Pay (₹)</span>} name="otherDeductions">
+                  <InputNumber
+                    style={{ width: '100%', borderRadius: 8 }}
+                    min={0}
+                    formatter={(v) => `₹ ${v}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
+                    parser={(v) => v!.replace(/₹\s?|(,*)/g, '') as any}
+                  />
+                </Form.Item>
+              </Col>
+            </Row>
+          </div>
+
+
+          {/* Live Calculation Strip */}
+          <div
+            style={{
+              background: 'linear-gradient(135deg, #1E1B4B 0%, #312E81 100%)',
+              borderRadius: 12,
+              padding: '16px 20px',
+              color: '#FFFFFF',
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+            }}
+          >
+            <div>
+              <div style={{ fontSize: 11, color: '#A5B4FC', fontWeight: 600 }}>GROSS EARNINGS</div>
+              <div style={{ fontSize: 18, fontWeight: 800, color: '#34D399' }}>
+                ₹{salaryCalc.grossSalary.toLocaleString()}
+              </div>
+            </div>
+            <div>
+              <div style={{ fontSize: 11, color: '#A5B4FC', fontWeight: 600 }}>TOTAL DEDUCTIONS</div>
+              <div style={{ fontSize: 18, fontWeight: 800, color: '#F87171' }}>
+                -₹{salaryCalc.totalDeductions.toLocaleString()}
+              </div>
+            </div>
+            <div
+              style={{
+                backgroundColor: 'rgba(255,255,255,0.1)',
+                padding: '8px 14px',
+                borderRadius: 8,
+                textAlign: 'right',
+                border: '1px solid rgba(255,255,255,0.15)',
+              }}
+            >
+              <div style={{ fontSize: 11, color: '#E0E7FF', fontWeight: 600 }}>NET PAYABLE</div>
+              <div style={{ fontSize: 22, fontWeight: 900, color: '#FFFFFF' }}>
+                ₹{salaryCalc.netPay.toLocaleString()}
+              </div>
+            </div>
+          </div>
+        </Form>
+      </Modal>
+
+      {/* 360-DEGREE EMPLOYEE PROFILE, TASKS & ATTENDANCE DRAWER */}
+      <Drawer
+        title={
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
+            <span style={{ fontWeight: 800, color: '#0F172A', fontSize: 16 }}>
+              Employee 360° Management & Records
+            </span>
+            {selectedEmployee && (
+              <Tag color="purple" style={{ fontWeight: 700, fontFamily: 'monospace' }}>
+                {selectedEmployee.id}
+              </Tag>
+            )}
+          </div>
+        }
+        open={!!selectedEmployee}
+        onClose={() => setSelectedEmployee(null)}
+        width={720}
+      >
+        {selectedEmployee && (
           <div>
-            <div style={{ textAlign: 'center', marginBottom: 24, padding: '16px 0', borderBottom: '1px solid #F0EEF8' }}>
+            {/* Header Profile Card */}
+            <div
+              style={{
+                borderRadius: 16,
+                padding: '20px 24px',
+                background: 'linear-gradient(135deg, #FAF5FF 0%, #EEF2FF 100%)',
+                border: '1.5px solid #E0E7FF',
+                marginBottom: 20,
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+                <div
+                  style={{
+                    width: 58,
+                    height: 58,
+                    borderRadius: '50%',
+                    backgroundColor: selectedEmployee.avatarColor || '#6E56CF',
+                    color: '#fff',
+                    fontSize: 22,
+                    fontWeight: 800,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    boxShadow: '0 4px 12px rgba(110, 86, 207, 0.25)',
+                  }}
+                >
+                  {selectedEmployee.name.charAt(0)}
+                </div>
+                <div style={{ flex: 1 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                    <h3 style={{ margin: 0, color: '#0F172A', fontSize: 20, fontWeight: 800 }}>
+                      {selectedEmployee.name}
+                    </h3>
+                    <Tag color={selectedEmployee.status === 'Active' ? 'success' : 'warning'} style={{ fontWeight: 700 }}>
+                      {selectedEmployee.status}
+                    </Tag>
+                  </div>
+                  <div style={{ fontSize: 13, color: '#475569', marginTop: 3 }}>
+                    <strong style={{ color: '#0F172A' }}>{selectedEmployee.designation}</strong> &bull; {selectedEmployee.department}
+                  </div>
+                  <div style={{ fontSize: 12, color: '#64748B', marginTop: 4, display: 'flex', gap: 14 }}>
+                    <span>=ØçÜ {selectedEmployee.email}</span>
+                    <span>=ØÞÜ {selectedEmployee.phone}</span>
+                    <span>=ØÍÜ {selectedEmployee.branch}</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Quick Metrics Bar */}
               <div
                 style={{
-                  width: 64,
-                  height: 64,
-                  borderRadius: '50%',
-                  backgroundColor: '#4C1D95',
-                  color: '#fff',
-                  fontSize: 24,
-                  fontWeight: 700,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  margin: '0 auto 12px',
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(4, 1fr)',
+                  gap: 12,
+                  marginTop: 18,
+                  paddingTop: 16,
+                  borderTop: '1px solid rgba(199, 210, 254, 0.6)',
                 }}
               >
-                {drawerEmployee.name.charAt(0)}
-              </div>
-              <h3 style={{ margin: 0, color: '#19153B' }}>{drawerEmployee.name}</h3>
-              <Text type="secondary">
-                {drawerEmployee.designation} • {drawerEmployee.department}
-              </Text>
-              <div style={{ marginTop: 8 }}>
-                <Tag color={drawerEmployee.status === 'Active' ? 'green' : 'orange'}>{drawerEmployee.status}</Tag>
-                <Tag color="purple">{drawerEmployee.id}</Tag>
+                <div>
+                  <div style={{ fontSize: 11, color: '#64748B', fontWeight: 600 }}>Assigned Tasks</div>
+                  <div style={{ fontSize: 16, fontWeight: 800, color: '#4F46E5' }}>
+                    {currentEmpTasks.length}
+                  </div>
+                </div>
+                <div>
+                  <div style={{ fontSize: 11, color: '#64748B', fontWeight: 600 }}>In Progress</div>
+                  <div style={{ fontSize: 16, fontWeight: 800, color: '#0284C7' }}>
+                    {currentEmpTasks.filter((t) => t.status === 'In Progress').length}
+                  </div>
+                </div>
+                <div>
+                  <div style={{ fontSize: 11, color: '#64748B', fontWeight: 600 }}>Completed Tasks</div>
+                  <div style={{ fontSize: 16, fontWeight: 800, color: '#10B981' }}>
+                    {currentEmpTasks.filter((t) => t.status === 'Completed').length}
+                  </div>
+                </div>
+                <div>
+                  <div style={{ fontSize: 11, color: '#64748B', fontWeight: 600 }}>Attendance Records</div>
+                  <div style={{ fontSize: 16, fontWeight: 800, color: '#059669' }}>
+                    {currentEmpAttendance.length} Logs
+                  </div>
+                </div>
               </div>
             </div>
 
+            {/* Profile Tabs: Overview, Tasks, Attendance, Documents */}
             <Tabs
-              defaultActiveKey="personal"
+              activeKey={profileDrawerTab}
+              onChange={setProfileDrawerTab}
               items={[
                 {
-                  key: 'personal',
-                  label: 'Personal Details',
+                  key: 'overview',
+                  label: (
+                    <span style={{ fontWeight: 700, display: 'flex', alignItems: 'center', gap: 6 }}>
+                      <Users size={14} /> Profile & Overview
+                    </span>
+                  ),
                   children: (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                      <div>
-                        <Text type="secondary">Official Email:</Text>{' '}
-                        <div>
-                          <Text strong>{drawerEmployee.email}</Text>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 16, paddingTop: 10 }}>
+                      <Card
+                        title="Employment & Organization Information"
+                        size="small"
+                        style={{ borderRadius: 12 }}
+                      >
+                        <Row gutter={[16, 14]}>
+                          <Col span={12}>
+                            <Text type="secondary" style={{ fontSize: 12 }}>Employee Code:</Text>
+                            <div style={{ fontWeight: 700, color: '#0F172A' }}>{selectedEmployee.id}</div>
+                          </Col>
+                          <Col span={12}>
+                            <Text type="secondary" style={{ fontSize: 12 }}>Joining Date:</Text>
+                            <div style={{ fontWeight: 700, color: '#0F172A' }}>{selectedEmployee.joiningDate}</div>
+                          </Col>
+                          <Col span={12}>
+                            <Text type="secondary" style={{ fontSize: 12 }}>Department:</Text>
+                            <div style={{ fontWeight: 700, color: '#0F172A' }}>{selectedEmployee.department}</div>
+                          </Col>
+                          <Col span={12}>
+                            <Text type="secondary" style={{ fontSize: 12 }}>Designation:</Text>
+                            <div style={{ fontWeight: 700, color: '#0F172A' }}>{selectedEmployee.designation}</div>
+                          </Col>
+                          <Col span={12}>
+                            <Text type="secondary" style={{ fontSize: 12 }}>Allocated Branch:</Text>
+                            <div style={{ fontWeight: 700, color: '#0F172A' }}>{selectedEmployee.branch}</div>
+                          </Col>
+                          <Col span={12}>
+                            <Text type="secondary" style={{ fontSize: 12 }}>Monthly Gross Salary:</Text>
+                            <div style={{ fontWeight: 800, color: '#10B981' }}>{selectedEmployee.salary} / month</div>
+                          </Col>
+                        </Row>
+                      </Card>
+
+                      <Card
+                        title="Quick Navigation to Modules"
+                        size="small"
+                        style={{ borderRadius: 12 }}
+                      >
+                        <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
+                          <Button
+                            type="dashed"
+                            icon={<CheckSquare size={14} color="#6E56CF" />}
+                            onClick={() => {
+                              setSelectedEmployee(null);
+                              navigate('/app/hr/tasks');
+                            }}
+                            style={{ borderRadius: 8, fontWeight: 650 }}
+                          >
+                            Open in Task Management Desk &rarr;
+                          </Button>
+                          <Button
+                            type="dashed"
+                            icon={<Clock size={14} color="#059669" />}
+                            onClick={() => {
+                              setSelectedEmployee(null);
+                              navigate('/app/hr/attendance');
+                            }}
+                            style={{ borderRadius: 8, fontWeight: 650 }}
+                          >
+                            Open in Attendance Management Desk &rarr;
+                          </Button>
+                          <Button
+                            type="primary"
+                            icon={<CreditCard size={14} />}
+                            onClick={() => handleOpenSalaryModal(selectedEmployee)}
+                            style={{
+                              borderRadius: 8,
+                              fontWeight: 700,
+                              backgroundColor: '#0F172A',
+                              borderColor: '#0F172A',
+                            }}
+                          >
+                            Post Manual Salary for {selectedEmployee.name} &rarr;
+                          </Button>
                         </div>
-                      </div>
-                      <div>
-                        <Text type="secondary">Phone Number:</Text>{' '}
-                        <div>
-                          <Text strong>{drawerEmployee.phone}</Text>
-                        </div>
-                      </div>
-                      <div>
-                        <Text type="secondary">Assigned Branch:</Text>{' '}
-                        <div>
-                          <Text strong>{drawerEmployee.branch}</Text>
-                        </div>
-                      </div>
-                      <div>
-                        <Text type="secondary">Joining Date:</Text>{' '}
-                        <div>
-                          <Text strong>{drawerEmployee.joiningDate}</Text>
-                        </div>
-                      </div>
-                      <div>
-                        <Text type="secondary">Salary Band:</Text>{' '}
-                        <div>
-                          <Text strong>{drawerEmployee.salary} / month</Text>
-                        </div>
-                      </div>
+                      </Card>
                     </div>
                   ),
                 },
                 {
-                  key: 'docs',
-                  label: 'Documents',
+                  key: 'tasks',
+                  label: (
+                    <span style={{ fontWeight: 700, display: 'flex', alignItems: 'center', gap: 6 }}>
+                      <CheckSquare size={14} /> Assigned Tasks ({currentEmpTasks.length})
+                    </span>
+                  ),
                   children: (
-                    <div>
-                      {['Aadhaar Card Verification', 'PAN Card ID', 'Offer Letter & Employment Contract', 'Academic Certificates'].map(
-                        (doc, idx) => (
-                          <div
-                            key={idx}
-                            style={{
-                              display: 'flex',
-                              justifyContent: 'space-between',
-                              padding: '10px 0',
-                              borderBottom: '1px solid #F0EEF8',
-                            }}
-                          >
-                            <span>{doc}</span>
-                            <Tag color="success">Verified</Tag>
+                    <div style={{ paddingTop: 10 }}>
+                      <div
+                        style={{
+                          marginBottom: 12,
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          alignItems: 'center',
+                        }}
+                      >
+                        <span style={{ fontSize: 13, color: '#64748B', fontWeight: 600 }}>
+                          Tasks assigned to <strong>{selectedEmployee.name}</strong>
+                        </span>
+                        <Button
+                          type="primary"
+                          size="small"
+                          icon={<ExternalLink size={12} />}
+                          onClick={() => {
+                            setSelectedEmployee(null);
+                            navigate('/app/hr/tasks');
+                          }}
+                          style={{
+                            borderRadius: 6,
+                            backgroundColor: '#6E56CF',
+                            borderColor: '#6E56CF',
+                            fontWeight: 700,
+                          }}
+                        >
+                          Manage Tasks
+                        </Button>
+                      </div>
+
+                      {currentEmpTasks.length === 0 ? (
+                        <div
+                          style={{
+                            padding: '36px 20px',
+                            textAlign: 'center',
+                            backgroundColor: '#F8FAFC',
+                            borderRadius: 12,
+                            border: '1px dashed #CBD5E1',
+                          }}
+                        >
+                          <CheckSquare size={28} color="#94A3B8" style={{ marginBottom: 8 }} />
+                          <div style={{ fontWeight: 700, color: '#475569' }}>No tasks assigned yet</div>
+                          <div style={{ fontSize: 12, color: '#64748B', marginTop: 4 }}>
+                            Assign tasks using the Task Management Desk
                           </div>
-                        )
+                        </div>
+                      ) : (
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                          {currentEmpTasks.map((task) => (
+                            <div
+                              key={task.id}
+                              style={{
+                                padding: '14px 16px',
+                                borderRadius: 12,
+                                border: '1px solid #E2E8F0',
+                                backgroundColor: '#FFFFFF',
+                                boxShadow: '0 1px 4px rgba(0,0,0,0.03)',
+                              }}
+                            >
+                              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                                <div>
+                                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                                    <span style={{ fontWeight: 800, color: '#4F46E5', fontSize: 12, fontFamily: 'monospace' }}>
+                                      {task.taskId}
+                                    </span>
+                                    <Tag
+                                      color={
+                                        task.priority === 'Critical'
+                                          ? 'red'
+                                          : task.priority === 'High'
+                                          ? 'orange'
+                                          : 'blue'
+                                      }
+                                      style={{ fontWeight: 700, fontSize: 10 }}
+                                    >
+                                      {task.priority}
+                                    </Tag>
+                                    <Tag
+                                      color={
+                                        task.status === 'Completed'
+                                          ? 'green'
+                                          : task.status === 'In Progress'
+                                          ? 'processing'
+                                          : 'default'
+                                      }
+                                      style={{ fontWeight: 700, fontSize: 10 }}
+                                    >
+                                      {task.status}
+                                    </Tag>
+                                  </div>
+                                  <div style={{ fontWeight: 750, color: '#0F172A', fontSize: 14, marginTop: 4 }}>
+                                    {task.title}
+                                  </div>
+                                  <div style={{ fontSize: 12, color: '#64748B', marginTop: 3 }}>
+                                    Due Date: <strong>{task.dueDate}</strong> &bull; Dept: {task.department}
+                                  </div>
+                                </div>
+                                <div style={{ textAlign: 'right', minWidth: 100 }}>
+                                  <Progress
+                                    percent={task.progressPercent}
+                                    size="small"
+                                    status={task.progressPercent === 100 ? 'success' : 'active'}
+                                  />
+                                </div>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
                       )}
                     </div>
                   ),
                 },
                 {
-                  key: 'activity',
-                  label: 'Recent Activity',
+                  key: 'attendance',
+                  label: (
+                    <span style={{ fontWeight: 700, display: 'flex', alignItems: 'center', gap: 6 }}>
+                      <Clock size={14} /> Attendance History ({currentEmpAttendance.length})
+                    </span>
+                  ),
                   children: (
-                    <div style={{ fontSize: 13, color: '#555' }}>
-                      <p>• Logged in from Chennai HQ Terminal today at 09:12 AM</p>
-                      <p>• Completed Work Order #WO-2026-904 yesterday</p>
-                      <p>• Salary credited for October 2026</p>
+                    <div style={{ paddingTop: 10 }}>
+                      <div
+                        style={{
+                          marginBottom: 12,
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          alignItems: 'center',
+                        }}
+                      >
+                        <span style={{ fontSize: 13, color: '#64748B', fontWeight: 600 }}>
+                          Attendance logs & punch records for <strong>{selectedEmployee.name}</strong>
+                        </span>
+                        <Button
+                          type="primary"
+                          size="small"
+                          icon={<ExternalLink size={12} />}
+                          onClick={() => {
+                            setSelectedEmployee(null);
+                            navigate('/app/hr/attendance');
+                          }}
+                          style={{
+                            borderRadius: 6,
+                            backgroundColor: '#059669',
+                            borderColor: '#059669',
+                            fontWeight: 700,
+                          }}
+                        >
+                          Full Attendance Desk
+                        </Button>
+                      </div>
+
+                      {currentEmpAttendance.length === 0 ? (
+                        <div
+                          style={{
+                            padding: '36px 20px',
+                            textAlign: 'center',
+                            backgroundColor: '#F8FAFC',
+                            borderRadius: 12,
+                            border: '1px dashed #CBD5E1',
+                          }}
+                        >
+                          <Clock size={28} color="#94A3B8" style={{ marginBottom: 8 }} />
+                          <div style={{ fontWeight: 700, color: '#475569' }}>No punch records available</div>
+                          <div style={{ fontSize: 12, color: '#64748B', marginTop: 4 }}>
+                            Attendance is logged via Web Punch or Biometric integration
+                          </div>
+                        </div>
+                      ) : (
+                        <Table
+                          dataSource={currentEmpAttendance}
+                          rowKey="id"
+                          pagination={{ pageSize: 5 }}
+                          size="small"
+                          columns={[
+                            {
+                              title: 'Date',
+                              dataIndex: 'date',
+                              key: 'date',
+                              render: (d) => <span style={{ fontWeight: 700 }}>{d}</span>,
+                            },
+                            {
+                              title: 'Punch In',
+                              dataIndex: 'punchIn',
+                              key: 'punchIn',
+                              render: (inT) => <span style={{ color: '#059669', fontWeight: 700 }}>{inT}</span>,
+                            },
+                            {
+                              title: 'Punch Out',
+                              dataIndex: 'punchOut',
+                              key: 'punchOut',
+                              render: (outT) => (
+                                <span style={{ color: outT !== '--:--' ? '#0F172A' : '#94A3B8', fontWeight: 700 }}>
+                                  {outT}
+                                </span>
+                              ),
+                            },
+                            {
+                              title: 'Net Hours',
+                              dataIndex: 'netWorkingHours',
+                              key: 'netWorkingHours',
+                              render: (h) => <span>{h} hrs</span>,
+                            },
+                            {
+                              title: 'Status',
+                              dataIndex: 'status',
+                              key: 'status',
+                              render: (st) => (
+                                <Tag
+                                  color={
+                                    st === 'Present'
+                                      ? 'success'
+                                      : st === 'Late'
+                                      ? 'orange'
+                                      : st === 'On Leave'
+                                      ? 'purple'
+                                      : 'error'
+                                  }
+                                  style={{ fontWeight: 700 }}
+                                >
+                                  {st}
+                                </Tag>
+                              ),
+                            },
+                          ]}
+                        />
+                      )}
+                    </div>
+                  ),
+                },
+                {
+                  key: 'docs',
+                  label: 'Documents & Verification',
+                  children: (
+                    <div style={{ paddingTop: 10 }}>
+                      {[
+                        'Aadhaar Card Verification',
+                        'PAN Card Identification',
+                        'Employment Agreement & Offer Letter',
+                        'Educational & Academic Certificates',
+                        'Bank Account & Cancelled Cheque',
+                      ].map((doc, idx) => (
+                        <div
+                          key={idx}
+                          style={{
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            alignItems: 'center',
+                            padding: '12px 14px',
+                            borderBottom: '1px solid #F1F5F9',
+                          }}
+                        >
+                          <span style={{ fontWeight: 600, color: '#1E293B' }}>{doc}</span>
+                          <Tag color="success" style={{ fontWeight: 700 }}>Verified & Active</Tag>
+                        </div>
+                      ))}
                     </div>
                   ),
                 },
@@ -1434,4 +2076,3 @@ export const EmployeeManagementPage: React.FC = () => {
     </div>
   );
 };
-

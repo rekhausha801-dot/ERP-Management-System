@@ -1,1328 +1,1667 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
-  Row,
-  Col,
   Button,
-  Tag,
-  Input,
   Select,
-  Switch,
-  Divider,
   message,
-  Collapse,
-  Modal,
-  Space,
-  Radio,
-  Tooltip,
+  Input,
+  Checkbox,
+  Upload,
 } from 'antd';
 import {
-  FileText,
   Printer,
-  CheckCircle,
-  Eye,
   Download,
-  Settings,
-  Palette,
-  QrCode,
-  ShieldCheck,
-  Copy,
   RotateCcw,
-  Plus,
+  Check,
+  Palette,
+  FileText,
+  Sliders,
+  Sparkles,
+  Move,
   ZoomIn,
   ZoomOut,
-  History,
-  Building,
-  CreditCard,
-  FileCheck,
-  Check,
-  Smartphone,
-  Layers,
-  ArrowRight,
+  Image as ImageIcon,
+  Upload as UploadIcon,
 } from 'lucide-react';
 
-const BRAND_PURPLE = '#441A87';
-const BRAND_PURPLE_LIGHT = '#FAF5FF';
-const BRAND_PURPLE_BORDER = '#E9D5FF';
+/* ===== Calculation Engine (Matching User HTML Template) ===== */
+const sum = (arr: number[]) => arr.reduce((x, y) => x + y, 0);
+const r2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
+const R = (n: number) =>
+  '₹' + r2(n).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const esc = (s: any) =>
+  String(s == null ? '' : s).replace(
+    /[&<>"]/g,
+    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c] || c)
+  );
 
-export interface InvoiceTemplateConfig {
-  id: string;
-  name: string;
-  documentType: 'Tax Invoice' | 'Bill of Supply' | 'Thermal POS';
-  paperSize: 'A4' | 'A5' | '80mm';
-  description: string;
-  primaryColor: string;
-  isDefault: boolean;
-  isActive: boolean;
-  version: string;
+const ones = [
+  '',
+  'One',
+  'Two',
+  'Three',
+  'Four',
+  'Five',
+  'Six',
+  'Seven',
+  'Eight',
+  'Nine',
+  'Ten',
+  'Eleven',
+  'Twelve',
+  'Thirteen',
+  'Fourteen',
+  'Fifteen',
+  'Sixteen',
+  'Seventeen',
+  'Eighteen',
+  'Nineteen',
+];
+const tens = [
+  '',
+  '',
+  'Twenty',
+  'Thirty',
+  'Forty',
+  'Fifty',
+  'Sixty',
+  'Seventy',
+  'Eighty',
+  'Ninety',
+];
+const w2 = (n: number): string =>
+  n < 20 ? ones[n] : tens[Math.floor(n / 10)] + (n % 10 ? ' ' + ones[n % 10] : '');
+const w3 = (n: number): string =>
+  n >= 100
+    ? ones[Math.floor(n / 100)] + ' Hundred' + (n % 100 ? ' ' + w2(n % 100) : '')
+    : w2(n);
+
+function words(n: number) {
+  n = Math.round(n);
+  if (!n) return 'Zero Rupees Only';
+  const p = [
+    Math.floor(n / 1e7) ? w2(Math.floor(n / 1e7) % 100) + ' Crore' : '',
+    Math.floor(n / 1e5) % 100 ? w2(Math.floor(n / 1e5) % 100) + ' Lakh' : '',
+    Math.floor(n / 1e3) % 100 ? w2(Math.floor(n / 1e3) % 100) + ' Thousand' : '',
+    n % 1000 ? w3(n % 1000) : '',
+  ];
+  return p.filter(Boolean).join(' ') + ' Rupees Only';
 }
 
-export const InvoiceTemplatesPage: React.FC = () => {
-  // Available Templates (4 Distinct Professional Templates)
-  const [templates, setTemplates] = useState<InvoiceTemplateConfig[]>([
-    {
-      id: 'tpl-1',
-      name: 'Modern Indian Corporate',
-      documentType: 'Tax Invoice',
-      paperSize: 'A4',
-      description: 'Dual-tone corporate format with verified e-invoice IRN QR, GST itemized table & bank mandate.',
-      primaryColor: '#441A87',
-      isDefault: true,
-      isActive: true,
-      version: 'v2.4',
-    },
-    {
-      id: 'tpl-2',
-      name: 'Classic Enterprise Compact',
-      documentType: 'Tax Invoice',
-      paperSize: 'A4',
-      description: 'Dense structured grid optimized for high-volume items (15+ products) with minimal margins.',
-      primaryColor: '#1E3A8A',
-      isDefault: false,
-      isActive: true,
-      version: 'v1.8',
-    },
-    {
-      id: 'tpl-3',
-      name: 'Thermal Counter POS (80mm)',
-      documentType: 'Thermal POS',
-      paperSize: '80mm',
-      description: 'High-speed 80mm continuous thermal receipt format with customer UPI payment QR code.',
-      primaryColor: '#0F172A',
-      isDefault: false,
-      isActive: true,
-      version: 'v2.1',
-    },
-    {
-      id: 'tpl-4',
-      name: 'Bill of Supply (Composition)',
-      documentType: 'Bill of Supply',
-      paperSize: 'A4',
-      description: 'Compliant with Section 31(3)(c) for composition dealers or exempt supply without GST breakup.',
-      primaryColor: '#059669',
-      isDefault: false,
-      isActive: true,
-      version: 'v1.5',
-    },
-  ]);
-
-  const [selectedTemplate, setSelectedTemplate] = useState<InvoiceTemplateConfig>(templates[0]);
-  const [previewPaperSize, setPreviewPaperSize] = useState<'A4' | 'A5' | '80mm'>(templates[0].paperSize);
-  const [zoomLevel, setZoomLevel] = useState<number>(100);
-
-  // Template Customization Settings
-  // A. Company Branding
-  const [companyName, setCompanyName] = useState('BHARAT INDUSTRIAL DYNAMICS LTD');
-  const [companyGstin, setCompanyGstin] = useState('33AABCB1234F1Z0');
-  const [companyPan, setCompanyPan] = useState('AABCB1234F');
-  const [companyAddress, setCompanyAddress] = useState('Plot 48, Guindy Industrial Estate, Chennai, Tamil Nadu 600032');
-  const [companyContact, setCompanyContact] = useState('+91 44 2234 5678 | billing@bharatdynamics.com');
-  const [accentColor, setAccentColor] = useState(selectedTemplate.primaryColor);
-  const [fontFamily, setFontFamily] = useState('Inter');
-
-  // B. Invoice Configuration
-  const [invoiceNumberPrefix, setInvoiceNumberPrefix] = useState('INV-2026-');
-  const [showShippingAddress, setShowShippingAddress] = useState(true);
-  const [showPlaceOfSupply, setShowPlaceOfSupply] = useState(true);
-  const [showHsnColumn, setShowHsnColumn] = useState(true);
-  const [showItemDiscount, setShowItemDiscount] = useState(true);
-  const [showAmountInWords, setShowAmountInWords] = useState(true);
-
-  // C. GST & Compliance
-  const [isReverseCharge, setIsReverseCharge] = useState(false);
-  const [showEInvoiceIrnQr, setShowEInvoiceIrnQr] = useState(true);
-  const [showPaymentDynamicQr, setShowPaymentDynamicQr] = useState(true);
-  const [gstDeclarationText, setGstDeclarationText] = useState(
-    'Certified that the particulars given above are true and correct and the amount indicated represents the price actually charged.'
-  );
-
-  // D. Bank & Payment Details
-  const [bankName, setBankName] = useState('HDFC Bank Ltd');
-  const [bankAccountName, setBankAccountName] = useState('Bharat Industrial Dynamics Ltd');
-  const [bankAccountNumber, setBankAccountNumber] = useState('50200088192031');
-  const [bankIfsc, setBankIfsc] = useState('HDFC0000128');
-  const [bankBranch, setBankBranch] = useState('Guindy Corporate Branch, Chennai');
-  const [paymentInstructions, setPaymentInstructions] = useState('Please quote Invoice # on NEFT / RTGS remittances.');
-
-  // E. Footer & Authorization
-  const [termsText, setTermsText] = useState(
-    '1. Goods once inspected and delivered will not be taken back without return approval. 2. Overdue payments attract 18% p.a. interest.'
-  );
-  const [signatoryDesignation, setSignatoryDesignation] = useState('Authorized Signatory & Chief Accountant');
-  const [footerMessage, setFooterMessage] = useState('Thank you for choosing Bharat Dynamics! For support: support@bharatdynamics.com');
-
-  // Modals
-  const [isPrintSettingsModalOpen, setIsPrintSettingsModalOpen] = useState(false);
-  const [isVersionHistoryModalOpen, setIsVersionHistoryModalOpen] = useState(false);
-
-  // Switch Template selection
-  const handleSelectTemplate = (tpl: InvoiceTemplateConfig) => {
-    setSelectedTemplate(tpl);
-    setPreviewPaperSize(tpl.paperSize);
-    setAccentColor(tpl.primaryColor);
-  };
-
-  const handleSetDefault = (id: string) => {
-    setTemplates(
-      templates.map((t) => ({
-        ...t,
-        isDefault: t.id === id,
-      }))
-    );
-    message.success('Default template updated successfully.');
-  };
-
-  const handleDuplicateTemplate = (tpl: InvoiceTemplateConfig) => {
-    const newTpl: InvoiceTemplateConfig = {
-      ...tpl,
-      id: `tpl-${Date.now()}`,
-      name: `${tpl.name} (Copy)`,
-      isDefault: false,
-      version: 'v1.0',
+function buildInvoice(raw: any) {
+  const L = raw.lines.map((l: any) => {
+    const e = 1 - (1 - l.pl / 100) * (1 - Math.max(l.pr || 0, l.extra || 0) / 100);
+    const unit = r2(l.mrp * (1 - e));
+    const taxable = r2(unit * l.q);
+    const tax = r2((taxable * l.g) / 100);
+    return {
+      ...l,
+      eff: r2(e * 100),
+      unit,
+      taxable,
+      tax,
+      total: r2(taxable + tax),
     };
-    setTemplates([...templates, newTpl]);
-    message.success(`Duplicated template as "${newTpl.name}"`);
+  });
+  const sub = r2(sum(L.map((x: any) => x.taxable)));
+  const tax = r2(sum(L.map((x: any) => x.tax)));
+  const grand = Math.round(sub + tax);
+  return {
+    ...raw,
+    L,
+    sub,
+    tax,
+    cgst: r2(tax / 2),
+    sgst: r2(tax / 2),
+    ro: r2(grand - (sub + tax)),
+    grand,
+    mrpv: r2(sum(L.map((x: any) => x.mrp * x.q))),
+    saved: r2(sum(L.map((x: any) => x.mrp * x.q)) - sub),
+    qty: sum(L.map((x: any) => x.q)),
+  };
+}
+
+const seller = {
+  n: 'Sri Thillai Traders',
+  a: '14/2 Cross Cut Road, Gandhipuram, Coimbatore 641012',
+  gst: '33AAACT1298E1Z4',
+  ph: '+91 98401 88231',
+  upi: 'srithillai@upi',
+  bank: 'HDFC Bank, A/c 50200067891234, IFSC HDFC0001842',
+};
+
+const SAMPLES = [
+  buildInvoice({
+    no: 'INV-0071',
+    date: '21 Nov 2026',
+    type: 'POS Billing',
+    rep: 'Naresh',
+    mode: 'UPI',
+    paid: true,
+    inter: false,
+    seller,
+    cust: {
+      n: 'Meera Iyer',
+      a: '45 Beach Road, Puducherry 605001',
+      gst: '',
+      ph: '+91 90000 11111',
+      st: 'Puducherry (34)',
+    },
+    lines: [
+      { n: 'Industrial Heavy Duty V-Belt B-68', b: 'Gates PowerGrip', hsn: '4010', q: 2, mrp: 750, pl: 12, pr: 10, g: 18 },
+      { n: 'Deep Groove Ball Bearing 6205-2RS', b: 'SKF Bearings', hsn: '8482', q: 4, mrp: 980, pl: 12, pr: 15, g: 18 },
+      { n: 'Synthetic Industrial Gear Oil ISO 46', b: 'Mobil Industrial', hsn: '2710', q: 1, mrp: 3200, pl: 10, pr: 0, g: 18 },
+    ],
+  }),
+  buildInvoice({
+    no: 'INV-0072',
+    date: '21 Nov 2026',
+    type: 'Customer Invoice',
+    rep: 'Divya',
+    mode: 'Credit (30 Days)',
+    paid: false,
+    inter: true,
+    ref: 'DL-0003',
+    seller,
+    cust: {
+      n: 'Aarav Textiles & Heavy Engineering',
+      a: '88 Anna Salai, Chennai 600002',
+      gst: '33AAAFA1234B1Z9',
+      ph: '+91 98400 22222',
+      st: 'Tamil Nadu (33)',
+    },
+    lines: [
+      { n: '3-Phase Induction Motor 15kW Heavy Duty', b: 'Siemens Precision', hsn: '8501', q: 2, mrp: 58000, pl: 8, pr: 5, g: 18 },
+      { n: 'High-Temp Hydraulic Seal Ring Kit 40mm', b: 'Parker Hannifin', hsn: '4016', q: 10, mrp: 1200, pl: 8, pr: 10, g: 18 },
+    ],
+  }),
+];
+
+const DEF_CONFIG = {
+  ac: '#7C3AED',
+  hd: '#1E0741',
+  hdt: '#FAF5FF',
+  ink: '#1E1B4B',
+  fh: 'Cormorant Garamond',
+  fb: 'Inter',
+  hsn: 1,
+  mrp: 1,
+  disc: 1,
+  tax: 1,
+  words: 1,
+  bank: 1,
+  sign: 1,
+  logo: '',
+  logoAlign: 'left', // 'left' | 'center' | 'right'
+  logoSize: 55, // height in px
+  showLogoAtSign: 1, // 1 to show logo next to signature in footer
+  signLogoSide: 'left', // 'left' or 'right' of signature
+  signLogoSize: 42, // size in px
+  signLogoOffsetX: 0,
+  signLogoOffsetY: 0,
+  signatureImg: '', // uploaded signature image
+  signTitle: 'Authorised Signatory',
+  signCompany: 'For Sri Thillai Traders',
+  name: 'Sri Thillai Traders',
+  tag: 'Industrial Supplies & Hardware',
+  note: 'Thank you for your business. Returns accepted within 7 days.',
+};
+
+const THEMES: Record<string, [string, string, string]> = {
+  Purple: ['#7C3AED', '#1E0741', '#FAF5FF'],
+  Gold: ['#9A7416', '#1C1810', '#E6C875'],
+  Navy: ['#1F4E8C', '#0F2A4A', '#FFFFFF'],
+  Emerald: ['#1F7A5A', '#0E3B2C', '#E8FFF5'],
+  Maroon: ['#8C1F3A', '#3B0F1A', '#FFE8EE'],
+  Charcoal: ['#444444', '#222222', '#FFFFFF'],
+  Rose: ['#B4527A', '#4A1F33', '#FFE6F0'],
+};
+
+export const InvoiceTemplatesPage: React.FC = () => {
+  const [selectedTemplate, setSelectedTemplate] = useState<string>('lux');
+  const [sampleIndex, setSampleIndex] = useState<number>(0);
+  const [config, setConfig] = useState<any>(() => {
+    try {
+      return { ...DEF_CONFIG, ...JSON.parse(localStorage.getItem('invcfg') || '{}') };
+    } catch {
+      return { ...DEF_CONFIG };
+    }
+  });
+  const [showConfigPanel, setShowConfigPanel] = useState<boolean>(true);
+
+  // State for dragging signature/logo position near signature
+  const [isDraggingSignLogo, setIsDraggingSignLogo] = useState(false);
+  const [signLogoDragStart, setSignLogoDragStart] = useState<{ x: number; y: number; initialX: number; initialY: number } | null>(null);
+
+  const handleSignLogoMouseDown = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDraggingSignLogo(true);
+    setSignLogoDragStart({
+      x: e.clientX,
+      y: e.clientY,
+      initialX: Number(config.signLogoOffsetX ?? 0),
+      initialY: Number(config.signLogoOffsetY ?? 0),
+    });
   };
 
-  return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 18, width: '100%' }}>
-      {/* 1. Page Header */}
+  useEffect(() => {
+    if (!isDraggingSignLogo || !signLogoDragStart) return;
+
+    const handleMouseMove = (e: MouseEvent) => {
+      const deltaX = e.clientX - signLogoDragStart.x;
+      const deltaY = e.clientY - signLogoDragStart.y;
+      const newX = Math.max(-200, Math.min(200, Math.round(signLogoDragStart.initialX + deltaX)));
+      const newY = Math.max(-100, Math.min(100, Math.round(signLogoDragStart.initialY + deltaY)));
+      updateConfig('signLogoOffsetX', newX);
+      updateConfig('signLogoOffsetY', newY);
+    };
+
+    const handleMouseUp = () => {
+      setIsDraggingSignLogo(false);
+      setSignLogoDragStart(null);
+      message.success('Signature logo position saved!');
+    };
+
+    window.addEventListener('mousemove', handleMouseMove);
+    window.addEventListener('mouseup', handleMouseUp);
+
+    return () => {
+      window.removeEventListener('mousemove', handleMouseMove);
+      window.removeEventListener('mouseup', handleMouseUp);
+    };
+  }, [isDraggingSignLogo, signLogoDragStart]);
+  const applyThemeToERP = (acColor: string, hdColor: string) => {
+    localStorage.setItem('universal_erp_custom_theme_color', acColor);
+    localStorage.setItem('universal_erp_selected_template_id', 'classic-purple');
+    window.dispatchEvent(new Event('invoiceTemplateChanged'));
+  };
+
+  const updateConfig = (key: string, value: any) => {
+    setConfig((prev: any) => {
+      const next = { ...prev, [key]: value };
+      try {
+        localStorage.setItem('invcfg', JSON.stringify(next));
+      } catch {}
+      applyThemeToERP(next.ac, next.hd);
+      return next;
+    });
+  };
+
+  const handleSelectThemePreset = (themeName: string) => {
+    const [ac, hd, hdt] = THEMES[themeName];
+    setConfig((prev: any) => {
+      const next = { ...prev, ac, hd, hdt };
+      try {
+        localStorage.setItem('invcfg', JSON.stringify(next));
+      } catch {}
+      applyThemeToERP(ac, hd);
+      return next;
+    });
+    message.success(`${themeName} theme applied to Invoice Templates & POS Billing!`);
+  };
+
+  const handleResetConfig = () => {
+    setConfig({ ...DEF_CONFIG });
+    try {
+      localStorage.removeItem('invcfg');
+    } catch {}
+    applyThemeToERP(DEF_CONFIG.ac, DEF_CONFIG.hd);
+    message.info('Invoice template settings reset to default.');
+  };
+
+  const handleLogoUpload = (file: File) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      updateConfig('logo', reader.result as string);
+      message.success('Company Logo uploaded successfully!');
+    };
+    reader.readAsDataURL(file);
+    return false;
+  };
+
+  const handleSignatureUpload = (file: File) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      updateConfig('signatureImg', reader.result as string);
+      message.success('Signature image uploaded & aligned successfully!');
+    };
+    reader.readAsDataURL(file);
+    return false;
+  };
+
+  const handlePrint = () => {
+    const paperElem = document.getElementById('template-paper-container');
+    if (!paperElem) return;
+    const printWin = window.open('', '', 'width=900,height=800');
+    if (!printWin) return;
+    const isPos = selectedTemplate === 'pos';
+    printWin.document.write(`
+      <!DOCTYPE html>
+      <html>
+        <head>
+          <title>Sri Thillai Traders - Invoice</title>
+          <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Inter:wght@400;500;600&family=Playfair+Display:wght@600;700&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+          <style>
+            @page { size: ${isPos ? '80mm auto' : 'A4 portrait'}; margin: ${isPos ? '3mm' : '10mm'}; }
+            body { margin: 0; background: #fff; font-family: ${config.fb}, Inter, sans-serif; }
+            * { box-sizing: border-box; }
+            table { width: 100%; border-collapse: collapse; }
+            .sheet { background: #fff; color: ${config.ink}; font: 12px/1.5 Inter, sans-serif; position: relative; }
+            .sheet.a4 { width: 100%; min-height: 297mm; padding: 10mm; }
+            .sheet.pos { width: 80mm; padding: 4mm; font: 11px/1.4 'Courier New', monospace; }
+            .r { text-align: right; } .c { text-align: center; } small { color: #6b6350; }
+            .sheet h1 { font: 700 30px '${config.fh}', serif; margin: 0; line-height: 1.1; }
+            .hd { display: flex; justify-content: space-between; gap: 20px; padding-bottom: 12px; margin-bottom: 14px; }
+            .ttl { font: 600 22px '${config.fh}', serif; text-align: right; }
+            .meta { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 14px; }
+            .meta div { padding: 10px 12px; border: 1px solid #e7dcc2; border-radius: 6px; }
+            .meta b { display: block; margin-bottom: 2px; }
+            .items th { padding: 8px 6px; text-align: left; font-weight: 600; font-size: 11px; }
+            .items td { padding: 7px 6px; vertical-align: top; border-bottom: 1px solid #e7dcc2; }
+            .bot { display: grid; grid-template-columns: 1.2fr 1fr; gap: 20px; margin-top: 14px; }
+            .tot td { padding: 4px 6px; }
+            .tot .gt td { font: 700 18px '${config.fh}', serif; border-top: 2px solid ${config.ink}; padding-top: 8px; }
+            .sm th, .sm td { padding: 4px 6px; border: 1px solid #e7dcc2; font-size: 11px; }
+            .sm th { background: #faf5e8; }
+            .words { margin-top: 10px; padding: 8px 10px; background: #faf5e8; border-left: 3px solid ${config.ac}; }
+            .sign { display: flex; justify-content: space-between; margin-top: 36px; font-size: 11px; }
+            .sign div { border-top: 1px solid ${config.ink}; padding-top: 4px; min-width: 150px; text-align: center; }
+            .wm { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font: 700 90px '${config.fh}', serif; color: rgba(154,116,22,.09); transform: rotate(-24deg); pointer-events: none; }
+            .lux .hd { border-bottom: 2px solid ${config.ac}; } .lux .items th { background: ${config.hd}; color: ${config.hdt}; } .lux h1 { color: ${config.ac}; }
+            .classic .hd { border-bottom: 2px solid ${config.ink}; } .classic .items th { background: #eee; color: ${config.ink}; border: 1px solid ${config.ink}; } .classic .items td { border: 1px solid #bbb; } .classic .meta div { border-color: ${config.ink}; border-radius: 0; } .classic h1 { color: ${config.ink}; }
+            .modern .hd { border: 0; padding-bottom: 6px; } .modern h1 { color: ${config.ink}; } .modern .ttl { color: ${config.ac}; } .modern .items th { background: none; color: ${config.ac}; border-bottom: 2px solid ${config.ac}; } .modern .items td { border-bottom: 1px solid #eee; } .modern .meta div { border: 0; background: #f7f7f5; } .modern .tot .gt td { color: ${config.ac}; }
+            .band .hd { background: ${config.hd}; color: ${config.hdt}; margin: -10mm -10mm 14px; padding: 10mm; } .band h1, .band .ttl { color: ${config.hdt}; } .band .hd small { color: ${config.hdt}; } .band .items th { background: ${config.ac}; color: #fff; } .band .tot .gt td { border-color: ${config.ac}; color: ${config.ac}; }
+            .pos hr { border: 0; border-top: 1px dashed #000; margin: 5px 0; } .pos .ln { display: flex; justify-content: space-between; gap: 6px; }
+          </style>
+        </head>
+        <body>
+          ${paperElem.innerHTML}
+        </body>
+      </html>
+    `);
+    printWin.document.close();
+    printWin.focus();
+    setTimeout(() => {
+      printWin.print();
+      printWin.close();
+    }, 500);
+  };
+
+  /* Render A4 Skins */
+  const renderA4Sheet = (d: any, skin: string) => {
+    const pro = d.type === 'Proforma' || selectedTemplate === 'proforma';
+    const s = d.seller;
+    const c = d.cust;
+    const I = d.inter;
+    const H = ['#', 'Item', 'HSN', 'Qty', 'MRP', 'Disc.', 'Rate', 'Taxable', 'GST', 'Amount'];
+    const on = [1, 1, config.hsn, 1, config.mrp, config.disc, 1, 1, 1, 1];
+    const ra = [0, 0, 0, 1, 1, 1, 1, 1, 1, 1];
+
+    const rates = [...new Set(d.L.map((l: any) => l.g))]
+      .sort((a: any, b: any) => a - b)
+      .map((g: any) => {
+        const t = sum(d.L.filter((l: any) => l.g === g).map((l: any) => l.taxable));
+        const x = r2(sum(d.L.filter((l: any) => l.g === g).map((l: any) => l.tax)));
+        return (
+          <tr key={g}>
+            <td style={{ padding: '4px 6px', border: '1px solid #e7dcc2' }}>{g}%</td>
+            <td style={{ padding: '4px 6px', textAlign: 'right', border: '1px solid #e7dcc2' }}>{R(t)}</td>
+            <td style={{ padding: '4px 6px', textAlign: 'right', border: '1px solid #e7dcc2' }}>{I ? '-' : R(x / 2)}</td>
+            <td style={{ padding: '4px 6px', textAlign: 'right', border: '1px solid #e7dcc2' }}>{I ? '-' : R(x / 2)}</td>
+            <td style={{ padding: '4px 6px', textAlign: 'right', border: '1px solid #e7dcc2' }}>{I ? R(x) : '-'}</td>
+            <td style={{ padding: '4px 6px', textAlign: 'right', border: '1px solid #e7dcc2' }}>{R(x)}</td>
+          </tr>
+        );
+      });
+
+    const isBand = skin === 'band';
+    const isClassic = skin === 'classic';
+    const isModern = skin === 'modern';
+    const isLux = skin === 'lux' || skin === 'proforma';
+
+    return (
       <div
+        className={`sheet a4 ${skin}`}
         style={{
-          background: '#FFFFFF',
-          borderRadius: 14,
-          padding: '18px 24px',
-          border: '1px solid #E5E7EB',
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          boxShadow: '0 1px 3px rgba(0, 0, 0, 0.04)',
+          width: '210mm',
+          minHeight: '297mm',
+          padding: '14mm',
+          background: '#fff',
+          color: config.ink,
+          margin: '14px auto',
+          boxShadow: '0 8px 40px rgba(0,0,0,.35)',
+          font: `12px/1.5 ${config.fb}, Inter, sans-serif`,
+          position: 'relative',
+          boxSizing: 'border-box',
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+        {pro && (
           <div
             style={{
-              width: 44,
-              height: 44,
-              borderRadius: 10,
-              backgroundColor: BRAND_PURPLE,
+              position: 'absolute',
+              inset: 0,
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              color: '#FFFFFF',
-              boxShadow: '0 4px 10px rgba(68, 26, 135, 0.2)',
+              font: `700 90px '${config.fh}', serif`,
+              color: 'rgba(124,58,237,.08)',
+              transform: 'rotate(-24deg)',
+              pointerEvents: 'none',
+              zIndex: 1,
             }}
           >
-            <Palette size={22} />
+            PROFORMA
           </div>
-          <div>
-            <div style={{ fontSize: 18, fontWeight: 800, color: '#111827', letterSpacing: '-0.01em' }}>
-              Invoice Templates & Print Formats
-            </div>
-            <div style={{ fontSize: 12.5, color: '#6B7280', marginTop: 2 }}>
-              Configure corporate tax invoices, Section 31 Bill of Supply, 80mm thermal receipts, GST IRN/QR layouts and bank mandates.
-            </div>
-          </div>
-        </div>
+        )}
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <Button
-            icon={<History size={15} />}
-            onClick={() => setIsVersionHistoryModalOpen(true)}
-            style={{ height: 38, borderRadius: 8, fontSize: 12.5, fontWeight: 600 }}
-          >
-            Version History
-          </Button>
-
-          <Button
-            icon={<Settings size={15} />}
-            onClick={() => setIsPrintSettingsModalOpen(true)}
-            style={{ height: 38, borderRadius: 8, fontSize: 12.5, fontWeight: 600 }}
-          >
-            Print Settings
-          </Button>
-
-          <Button
-            type="primary"
-            icon={<Plus size={16} />}
-            onClick={() => {
-              const newTpl: InvoiceTemplateConfig = {
-                id: `tpl-${Date.now()}`,
-                name: 'Custom Corporate Template',
-                documentType: 'Tax Invoice',
-                paperSize: 'A4',
-                description: 'Custom user-designed tax invoice template.',
-                primaryColor: BRAND_PURPLE,
-                isDefault: false,
-                isActive: true,
-                version: 'v1.0',
-              };
-              setTemplates([...templates, newTpl]);
-              setSelectedTemplate(newTpl);
-              message.success('New template created! Customize branding options below.');
-            }}
-            style={{
-              background: BRAND_PURPLE,
-              borderColor: BRAND_PURPLE,
-              borderRadius: 8,
-              height: 38,
-              fontWeight: 700,
-              fontSize: 13,
-              boxShadow: '0 2px 6px rgba(68, 26, 135, 0.25)',
-            }}
-          >
-            Create Template
-          </Button>
-        </div>
-      </div>
-
-      {/* 2. Summary Section (Four Compact Cards, 100% Width CSS Grid) */}
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
-          gap: 16,
-          width: '100%',
-        }}
-      >
-        {/* Active Templates */}
+        {/* Header */}
         <div
           style={{
-            background: 'linear-gradient(135deg, #FAF5FF 0%, #F5EEFD 100%)',
-            borderRadius: 12,
-            padding: '16px 20px',
-            border: '1px solid #E9D5FF',
             display: 'flex',
-            alignItems: 'center',
+            flexDirection: config.logoAlign === 'center' ? 'column' : 'row',
+            alignItems: config.logoAlign === 'center' ? 'center' : 'flex-start',
             justifyContent: 'space-between',
-            boxShadow: '0 2px 4px rgba(68, 26, 135, 0.04)',
+            gap: 20,
+            paddingBottom: isBand ? 0 : 12,
+            marginBottom: 14,
+            borderBottom: isBand ? 'none' : isClassic ? `2px solid ${config.ink}` : isLux ? `2px solid ${config.ac}` : 'none',
+            background: isBand ? config.hd : 'transparent',
+            color: isBand ? config.hdt : 'inherit',
+            margin: isBand ? '-14mm -14mm 14px' : '0 0 14px',
+            padding: isBand ? '12mm 14mm' : '0 0 12px',
           }}
         >
-          <div>
-            <div style={{ fontSize: 12.5, fontWeight: 700, color: BRAND_PURPLE }}>
-              Active Templates
-            </div>
-            <div style={{ fontSize: 24, fontWeight: 800, color: '#111827', marginTop: 4 }}>
-              {templates.filter((t) => t.isActive).length} Formats
-            </div>
-            <div style={{ fontSize: 11, color: '#6B7280', marginTop: 2 }}>
-              Publish ready document engines
-            </div>
-          </div>
-          <div
-            style={{
-              width: 40,
-              height: 40,
-              borderRadius: 10,
-              backgroundColor: '#FFFFFF',
-              border: '1px solid #E9D5FF',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              color: BRAND_PURPLE,
-            }}
-          >
-            <FileText size={20} />
-          </div>
-        </div>
-
-        {/* Default Template */}
-        <div
-          style={{
-            background: 'linear-gradient(135deg, #F0FDF4 0%, #DCFCE7 100%)',
-            borderRadius: 12,
-            padding: '16px 20px',
-            border: '1px solid #BBF7D0',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            boxShadow: '0 2px 4px rgba(22, 163, 74, 0.04)',
-          }}
-        >
-          <div>
-            <div style={{ fontSize: 12.5, fontWeight: 700, color: '#15803D' }}>
-              Default Template
-            </div>
-            <div style={{ fontSize: 16, fontWeight: 800, color: '#111827', marginTop: 8 }}>
-              {templates.find((t) => t.isDefault)?.name || 'Modern Indian'}
-            </div>
-            <div style={{ fontSize: 11, color: '#6B7280', marginTop: 2 }}>
-              Primary billing print engine
-            </div>
-          </div>
-          <div
-            style={{
-              width: 40,
-              height: 40,
-              borderRadius: 10,
-              backgroundColor: '#FFFFFF',
-              border: '1px solid #BBF7D0',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              color: '#16A34A',
-            }}
-          >
-            <CheckCircle size={20} />
-          </div>
-        </div>
-
-        {/* A4 Print Format */}
-        <div
-          style={{
-            background: 'linear-gradient(135deg, #EFF6FF 0%, #DBEAFE 100%)',
-            borderRadius: 12,
-            padding: '16px 20px',
-            border: '1px solid #BFDBFE',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            boxShadow: '0 2px 4px rgba(29, 78, 216, 0.04)',
-          }}
-        >
-          <div>
-            <div style={{ fontSize: 12.5, fontWeight: 700, color: '#1D4ED8' }}>
-              A4 Print Format
-            </div>
-            <div style={{ fontSize: 24, fontWeight: 800, color: '#111827', marginTop: 4 }}>
-              Standard 210x297
-            </div>
-            <div style={{ fontSize: 11, color: '#6B7280', marginTop: 2 }}>
-              Laser / Deskjet ready
-            </div>
-          </div>
-          <div
-            style={{
-              width: 40,
-              height: 40,
-              borderRadius: 10,
-              backgroundColor: '#FFFFFF',
-              border: '1px solid #BFDBFE',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              color: '#2563EB',
-            }}
-          >
-            <FileCheck size={20} />
-          </div>
-        </div>
-
-        {/* Thermal POS Format */}
-        <div
-          style={{
-            background: 'linear-gradient(135deg, #FFFBEB 0%, #FEF3C7 100%)',
-            borderRadius: 12,
-            padding: '16px 20px',
-            border: '1px solid #FDE68A',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            boxShadow: '0 2px 4px rgba(217, 119, 6, 0.04)',
-          }}
-        >
-          <div>
-            <div style={{ fontSize: 12.5, fontWeight: 700, color: '#B45309' }}>
-              Thermal POS Format
-            </div>
-            <div style={{ fontSize: 24, fontWeight: 800, color: '#111827', marginTop: 4 }}>
-              80mm Roll
-            </div>
-            <div style={{ fontSize: 11, color: '#6B7280', marginTop: 2 }}>
-              High speed ESC/POS receipt
-            </div>
-          </div>
-          <div
-            style={{
-              width: 40,
-              height: 40,
-              borderRadius: 10,
-              backgroundColor: '#FFFFFF',
-              border: '1px solid #FDE68A',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              color: '#D97706',
-            }}
-          >
-            <Printer size={20} />
-          </div>
-        </div>
-      </div>
-
-      {/* 3. Available Templates Grid (4 Document Previews with Thumbnail, Type, Paper Size & Actions) */}
-      <div
-        style={{
-          background: '#FFFFFF',
-          borderRadius: 14,
-          padding: '16px 20px',
-          border: '1px solid #E5E7EB',
-          boxShadow: '0 1px 3px rgba(0, 0, 0, 0.04)',
-        }}
-      >
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
-          <div style={{ fontSize: 14, fontWeight: 800, color: '#111827' }}>
-            Available Formats & Document Designs
-          </div>
-          <span style={{ fontSize: 12, color: '#6B7280' }}>
-            Click any template to load into the live editor and preview engine below.
-          </span>
-        </div>
-
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 14 }}>
-          {templates.map((tpl) => {
-            const isSelected = selectedTemplate.id === tpl.id;
-            return (
-              <div
-                key={tpl.id}
-                onClick={() => handleSelectTemplate(tpl)}
+          {/* Logo on Left or Center */}
+          {config.logo && config.logoAlign !== 'right' && (
+            <div style={{ marginBottom: 8, textAlign: config.logoAlign === 'center' ? 'center' : 'left' }}>
+              <img
+                src={config.logo}
+                alt="Logo"
                 style={{
-                  border: isSelected ? `2px solid ${BRAND_PURPLE}` : '1px solid #E5E7EB',
-                  borderRadius: 12,
-                  padding: 14,
-                  background: isSelected ? '#FAF8FF' : '#FFFFFF',
-                  cursor: 'pointer',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  justifyContent: 'space-between',
-                  boxShadow: isSelected ? '0 4px 14px rgba(68, 26, 135, 0.1)' : 'none',
-                  transition: 'all 0.2s ease',
+                  height: Number(config.logoSize || 55),
+                  maxWidth: 240,
+                  display: 'inline-block',
+                  objectFit: 'contain',
                 }}
-              >
-                <div>
-                  {/* Thumbnail Mock Card */}
-                  <div
-                    style={{
-                      height: 80,
-                      background: '#F9FAFB',
-                      borderRadius: 6,
-                      border: '1px solid #E5E7EB',
-                      padding: 8,
-                      display: 'flex',
-                      flexDirection: 'column',
-                      justifyContent: 'space-between',
-                      marginBottom: 10,
-                      position: 'relative',
-                      overflow: 'hidden',
-                    }}
-                  >
-                    <div style={{ height: 6, width: '45%', background: tpl.primaryColor, borderRadius: 2 }} />
-                    <div style={{ display: 'flex', gap: 4 }}>
-                      <div style={{ height: 4, width: '25%', background: '#CBD5E1', borderRadius: 2 }} />
-                      <div style={{ height: 4, width: '35%', background: '#E2E8F0', borderRadius: 2 }} />
-                    </div>
-                    <div style={{ height: 16, width: '100%', background: '#F1F5F9', borderRadius: 3, display: 'flex', alignItems: 'center', padding: '0 4px' }}>
-                      <div style={{ height: 3, width: '80%', background: '#CBD5E1' }} />
-                    </div>
-                    <div style={{ position: 'absolute', top: 6, right: 6 }}>
-                      <Tag
-                        style={{
-                          margin: 0,
-                          fontSize: 10,
-                          fontWeight: 700,
-                          background: tpl.paperSize === '80mm' ? '#FEF3C7' : '#EFF6FF',
-                          color: tpl.paperSize === '80mm' ? '#B45309' : '#1D4ED8',
-                          border: 'none',
-                        }}
-                      >
-                        {tpl.paperSize}
-                      </Tag>
-                    </div>
-                  </div>
-
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <span style={{ fontWeight: 800, fontSize: 13, color: '#111827' }}>{tpl.name}</span>
-                    {tpl.isDefault && (
-                      <Tag style={{ background: '#F0FDF4', color: '#15803D', border: '1px solid #BBF7D0', borderRadius: 4, fontSize: 10.5, fontWeight: 700, margin: 0 }}>
-                        Default
-                      </Tag>
-                    )}
-                  </div>
-
-                  <div style={{ fontSize: 11, color: '#6B7280', marginTop: 4, minHeight: 32, lineHeight: 1.4 }}>
-                    {tpl.description}
-                  </div>
-                </div>
-
-                <div style={{ marginTop: 12, paddingTop: 10, borderTop: '1px solid #F3F4F6', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <span style={{ fontSize: 11, color: '#6B7280', fontWeight: 600 }}>{tpl.documentType}</span>
-                  <div style={{ display: 'flex', gap: 4 }}>
-                    {!tpl.isDefault && (
-                      <Button
-                        size="small"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleSetDefault(tpl.id);
-                        }}
-                        style={{ fontSize: 10.5, height: 24, padding: '0 6px' }}
-                      >
-                        Make Default
-                      </Button>
-                    )}
-                    <Tooltip title="Duplicate Template">
-                      <Button
-                        size="small"
-                        icon={<Copy size={12} />}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleDuplicateTemplate(tpl);
-                        }}
-                        style={{ height: 24, width: 24, padding: 0 }}
-                      />
-                    </Tooltip>
-                  </div>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* 4 & 5. Workspace: Customization Panel on Left, Live Document Preview on Right */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(380px, 1fr) minmax(700px, 1.4fr)', gap: 20, alignItems: 'start' }}>
-        {/* LEFT: Template Customization Collapsible Accordion Panel */}
-        <div
-          style={{
-            background: '#FFFFFF',
-            borderRadius: 16,
-            padding: '20px 22px',
-            border: '1px solid #E5E7EB',
-            boxShadow: '0 4px 20px rgba(0, 0, 0, 0.03)',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 14,
-          }}
-        >
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #F3F4F6', paddingBottom: 12 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <div
-                style={{
-                  width: 32,
-                  height: 32,
-                  borderRadius: 8,
-                  backgroundColor: '#FAF5FF',
-                  border: '1px solid #E9D5FF',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  color: BRAND_PURPLE,
-                }}
-              >
-                <Settings size={18} />
-              </div>
-              <div>
-                <span style={{ fontSize: 15, fontWeight: 800, color: '#111827' }}>
-                  Template Customization Engine
-                </span>
-                <div style={{ fontSize: 11.5, color: '#6B7280' }}>Configure company branding, fields & paper sizes</div>
-              </div>
+              />
             </div>
-            <Tag color="purple" style={{ fontWeight: 700, borderRadius: 6, padding: '2px 8px' }}>{selectedTemplate.version}</Tag>
-          </div>
+          )}
 
-          <Collapse
-            defaultActiveKey={['1', '2']}
-            bordered={false}
-            style={{ background: 'transparent' }}
-            items={[
-              // Section A: Company Branding
-              {
-                key: '1',
-                label: <span style={{ fontWeight: 700, color: '#111827', fontSize: 13 }}>A. Company Branding & Colors</span>,
-                children: (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 12, fontSize: 12.5 }}>
-                    <div>
-                      <span style={{ color: '#4B5563', fontWeight: 600 }}>Company Legal Name</span>
-                      <Input
-                        value={companyName}
-                        onChange={(e) => setCompanyName(e.target.value)}
-                        style={{ marginTop: 4, height: 36, borderRadius: 8 }}
-                      />
-                    </div>
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-                      <div>
-                        <span style={{ color: '#4B5563', fontWeight: 600 }}>GSTIN</span>
-                        <Input
-                          value={companyGstin}
-                          onChange={(e) => setCompanyGstin(e.target.value)}
-                          style={{ marginTop: 4, height: 36, borderRadius: 8, fontFamily: 'monospace' }}
-                        />
-                      </div>
-                      <div>
-                        <span style={{ color: '#4B5563', fontWeight: 600 }}>PAN</span>
-                        <Input
-                          value={companyPan}
-                          onChange={(e) => setCompanyPan(e.target.value)}
-                          style={{ marginTop: 4, height: 36, borderRadius: 8, fontFamily: 'monospace' }}
-                        />
-                      </div>
-                    </div>
-                    <div>
-                      <span style={{ color: '#4B5563', fontWeight: 600 }}>Registered Address</span>
-                      <Input.TextArea
-                        rows={2}
-                        value={companyAddress}
-                        onChange={(e) => setCompanyAddress(e.target.value)}
-                        style={{ marginTop: 4, borderRadius: 8, fontSize: 12 }}
-                      />
-                    </div>
-                    <div>
-                      <span style={{ color: '#4B5563', fontWeight: 600 }}>Contact Info (Phone / Email)</span>
-                      <Input
-                        value={companyContact}
-                        onChange={(e) => setCompanyContact(e.target.value)}
-                        style={{ marginTop: 4, height: 36, borderRadius: 8 }}
-                      />
-                    </div>
-                    <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr', gap: 10 }}>
-                      <div>
-                        <span style={{ color: '#4B5563', fontWeight: 600 }}>Primary Brand Color</span>
-                        <div style={{ display: 'flex', gap: 8, marginTop: 4, alignItems: 'center' }}>
-                          <input
-                            type="color"
-                            value={accentColor}
-                            onChange={(e) => setAccentColor(e.target.value)}
-                            style={{
-                              width: 36,
-                              height: 36,
-                              border: '1px solid #CBD5E1',
-                              borderRadius: 8,
-                              cursor: 'pointer',
-                              padding: 2,
-                            }}
-                          />
-                          <Input
-                            value={accentColor}
-                            onChange={(e) => setAccentColor(e.target.value)}
-                            style={{ width: 100, height: 36, borderRadius: 8, fontFamily: 'monospace' }}
-                          />
-                        </div>
-                      </div>
-                      <div>
-                        <span style={{ color: '#4B5563', fontWeight: 600 }}>Typography Font</span>
-                        <Select
-                          value={fontFamily}
-                          onChange={setFontFamily}
-                          style={{ width: '100%', marginTop: 4, height: 36 }}
-                          options={[
-                            { value: 'Inter, sans-serif', label: 'Inter Modern' },
-                            { value: 'Roboto, sans-serif', label: 'Roboto Clean' },
-                            { value: 'monospace', label: 'Thermal Mono' },
-                            { value: 'Georgia, serif', label: 'Corporate Serif' },
-                          ]}
-                        />
-                      </div>
-                    </div>
-                  </div>
-                ),
-              },
-
-              // Section B: Invoice Configuration
-              {
-                key: '2',
-                label: <span style={{ fontWeight: 700, color: '#111827', fontSize: 13 }}>B. Document Fields & Toggles</span>,
-                children: (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 10, fontSize: 12.5 }}>
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-                      <div>
-                        <span style={{ color: '#4B5563', fontWeight: 600 }}>Invoice Prefix</span>
-                        <Input
-                          value={invoiceNumberPrefix}
-                          onChange={(e) => setInvoiceNumberPrefix(e.target.value)}
-                          style={{ marginTop: 4, height: 36, borderRadius: 8 }}
-                        />
-                      </div>
-                      <div>
-                        <span style={{ color: '#4B5563', fontWeight: 600 }}>Paper Format</span>
-                        <Select
-                          value={previewPaperSize}
-                          onChange={setPreviewPaperSize}
-                          style={{ width: '100%', marginTop: 4, height: 36 }}
-                          options={[
-                            { value: 'A4', label: 'A4 Standard (210×297 mm)' },
-                            { value: 'A5', label: 'A5 Compact (148×210 mm)' },
-                            { value: '80mm', label: '80mm Thermal Receipt' },
-                          ]}
-                        />
-                      </div>
-                    </div>
-
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '6px 0', borderBottom: '1px solid #F1F5F9' }}>
-                      <span style={{ color: '#4B5563', fontWeight: 500 }}>Include Shipping Address (Dispatch Destination)</span>
-                      <Switch size="small" checked={showShippingAddress} onChange={setShowShippingAddress} />
-                    </div>
-
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '6px 0', borderBottom: '1px solid #F1F5F9' }}>
-                      <span style={{ color: '#4B5563', fontWeight: 500 }}>Display HSN / SAC Code Column</span>
-                      <Switch size="small" checked={showHsnColumn} onChange={setShowHsnColumn} />
-                    </div>
-
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '6px 0', borderBottom: '1px solid #F1F5F9' }}>
-                      <span style={{ color: '#4B5563', fontWeight: 500 }}>Show Item-level Discount (Disc %)</span>
-                      <Switch size="small" checked={showItemDiscount} onChange={setShowItemDiscount} />
-                    </div>
-
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '6px 0', borderBottom: '1px solid #F1F5F9' }}>
-                      <span style={{ color: '#4B5563', fontWeight: 500 }}>Print Amount in Words Note</span>
-                      <Switch size="small" checked={showAmountInWords} onChange={setShowAmountInWords} />
-                    </div>
-
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '6px 0' }}>
-                      <span style={{ color: '#4B5563', fontWeight: 500 }}>Display Place of Supply & State Code</span>
-                      <Switch size="small" checked={showPlaceOfSupply} onChange={setShowPlaceOfSupply} />
-                    </div>
-                  </div>
-                ),
-              },
-
-              // Section C: Statutory & GST Compliance
-              {
-                key: '3',
-                label: <span style={{ fontWeight: 700, color: '#111827', fontSize: 13 }}>C. GST & E-Invoice Compliance</span>,
-                children: (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 10, fontSize: 12.5 }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '6px 0', borderBottom: '1px solid #F1F5F9' }}>
-                      <div>
-                        <span style={{ color: '#4B5563', fontWeight: 600 }}>Government E-Invoice QR (B2B IRN)</span>
-                        <div style={{ fontSize: 11, color: '#9CA3AF' }}>Mandatory for GST turnover above ₹5 Cr</div>
-                      </div>
-                      <Switch size="small" checked={showEInvoiceIrnQr} onChange={setShowEInvoiceIrnQr} />
-                    </div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '6px 0', borderBottom: '1px solid #F1F5F9' }}>
-                      <div>
-                        <span style={{ color: '#4B5563', fontWeight: 600 }}>UPI / Dynamic Bank Payment QR</span>
-                        <div style={{ fontSize: 11, color: '#9CA3AF' }}>Instant UPI QR for client quick payment</div>
-                      </div>
-                      <Switch size="small" checked={showPaymentDynamicQr} onChange={setShowPaymentDynamicQr} />
-                    </div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '6px 0', borderBottom: '1px solid #F1F5F9' }}>
-                      <span style={{ color: '#4B5563', fontWeight: 500 }}>Reverse Charge Applicable (RCM)</span>
-                      <Switch size="small" checked={isReverseCharge} onChange={setIsReverseCharge} />
-                    </div>
-                    <div>
-                      <span style={{ color: '#4B5563', fontWeight: 600 }}>Statutory GST Declaration Note</span>
-                      <Input.TextArea
-                        rows={2}
-                        value={gstDeclarationText}
-                        onChange={(e) => setGstDeclarationText(e.target.value)}
-                        style={{ marginTop: 4, fontSize: 12, borderRadius: 8 }}
-                      />
-                    </div>
-                  </div>
-                ),
-              },
-
-              // Section D: Bank & Payment Details
-              {
-                key: '4',
-                label: <span style={{ fontWeight: 700, color: '#111827', fontSize: 13 }}>D. Bank Mandate & Remittance Details</span>,
-                children: (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 10, fontSize: 12.5 }}>
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-                      <div>
-                        <span style={{ color: '#4B5563', fontWeight: 600 }}>Bank Name</span>
-                        <Input value={bankName} onChange={(e) => setBankName(e.target.value)} style={{ marginTop: 4, height: 36, borderRadius: 8 }} />
-                      </div>
-                      <div>
-                        <span style={{ color: '#4B5563', fontWeight: 600 }}>IFSC Code</span>
-                        <Input value={bankIfsc} onChange={(e) => setBankIfsc(e.target.value)} style={{ marginTop: 4, height: 36, borderRadius: 8, fontFamily: 'monospace' }} />
-                      </div>
-                    </div>
-                    <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr', gap: 10 }}>
-                      <div>
-                        <span style={{ color: '#4B5563', fontWeight: 600 }}>Beneficiary A/C Name</span>
-                        <Input value={bankAccountName} onChange={(e) => setBankAccountName(e.target.value)} style={{ marginTop: 4, height: 36, borderRadius: 8 }} />
-                      </div>
-                      <div>
-                        <span style={{ color: '#4B5563', fontWeight: 600 }}>Account Number</span>
-                        <Input value={bankAccountNumber} onChange={(e) => setBankAccountNumber(e.target.value)} style={{ marginTop: 4, height: 36, borderRadius: 8, fontFamily: 'monospace' }} />
-                      </div>
-                    </div>
-                    <div>
-                      <span style={{ color: '#4B5563', fontWeight: 600 }}>Branch Location</span>
-                      <Input value={bankBranch} onChange={(e) => setBankBranch(e.target.value)} style={{ marginTop: 4, height: 36, borderRadius: 8 }} />
-                    </div>
-                  </div>
-                ),
-              },
-
-              // Section E: Footer & Authorization
-              {
-                key: '5',
-                label: <span style={{ fontWeight: 700, color: '#111827', fontSize: 13 }}>E. Terms, Authorization & Footer</span>,
-                children: (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 10, fontSize: 12.5 }}>
-                    <div>
-                      <span style={{ color: '#4B5563', fontWeight: 600 }}>Terms and Conditions</span>
-                      <Input.TextArea rows={2} value={termsText} onChange={(e) => setTermsText(e.target.value)} style={{ marginTop: 4, fontSize: 12, borderRadius: 8 }} />
-                    </div>
-                    <div>
-                      <span style={{ color: '#4B5563', fontWeight: 600 }}>Authorized Signatory Label</span>
-                      <Input value={signatoryDesignation} onChange={(e) => setSignatoryDesignation(e.target.value)} style={{ marginTop: 4, height: 36, borderRadius: 8 }} />
-                    </div>
-                    <div>
-                      <span style={{ color: '#4B5563', fontWeight: 600 }}>Footer Note</span>
-                      <Input value={footerMessage} onChange={(e) => setFooterMessage(e.target.value)} style={{ marginTop: 4, height: 36, borderRadius: 8 }} />
-                    </div>
-                  </div>
-                ),
-              },
-            ]}
-          />
-
-          {/* Action Triggers */}
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 12, paddingTop: 14, borderTop: '1px solid #F3F4F6' }}>
-            <Button size="middle" onClick={() => message.info('Template saved as draft.')} style={{ borderRadius: 8, height: 38, fontWeight: 600 }}>
-              Save as Draft
-            </Button>
-            <Button
-              type="primary"
-              size="middle"
-              onClick={() => message.success(`Template "${selectedTemplate.name}" published successfully!`)}
-              style={{ background: BRAND_PURPLE, borderColor: BRAND_PURPLE, fontWeight: 700, borderRadius: 8, height: 38 }}
-            >
-              Publish Template
-            </Button>
-          </div>
-        </div>
-
-        {/* RIGHT: Live Document Preview with Paper Size, Zoom & Print Controls */}
-        <div
-          style={{
-            background: '#FFFFFF',
-            borderRadius: 16,
-            padding: '20px 22px',
-            border: '1px solid #E5E7EB',
-            boxShadow: '0 4px 20px rgba(0, 0, 0, 0.03)',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 14,
-          }}
-        >
-          {/* Preview Toolbar */}
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #F3F4F6', paddingBottom: 12, flexWrap: 'wrap', gap: 10 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-              <span style={{ fontSize: 15, fontWeight: 800, color: '#111827' }}>Live Document Preview</span>
-              <Radio.Group
-                size="middle"
-                value={previewPaperSize}
-                onChange={(e) => setPreviewPaperSize(e.target.value)}
-                buttonStyle="solid"
-              >
-                <Radio.Button value="A4">A4</Radio.Button>
-                <Radio.Button value="A5">A5</Radio.Button>
-                <Radio.Button value="80mm">80mm POS</Radio.Button>
-              </Radio.Group>
-            </div>
-
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              {/* Zoom Controls */}
-              <div style={{ display: 'flex', alignItems: 'center', background: '#F8FAFC', borderRadius: 8, border: '1px solid #E2E8F0', padding: '3px 6px' }}>
-                <Button
-                  size="small"
-                  type="text"
-                  icon={<ZoomOut size={14} />}
-                  onClick={() => setZoomLevel((prev) => Math.max(70, prev - 10))}
-                  style={{ height: 26, width: 26, padding: 0 }}
-                />
-                <span style={{ fontSize: 12, fontWeight: 700, padding: '0 8px', color: '#475569' }}>{zoomLevel}%</span>
-                <Button
-                  size="small"
-                  type="text"
-                  icon={<ZoomIn size={14} />}
-                  onClick={() => setZoomLevel((prev) => Math.min(130, prev + 10))}
-                  style={{ height: 26, width: 26, padding: 0 }}
-                />
-              </div>
-
-              <Button
-                size="middle"
-                icon={<Printer size={15} />}
-                onClick={() => {
-                  window.print();
-                }}
-                style={{ fontSize: 12.5, fontWeight: 600, height: 34, borderRadius: 8 }}
-              >
-                Print Test
-              </Button>
-
-              <Button
-                size="middle"
-                type="primary"
-                icon={<Download size={15} />}
-                onClick={() => message.info('Generating PDF sample document...')}
-                style={{ background: BRAND_PURPLE, borderColor: BRAND_PURPLE, fontWeight: 700, fontSize: 12.5, height: 34, borderRadius: 8 }}
-              >
-                Download PDF
-              </Button>
-            </div>
-          </div>
-
-          {/* Document Sheet Display (Transforms dynamically between A4/A5 and 80mm thermal) */}
-          <div
-            style={{
-              background: '#F8FAFC',
-              borderRadius: 12,
-              padding: '24px 20px',
-              overflowY: 'auto',
-              maxHeight: 780,
-              display: 'flex',
-              justifyContent: 'center',
-              border: '1px solid #E2E8F0',
-            }}
-          >
-            {/* Paper Container */}
-            <div
+          <div style={{ textAlign: config.logoAlign === 'center' ? 'center' : 'left', flex: 1 }}>
+            <h1
               style={{
-                width: previewPaperSize === '80mm' ? 360 : previewPaperSize === 'A5' ? 580 : 720,
-                maxWidth: '100%',
-                background: '#FFFFFF',
-                borderRadius: 8,
-                boxShadow: '0 10px 30px rgba(0, 0, 0, 0.08), 0 1px 4px rgba(0, 0, 0, 0.04)',
-                border: '1px solid #E2E8F0',
-                padding: previewPaperSize === '80mm' ? '20px 18px' : '36px 36px',
-                transform: `scale(${zoomLevel / 100})`,
-                transformOrigin: 'top center',
-                transition: 'all 0.2s ease',
-                fontFamily,
-                color: '#1E293B',
+                font: `700 30px '${config.fh}', serif`,
+                margin: 0,
+                lineHeight: 1.1,
+                color: isBand ? config.hdt : isLux ? config.ac : config.ink,
               }}
             >
-              {/* 80mm Thermal Receipt Layout */}
-              {previewPaperSize === '80mm' ? (
-                <div style={{ fontSize: 12, lineHeight: 1.5, fontFamily: 'monospace' }}>
-                  <div style={{ textAlign: 'center', borderBottom: '1px dashed #94A3B8', paddingBottom: 12, marginBottom: 12 }}>
-                    <div style={{ fontWeight: 800, fontSize: 15, color: accentColor }}>{companyName}</div>
-                    <div style={{ fontSize: 11, color: '#64748B', marginTop: 2 }}>GSTIN: {companyGstin}</div>
-                    <div style={{ fontSize: 10.5, color: '#64748B', marginTop: 1 }}>{companyAddress.slice(0, 48)}...</div>
-                    <div style={{ marginTop: 8, fontWeight: 800, fontSize: 12, letterSpacing: '0.05em' }}>
-                      {selectedTemplate.documentType === 'Bill of Supply' ? 'BILL OF SUPPLY' : 'TAX INVOICE / RETAIL RECEIPT'}
-                    </div>
-                  </div>
+              {config.name || s.n}
+            </h1>
+            {config.tag && <div style={{ fontSize: 13, fontWeight: 500, marginTop: 2 }}>{config.tag}</div>}
+            <div style={{ marginTop: 6, fontSize: 11, lineHeight: 1.45, color: isBand ? config.hdt : '#475569' }}>
+              {s.a}
+              <br />
+              GSTIN {s.gst} · {s.ph}
+            </div>
+          </div>
 
-                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, marginBottom: 6 }}>
-                    <span>Inv: <strong>{invoiceNumberPrefix}0042</strong></span>
-                    <span>20-Nov-2026</span>
-                  </div>
-                  <div style={{ fontSize: 11, marginBottom: 10, color: '#475569' }}>
-                    Cust: Walk-in Client &bull; Mob: +91 98401 55210
-                  </div>
+          <div style={{ textAlign: 'right', display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
+            {/* Logo on Right */}
+            {config.logo && config.logoAlign === 'right' && (
+              <div style={{ marginBottom: 8 }}>
+                <img
+                  src={config.logo}
+                  alt="Logo"
+                  style={{
+                    height: Number(config.logoSize || 55),
+                    maxWidth: 240,
+                    display: 'block',
+                    objectFit: 'contain',
+                  }}
+                />
+              </div>
+            )}
+            <div
+              style={{
+                font: `600 22px '${config.fh}', serif`,
+                color: isBand ? config.hdt : isModern ? config.ac : config.ink,
+                marginBottom: 6,
+              }}
+            >
+              {pro ? 'Proforma Invoice' : 'Tax Invoice'}
+            </div>
+            <div style={{ fontSize: 11, lineHeight: 1.45, color: isBand ? config.hdt : '#475569' }}>
+              No. <b style={{ color: isBand ? config.hdt : '#0F172A' }}>{d.no}</b>
+              <br />
+              Date {d.date}
+              {d.ref && <><br />Ref {d.ref}</>}
+              <br />
+              Sales rep {d.rep}
+            </div>
+          </div>
+        </div>
 
-                  <table style={{ width: '100%', fontSize: 11, borderCollapse: 'collapse', borderTop: '1px dashed #94A3B8', borderBottom: '1px dashed #94A3B8', margin: '8px 0' }}>
-                    <thead>
-                      <tr style={{ textAlign: 'left', color: '#64748B', borderBottom: '1px solid #E2E8F0' }}>
-                        <th style={{ padding: '6px 0' }}>Item</th>
-                        <th style={{ textAlign: 'center', padding: '6px 0' }}>Qty</th>
-                        <th style={{ textAlign: 'right', padding: '6px 0' }}>Total</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      <tr>
-                        <td style={{ padding: '5px 0' }}>Industrial V-Belt B-68</td>
-                        <td style={{ textAlign: 'center', padding: '5px 0' }}>2</td>
-                        <td style={{ textAlign: 'right', padding: '5px 0' }}>₹900.00</td>
-                      </tr>
-                      <tr>
-                        <td style={{ padding: '5px 0' }}>Ball Bearing 6205-2RS</td>
-                        <td style={{ textAlign: 'center', padding: '5px 0' }}>1</td>
-                        <td style={{ textAlign: 'right', padding: '5px 0' }}>₹620.00</td>
-                      </tr>
-                    </tbody>
-                  </table>
+        {/* Billed To & Supply Details */}
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginBottom: 14 }}>
+          <div
+            style={{
+              padding: '10px 12px',
+              border: isModern ? 'none' : isClassic ? `1px solid ${config.ink}` : '1px solid #e7dcc2',
+              borderRadius: isClassic ? 0 : 6,
+              background: isModern ? '#f7f7f5' : '#ffffff',
+            }}
+          >
+            <b style={{ display: 'block', marginBottom: 3, color: isModern ? config.ac : '#0F172A' }}>Billed to:</b>
+            <div style={{ fontWeight: 700, color: '#0F172A' }}>{c.n}</div>
+            <div style={{ color: '#475569' }}>{c.a}</div>
+            {c.gst && <div style={{ color: '#475569' }}>GSTIN {c.gst}</div>}
+            <div style={{ color: '#475569' }}>{c.ph}</div>
+          </div>
 
-                  <div style={{ textAlign: 'right', fontSize: 11.5, display: 'flex', flexDirection: 'column', gap: 3, marginTop: 8 }}>
-                    <div style={{ color: '#64748B' }}>Subtotal: ₹1,520.00</div>
-                    {selectedTemplate.documentType !== 'Bill of Supply' && (
-                      <>
-                        <div style={{ color: '#64748B' }}>CGST (9%): ₹136.80</div>
-                        <div style={{ color: '#64748B' }}>SGST (9%): ₹136.80</div>
-                      </>
-                    )}
-                    <div style={{ fontSize: 14, fontWeight: 900, color: accentColor, borderTop: '1px solid #1E293B', marginTop: 6, paddingTop: 4 }}>
-                      TOTAL: ₹1,794.00
-                    </div>
-                  </div>
+          <div
+            style={{
+              padding: '10px 12px',
+              border: isModern ? 'none' : isClassic ? `1px solid ${config.ink}` : '1px solid #e7dcc2',
+              borderRadius: isClassic ? 0 : 6,
+              background: isModern ? '#f7f7f5' : '#ffffff',
+            }}
+          >
+            <b style={{ display: 'block', marginBottom: 3, color: isModern ? config.ac : '#0F172A' }}>Supply details:</b>
+            <div>Place of supply: {c.st}</div>
+            <div>Type: {d.type}</div>
+            <div>Tax: {I ? 'IGST (inter-state)' : 'CGST + SGST (intra-state)'}</div>
+          </div>
+        </div>
 
-                  {showPaymentDynamicQr && (
-                    <div style={{ textAlign: 'center', marginTop: 12, borderTop: '1px dashed #CBD5E1', paddingTop: 10 }}>
-                      <div style={{ display: 'inline-block', padding: 8, background: '#FAF5FF', borderRadius: 6, border: '1px solid #E9D5FF' }}>
-                        <QrCode size={42} color={accentColor} />
-                        <div style={{ fontSize: 9.5, color: accentColor, fontWeight: 700, marginTop: 2 }}>Scan & Pay UPI</div>
-                      </div>
-                    </div>
-                  )}
-
-                  <div style={{ textAlign: 'center', fontSize: 10, color: '#94A3B8', marginTop: 12 }}>
-                    {footerMessage}
-                  </div>
-                </div>
-              ) : (
-                /* A4 / A5 Corporate Document Layout */
-                <div>
-                  {/* Top Document Header */}
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', borderBottom: `3px solid ${accentColor}`, paddingBottom: 16 }}>
-                    <div style={{ flex: 1, paddingRight: 24 }}>
-                      <h2 style={{ margin: 0, color: accentColor, fontWeight: 900, fontSize: 20, letterSpacing: '-0.02em', textTransform: 'uppercase' }}>
-                        {companyName}
-                      </h2>
-                      <div style={{ fontSize: 11.5, color: '#475569', marginTop: 6, maxWidth: 440, lineHeight: 1.55 }}>
-                        <div>{companyAddress}</div>
-                        <div style={{ marginTop: 2 }}>
-                          <span style={{ fontWeight: 700, color: '#1E293B' }}>GSTIN:</span> {companyGstin} &bull; <span style={{ fontWeight: 700, color: '#1E293B' }}>PAN:</span> {companyPan}
-                        </div>
-                        <div style={{ color: '#64748B' }}>{companyContact}</div>
-                      </div>
-                    </div>
-
-                    <div style={{ textAlign: 'right', minWidth: 220 }}>
-                      <div style={{ fontSize: 18, fontWeight: 900, color: '#0F172A', letterSpacing: '0.04em' }}>
-                        {selectedTemplate.documentType === 'Bill of Supply' ? 'BILL OF SUPPLY' : 'TAX INVOICE'}
-                      </div>
-                      <div style={{ fontSize: 11.5, color: '#475569', marginTop: 6, lineHeight: 1.6 }}>
-                        <div>Invoice #: <strong style={{ color: '#0F172A', fontFamily: 'monospace', fontSize: 12 }}>{invoiceNumberPrefix}2026-1049</strong></div>
-                        <div>Date: <strong style={{ color: '#0F172A' }}>20-Nov-2026</strong> &bull; Due: <strong style={{ color: '#0F172A' }}>05-Dec-2026</strong></div>
-                        {showPlaceOfSupply && (
-                          <div style={{ color: '#64748B' }}>
-                            Place of Supply: <strong style={{ color: '#0F172A' }}>Tamil Nadu (33)</strong>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Bill To & QR Code Row */}
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '16px 0', fontSize: 11.5, borderBottom: '1px solid #E2E8F0', gap: 20 }}>
-                    <div style={{ display: 'grid', gridTemplateColumns: showShippingAddress ? '1fr 1fr' : '1fr', gap: 24, flex: 1 }}>
-                      <div style={{ background: '#F8FAFC', padding: '10px 14px', borderRadius: 8, border: '1px solid #EDF2F7' }}>
-                        <div style={{ color: '#64748B', textTransform: 'uppercase', fontSize: 10, fontWeight: 800, letterSpacing: '0.04em' }}>
-                          Billed To (Customer):
-                        </div>
-                        <div style={{ fontWeight: 800, color: '#0F172A', fontSize: 13, marginTop: 3 }}>Apex Precision Tools Ltd</div>
-                        <div style={{ color: '#475569', marginTop: 2, lineHeight: 1.45 }}>SIDCO Industrial Estate, Coimbatore, TN 641021</div>
-                        <div style={{ color: '#334155', marginTop: 4 }}>
-                          GSTIN: <strong style={{ fontFamily: 'monospace', color: '#0F172A' }}>33AAICA9012B1Z1</strong>
-                        </div>
-                      </div>
-
-                      {showShippingAddress && (
-                        <div style={{ background: '#F8FAFC', padding: '10px 14px', borderRadius: 8, border: '1px solid #EDF2F7' }}>
-                          <div style={{ color: '#64748B', textTransform: 'uppercase', fontSize: 10, fontWeight: 800, letterSpacing: '0.04em' }}>
-                            Shipped To:
-                          </div>
-                          <div style={{ color: '#334155', marginTop: 4, lineHeight: 1.5 }}>Plant #2, SIDCO Industrial Estate, Coimbatore, TN 641021</div>
-                        </div>
-                      )}
-                    </div>
-
-                    {/* QR Code Container (E-Invoice or UPI Dynamic QR) */}
-                    <div style={{ display: 'flex', gap: 12, flexShrink: 0 }}>
-                      {showEInvoiceIrnQr && selectedTemplate.documentType !== 'Bill of Supply' && (
-                        <div style={{ textAlign: 'center', background: '#F8FAFC', padding: '8px 10px', borderRadius: 8, border: '1px solid #E2E8F0' }}>
-                          <QrCode size={44} color={accentColor} />
-                          <div style={{ fontSize: 9, color: '#64748B', marginTop: 3, fontWeight: 600 }}>E-Invoice IRN</div>
-                        </div>
-                      )}
-                      {showPaymentDynamicQr && (
-                        <div style={{ textAlign: 'center', background: '#FAF5FF', padding: '8px 10px', borderRadius: 8, border: '1px solid #E9D5FF' }}>
-                          <QrCode size={44} color={BRAND_PURPLE} />
-                          <div style={{ fontSize: 9, color: BRAND_PURPLE, fontWeight: 800, marginTop: 3 }}>Pay UPI</div>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Table Line Items */}
-                  <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 11.5, margin: '16px 0' }}>
-                    <thead>
-                      <tr style={{ background: accentColor, color: '#FFFFFF' }}>
-                        <th style={{ padding: '8px 10px', textAlign: 'left', borderRadius: '4px 0 0 4px' }}>#</th>
-                        <th style={{ padding: '8px 12px', textAlign: 'left' }}>Product & Description</th>
-                        {showHsnColumn && <th style={{ padding: '8px 8px', textAlign: 'center' }}>HSN</th>}
-                        <th style={{ padding: '8px 10px', textAlign: 'center' }}>Qty</th>
-                        <th style={{ padding: '8px 10px', textAlign: 'right' }}>Rate (₹)</th>
-                        {showItemDiscount && <th style={{ padding: '8px 8px', textAlign: 'right' }}>Disc%</th>}
-                        {selectedTemplate.documentType !== 'Bill of Supply' && <th style={{ padding: '8px 8px', textAlign: 'right' }}>GST%</th>}
-                        <th style={{ padding: '8px 12px', textAlign: 'right', borderRadius: '0 4px 4px 0' }}>Total (₹)</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      <tr style={{ borderBottom: '1px solid #F1F5F9' }}>
-                        <td style={{ padding: '10px 10px', color: '#64748B' }}>1</td>
-                        <td style={{ padding: '10px 12px' }}>
-                          <div style={{ fontWeight: 800, color: '#0F172A', fontSize: 12.5 }}>AC Servo Drive Kit 15kW 415V</div>
-                          <div style={{ fontSize: 10.5, color: '#64748B', marginTop: 2 }}>Model: SRV-15K-IND &bull; Warranty: 2 Years</div>
-                        </td>
-                        {showHsnColumn && <td style={{ padding: '10px 8px', textAlign: 'center', fontFamily: 'monospace', color: '#475569' }}>8504</td>}
-                        <td style={{ padding: '10px 10px', textAlign: 'center', fontWeight: 600 }}>2 Nos</td>
-                        <td style={{ padding: '10px 10px', textAlign: 'right', fontFamily: 'monospace' }}>45,000.00</td>
-                        {showItemDiscount && <td style={{ padding: '10px 8px', textAlign: 'right', color: '#64748B' }}>0%</td>}
-                        {selectedTemplate.documentType !== 'Bill of Supply' && <td style={{ padding: '10px 8px', textAlign: 'right', color: '#64748B' }}>18%</td>}
-                        <td style={{ padding: '10px 12px', textAlign: 'right', fontWeight: 800, color: '#0F172A', fontFamily: 'monospace' }}>90,000.00</td>
-                      </tr>
-                      <tr style={{ borderBottom: '1px solid #F1F5F9' }}>
-                        <td style={{ padding: '10px 10px', color: '#64748B' }}>2</td>
-                        <td style={{ padding: '10px 12px' }}>
-                          <div style={{ fontWeight: 800, color: '#0F172A', fontSize: 12.5 }}>Heavy Duty V-Belt B-68</div>
-                          <div style={{ fontSize: 10.5, color: '#64748B', marginTop: 2 }}>Standard Industrial Pack &bull; ISO 9001 Tested</div>
-                        </td>
-                        {showHsnColumn && <td style={{ padding: '10px 8px', textAlign: 'center', fontFamily: 'monospace', color: '#475569' }}>4010</td>}
-                        <td style={{ padding: '10px 10px', textAlign: 'center', fontWeight: 600 }}>10 Pcs</td>
-                        <td style={{ padding: '10px 10px', textAlign: 'right', fontFamily: 'monospace' }}>450.00</td>
-                        {showItemDiscount && <td style={{ padding: '10px 8px', textAlign: 'right', color: '#16A34A', fontWeight: 600 }}>5%</td>}
-                        {selectedTemplate.documentType !== 'Bill of Supply' && <td style={{ padding: '10px 8px', textAlign: 'right', color: '#64748B' }}>18%</td>}
-                        <td style={{ padding: '10px 12px', textAlign: 'right', fontWeight: 800, color: '#0F172A', fontFamily: 'monospace' }}>4,275.00</td>
-                      </tr>
-                    </tbody>
-                  </table>
-
-                  {/* Totals & GST Summary Row */}
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginTop: 12, gap: 24 }}>
-                    <div style={{ flex: 1 }}>
-                      {showAmountInWords && (
-                        <div style={{ fontSize: 11, color: '#334155', background: '#F8FAFC', padding: '8px 12px', borderRadius: 6, border: '1px solid #E2E8F0' }}>
-                          <strong style={{ color: '#0F172A' }}>Amount in Words:</strong> One Lakh Eleven Thousand Two Hundred Forty-Five Rupees Only
-                        </div>
-                      )}
-                      <div style={{ fontSize: 10.5, color: '#64748B', marginTop: 8, lineHeight: 1.5 }}>
-                        <strong style={{ color: '#475569' }}>Declaration:</strong> {gstDeclarationText}
-                      </div>
-                    </div>
-
-                    <div style={{ width: 260, fontSize: 11.5, display: 'flex', flexDirection: 'column', gap: 5, background: '#F8FAFC', padding: '12px 14px', borderRadius: 8, border: '1px solid #E2E8F0' }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', color: '#475569' }}>
-                        <span>Taxable Amount:</span>
-                        <span style={{ fontWeight: 700, color: '#0F172A', fontFamily: 'monospace' }}>₹94,275.00</span>
-                      </div>
-                      {selectedTemplate.documentType !== 'Bill of Supply' && (
-                        <>
-                          <div style={{ display: 'flex', justifyContent: 'space-between', color: '#475569' }}>
-                            <span>CGST (9%):</span>
-                            <span style={{ fontFamily: 'monospace' }}>₹8,484.75</span>
-                          </div>
-                          <div style={{ display: 'flex', justifyContent: 'space-between', color: '#475569' }}>
-                            <span>SGST (9%):</span>
-                            <span style={{ fontFamily: 'monospace' }}>₹8,484.75</span>
-                          </div>
-                        </>
-                      )}
-                      <div
+        {/* Line Items Table */}
+        <table style={{ width: '100%', borderCollapse: 'collapse', marginBottom: 14 }}>
+          <thead>
+            <tr
+              style={{
+                background: isBand ? config.ac : isLux ? config.hd : isClassic ? '#eee' : 'none',
+                color: isBand ? '#fff' : isLux ? config.hdt : isClassic ? config.ink : config.ac,
+                borderBottom: isModern ? `2px solid ${config.ac}` : 'none',
+                textAlign: 'left',
+              }}
+            >
+              {H.map((x, i) =>
+                on[i] ? (
+                  <th
+                    key={x}
+                    style={{
+                      padding: '8px 6px',
+                      fontWeight: 700,
+                      fontSize: 11,
+                      textAlign: ra[i] ? 'right' : 'left',
+                      border: isClassic ? `1px solid ${config.ink}` : 'none',
+                    }}
+                  >
+                    {x}
+                  </th>
+                ) : null
+              )}
+            </tr>
+          </thead>
+          <tbody>
+            {d.L.map((l: any, i: number) => {
+              const v = [
+                i + 1,
+                <div><b>{l.n}</b><br /><small style={{ color: '#64748B' }}>{l.b}</small></div>,
+                l.hsn,
+                l.q,
+                R(l.mrp),
+                l.eff + '%',
+                R(l.unit),
+                R(l.taxable),
+                l.g + '%',
+                R(l.total),
+              ];
+              return (
+                <tr key={i}>
+                  {v.map((x, k) =>
+                    on[k] ? (
+                      <td
+                        key={k}
                         style={{
-                          display: 'flex',
-                          justifyContent: 'space-between',
-                          fontSize: 15,
-                          fontWeight: 900,
-                          color: accentColor,
-                          borderTop: `2px solid ${accentColor}`,
-                          paddingTop: 8,
-                          marginTop: 4,
+                          padding: '7px 6px',
+                          verticalAlign: 'top',
+                          borderBottom: isModern ? '1px solid #eee' : isClassic ? '1px solid #bbb' : '1px solid #e7dcc2',
+                          borderLeft: isClassic ? '1px solid #bbb' : 'none',
+                          borderRight: isClassic ? '1px solid #bbb' : 'none',
+                          textAlign: ra[k] ? 'right' : 'left',
                         }}
                       >
-                        <span>Grand Total:</span>
-                        <span style={{ fontFamily: 'monospace' }}>₹1,11,245.00</span>
-                      </div>
-                    </div>
-                  </div>
+                        {x}
+                      </td>
+                    ) : null
+                  )}
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
 
-                  {/* Bank Mandate & Authorization Row */}
-                  <div style={{ display: 'grid', gridTemplateColumns: '1.4fr 1fr', gap: 16, marginTop: 18, paddingTop: 14, borderTop: '1px solid #E2E8F0', fontSize: 11 }}>
-                    <div style={{ background: '#FAF5FF', padding: '10px 14px', borderRadius: 8, border: '1px solid #E9D5FF' }}>
-                      <div style={{ fontWeight: 800, color: BRAND_PURPLE, textTransform: 'uppercase', fontSize: 10.5, letterSpacing: '0.04em' }}>
-                        Bank Mandate for RTGS / NEFT / IMPS
-                      </div>
-                      <div style={{ color: '#1F2937', marginTop: 4 }}>
-                        Bank: <strong>{bankName}</strong> &bull; A/C: <strong>{bankAccountNumber}</strong>
-                      </div>
-                      <div style={{ color: '#4B5563', marginTop: 2 }}>
-                        IFSC: <strong style={{ fontFamily: 'monospace' }}>{bankIfsc}</strong> &bull; Branch: {bankBranch}
-                      </div>
-                      <div style={{ color: '#6B7280', fontSize: 10, marginTop: 2 }}>
-                        Beneficiary: <strong>{bankAccountName}</strong>
-                      </div>
-                    </div>
+        {/* Bottom Section */}
+        <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr', gap: 20, marginTop: 14 }}>
+          <div>
+            {config.tax === 1 && (
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 11, marginBottom: 12 }}>
+                <thead>
+                  <tr style={{ background: '#faf5e8' }}>
+                    <th style={{ padding: '4px 6px', border: '1px solid #e7dcc2', textAlign: 'left' }}>GST</th>
+                    <th style={{ padding: '4px 6px', border: '1px solid #e7dcc2', textAlign: 'right' }}>Taxable</th>
+                    <th style={{ padding: '4px 6px', border: '1px solid #e7dcc2', textAlign: 'right' }}>CGST</th>
+                    <th style={{ padding: '4px 6px', border: '1px solid #e7dcc2', textAlign: 'right' }}>SGST</th>
+                    <th style={{ padding: '4px 6px', border: '1px solid #e7dcc2', textAlign: 'right' }}>IGST</th>
+                    <th style={{ padding: '4px 6px', border: '1px solid #e7dcc2', textAlign: 'right' }}>Total tax</th>
+                  </tr>
+                </thead>
+                <tbody>{rates}</tbody>
+              </table>
+            )}
 
-                    <div style={{ textAlign: 'right', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', paddingBottom: 4 }}>
-                      <div style={{ height: 32 }} />
-                      <div style={{ fontWeight: 800, color: '#0F172A', fontSize: 12 }}>For {companyName}</div>
-                      <div style={{ fontSize: 10.5, color: '#64748B', marginTop: 2 }}>{signatoryDesignation}</div>
-                    </div>
-                  </div>
+            {config.words === 1 && (
+              <div
+                style={{
+                  marginTop: 8,
+                  padding: '8px 10px',
+                  background: '#faf5e8',
+                  borderLeft: `3px solid ${config.ac}`,
+                  fontSize: 11,
+                }}
+              >
+                <b>Amount in words:</b>
+                <br />
+                <span style={{ fontStyle: 'italic', fontWeight: 600 }}>{words(d.grand)}</span>
+              </div>
+            )}
 
-                  {/* Document Footer */}
-                  <div style={{ textAlign: 'center', fontSize: 10, color: '#94A3B8', marginTop: 16, borderTop: '1px dashed #E2E8F0', paddingTop: 8 }}>
-                    {footerMessage}
-                  </div>
+            <div style={{ marginTop: 10, fontSize: 11, color: '#64748B', lineHeight: 1.45 }}>
+              {pro ? (
+                'This is a proforma invoice and not a demand for tax. Stock is not reduced until the tax invoice is issued.'
+              ) : (
+                <>
+                  Paid via <b>{d.mode || 'credit terms'}</b>
+                  {config.bank === 1 && (
+                    <>
+                      . UPI: <b>{s.upi}</b>
+                      <br />
+                      {s.bank}
+                    </>
+                  )}
+                </>
+              )}
+            </div>
+          </div>
+
+          <div>
+            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 11.5 }}>
+              <tbody>
+                {config.disc === 1 && (
+                  <>
+                    <tr>
+                      <td style={{ padding: '4px 6px', color: '#64748B' }}>MRP value:</td>
+                      <td style={{ padding: '4px 6px', textAlign: 'right' }}>{R(d.mrpv)}</td>
+                    </tr>
+                    <tr>
+                      <td style={{ padding: '4px 6px', color: '#16A34A' }}>Discount:</td>
+                      <td style={{ padding: '4px 6px', textAlign: 'right', color: '#16A34A', fontWeight: 700 }}>
+                        - {R(d.saved)}
+                      </td>
+                    </tr>
+                  </>
+                )}
+                <tr>
+                  <td style={{ padding: '4px 6px', color: '#64748B' }}>Taxable amount:</td>
+                  <td style={{ padding: '4px 6px', textAlign: 'right', fontWeight: 600 }}>{R(d.sub)}</td>
+                </tr>
+                {I ? (
+                  <tr>
+                    <td style={{ padding: '4px 6px', color: '#64748B' }}>IGST:</td>
+                    <td style={{ padding: '4px 6px', textAlign: 'right' }}>{R(d.tax)}</td>
+                  </tr>
+                ) : (
+                  <>
+                    <tr>
+                      <td style={{ padding: '4px 6px', color: '#64748B' }}>CGST:</td>
+                      <td style={{ padding: '4px 6px', textAlign: 'right' }}>{R(d.cgst)}</td>
+                    </tr>
+                    <tr>
+                      <td style={{ padding: '4px 6px', color: '#64748B' }}>SGST:</td>
+                      <td style={{ padding: '4px 6px', textAlign: 'right' }}>{R(d.sgst)}</td>
+                    </tr>
+                  </>
+                )}
+                <tr>
+                  <td style={{ padding: '4px 6px', color: '#64748B' }}>Round off:</td>
+                  <td style={{ padding: '4px 6px', textAlign: 'right' }}>{R(d.ro)}</td>
+                </tr>
+                <tr style={{ borderTop: `2px solid ${isBand ? config.ac : config.ink}` }}>
+                  <td
+                    style={{
+                      paddingTop: 8,
+                      font: `700 18px '${config.fh}', serif`,
+                      color: isModern || isBand ? config.ac : config.ink,
+                    }}
+                  >
+                    Grand total:
+                  </td>
+                  <td
+                    style={{
+                      paddingTop: 8,
+                      textAlign: 'right',
+                      font: `700 18px '${config.fh}', serif`,
+                      color: isModern || isBand ? config.ac : config.ink,
+                    }}
+                  >
+                    {R(d.grand)}
+                  </td>
+                </tr>
+                {!pro && (
+                  <tr>
+                    <td style={{ padding: '4px 6px', fontWeight: 600, color: d.paid ? '#15803D' : '#DC2626' }}>
+                      {d.paid ? 'Paid' : 'Balance due'}:
+                    </td>
+                    <td style={{ padding: '4px 6px', textAlign: 'right', fontWeight: 700 }}>{R(d.grand)}</td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        {/* Footer Signature & Notes */}
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginTop: 36, fontSize: 11 }}>
+          <div style={{ maxWidth: '55%', color: '#64748B', lineHeight: 1.5 }}>
+            {config.note && <div>{config.note}</div>}
+            <div style={{ marginTop: 4, fontSize: 10, color: '#94A3B8' }}>
+              Terms & Conditions: Subject to jurisdiction. E. & O.E.
+            </div>
+          </div>
+
+          {config.sign === 1 && (
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 12,
+                position: 'relative',
+              }}
+            >
+              {/* Draggable Logo next to Signature (Left side) */}
+              {config.logo && (config.showLogoAtSign ?? 1) === 1 && (config.signLogoSide || 'left') === 'left' && (
+                <div
+                  onMouseDown={handleSignLogoMouseDown}
+                  title="Drag and position logo near signature"
+                  style={{
+                    cursor: isDraggingSignLogo ? 'grabbing' : 'grab',
+                    transform: `translate(${config.signLogoOffsetX || 0}px, ${config.signLogoOffsetY || 0}px)`,
+                    userSelect: 'none',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    border: '1.5px dashed rgba(59, 130, 246, 0.4)',
+                    padding: 3,
+                    borderRadius: 6,
+                    background: 'rgba(239, 246, 255, 0.5)',
+                    transition: isDraggingSignLogo ? 'none' : 'box-shadow 0.2s',
+                  }}
+                >
+                  <img
+                    src={config.logo}
+                    alt="Logo Sign"
+                    style={{
+                      height: Number(config.signLogoSize || 42),
+                      maxWidth: 100,
+                      objectFit: 'contain',
+                      pointerEvents: 'none',
+                    }}
+                  />
+                  <span style={{ fontSize: 9, color: '#3B82F6', fontWeight: 600, marginTop: 2, display: 'flex', alignItems: 'center', gap: 2 }}>
+                    <Move size={9} /> Drag Logo
+                  </span>
+                </div>
+              )}
+
+              {/* Signature Main Block */}
+              <div
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  textAlign: 'center',
+                  minWidth: 180,
+                }}
+              >
+                <div style={{ fontSize: 11, fontWeight: 700, color: '#0F172A', marginBottom: 4 }}>
+                  {config.signCompany || `For ${config.name || s.n}`}
+                </div>
+
+                {/* Uploaded / Digital Signature Image */}
+                <div
+                  style={{
+                    height: 48,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    marginBottom: 4,
+                  }}
+                >
+                  {config.signatureImg ? (
+                    <img
+                      src={config.signatureImg}
+                      alt="Signature"
+                      style={{ maxHeight: 44, maxWidth: 170, objectFit: 'contain' }}
+                    />
+                  ) : (
+                    <div
+                      style={{
+                        fontFamily: "'Brush Script MT', 'Dancing Script', cursive",
+                        fontSize: 22,
+                        color: config.ac || '#2563EB',
+                        letterSpacing: 1,
+                        transform: 'rotate(-4deg)',
+                      }}
+                    >
+                      Authorized Sign
+                    </div>
+                  )}
+                </div>
+
+                <div
+                  style={{
+                    borderTop: `1px solid ${config.ink}`,
+                    paddingTop: 4,
+                    width: '100%',
+                    fontWeight: 600,
+                    fontSize: 11,
+                    color: '#334155',
+                  }}
+                >
+                  {config.signTitle || 'Authorised Signatory'}
+                </div>
+              </div>
+
+              {/* Draggable Logo next to Signature (Right side) */}
+              {config.logo && (config.showLogoAtSign ?? 1) === 1 && config.signLogoSide === 'right' && (
+                <div
+                  onMouseDown={handleSignLogoMouseDown}
+                  title="Drag and position logo near signature"
+                  style={{
+                    cursor: isDraggingSignLogo ? 'grabbing' : 'grab',
+                    transform: `translate(${config.signLogoOffsetX || 0}px, ${config.signLogoOffsetY || 0}px)`,
+                    userSelect: 'none',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    border: '1.5px dashed rgba(59, 130, 246, 0.4)',
+                    padding: 3,
+                    borderRadius: 6,
+                    background: 'rgba(239, 246, 255, 0.5)',
+                    transition: isDraggingSignLogo ? 'none' : 'box-shadow 0.2s',
+                  }}
+                >
+                  <img
+                    src={config.logo}
+                    alt="Logo Sign"
+                    style={{
+                      height: Number(config.signLogoSize || 42),
+                      maxWidth: 100,
+                      objectFit: 'contain',
+                      pointerEvents: 'none',
+                    }}
+                  />
+                  <span style={{ fontSize: 9, color: '#3B82F6', fontWeight: 600, marginTop: 2, display: 'flex', alignItems: 'center', gap: 2 }}>
+                    <Move size={9} /> Drag Logo
+                  </span>
                 </div>
               )}
             </div>
-          </div>
+          )}
         </div>
       </div>
-      {/* Print Settings Modal */}
-      <Modal
-        title="Printer & Driver Configuration"
-        open={isPrintSettingsModalOpen}
-        onCancel={() => setIsPrintSettingsModalOpen(false)}
-        onOk={() => {
-          message.success('Hardware print settings saved.');
-          setIsPrintSettingsModalOpen(false);
-        }}
-        okText="Save Hardware Config"
-      >
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginTop: 10 }}>
-          <div>
-            <span style={{ fontSize: 12, fontWeight: 600, color: '#374151' }}>Default Laser / Office Printer</span>
-            <Select
-              style={{ width: '100%', marginTop: 4 }}
-              defaultValue="HP LaserJet Pro M404dn (Network)"
-              options={[
-                { value: 'p1', label: 'HP LaserJet Pro M404dn (Network IP 192.168.1.150)' },
-                { value: 'p2', label: 'Canon imageRUNNER 2625i (A3/A4 Heavy Duty)' },
-                { value: 'p3', label: 'Microsoft Print to PDF' },
-              ]}
-            />
-          </div>
-          <div>
-            <span style={{ fontSize: 12, fontWeight: 600, color: '#374151' }}>Default Thermal Receipt Printer (80mm)</span>
-            <Select
-              style={{ width: '100%', marginTop: 4 }}
-              defaultValue="Epson TM-T82III USB/Ethernet"
-              options={[
-                { value: 't1', label: 'Epson TM-T82III (ESC/POS 80mm)' },
-                { value: 't2', label: 'TVS RP 3200 Star Plus' },
-              ]}
-            />
-          </div>
-        </div>
-      </Modal>
+    );
+  };
 
-      {/* Version History Modal */}
-      <Modal
-        title="Template Version History & Audit Rollback"
-        open={isVersionHistoryModalOpen}
-        onCancel={() => setIsVersionHistoryModalOpen(false)}
-        footer={null}
-        width={560}
+  /* Render 80mm POS Thermal Receipt */
+  const renderPosReceipt = (d: any) => {
+    const s = d.seller;
+    const I = d.inter;
+    return (
+      <div
+        className="sheet pos"
+        style={{
+          width: '80mm',
+          padding: '4mm',
+          background: '#fff',
+          color: '#000',
+          margin: '14px auto',
+          boxShadow: '0 8px 40px rgba(0,0,0,.35)',
+          font: "11px/1.4 'Courier New', monospace",
+          boxSizing: 'border-box',
+        }}
       >
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 10 }}>
-          {[
-            { ver: 'v2.4 (Current Active)', date: '2026-11-20', author: 'Karthik Raja', notes: 'Updated statutory GST declaration & dynamic UPI QR.' },
-            { ver: 'v2.3', date: '2026-10-15', author: 'Priya Sundaram', notes: 'Changed bank IFSC code & Anna Salai branch account.' },
-            { ver: 'v2.0', date: '2026-08-01', author: 'Admin', notes: 'Initial corporate redesign with e-invoice QR compliance.' },
-          ].map((v, i) => (
-            <div key={i} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 14px', background: '#F9FAFB', borderRadius: 8, border: '1px solid #E5E7EB' }}>
-              <div>
-                <div style={{ fontWeight: 800, fontSize: 13, color: BRAND_PURPLE }}>{v.ver}</div>
-                <div style={{ fontSize: 11.5, color: '#4B5563' }}>{v.notes}</div>
-                <div style={{ fontSize: 10.5, color: '#9CA3AF', marginTop: 2 }}>Published on {v.date} by {v.author}</div>
-              </div>
-              {i > 0 && (
-                <Button size="small" onClick={() => message.success(`Restored template to ${v.ver}`)}>
-                  Restore
-                </Button>
-              )}
-            </div>
-          ))}
+        {config.logo && (
+          <div style={{ textAlign: 'center', marginBottom: 4 }}>
+            <img src={config.logo} alt="Logo" style={{ height: 36, objectFit: 'contain' }} />
+          </div>
+        )}
+        <div style={{ textAlign: 'center' }}>
+          <b style={{ fontSize: 14 }}>{config.name || s.n}</b>
+          {config.tag && <><br />{config.tag}</>}
+          <br />
+          {s.a}
+          <br />
+          GSTIN {s.gst}
+          <br />
+          {s.ph}
         </div>
-      </Modal>
+        <hr style={{ border: 0, borderTop: '1px dashed #000', margin: '5px 0' }} />
+        <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+          <span>Bill {d.no}</span>
+          <span>{d.date}</span>
+        </div>
+        <div>Customer: {d.cust.n}</div>
+        <div>Cashier: {d.rep}</div>
+        <hr style={{ border: 0, borderTop: '1px dashed #000', margin: '5px 0' }} />
+        {d.L.map((l: any, i: number) => (
+          <div key={i} style={{ marginBottom: 4 }}>
+            <div>{l.n}</div>
+            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+              <span>{l.q} x {R(l.unit)} ({l.g}%)</span>
+              <span>{R(l.total)}</span>
+            </div>
+          </div>
+        ))}
+        <hr style={{ border: 0, borderTop: '1px dashed #000', margin: '5px 0' }} />
+        <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+          <span>Items / Qty:</span>
+          <span>{d.L.length} / {d.qty}</span>
+        </div>
+        <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+          <span>Taxable:</span>
+          <span>{R(d.sub)}</span>
+        </div>
+        {I ? (
+          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+            <span>IGST:</span>
+            <span>{R(d.tax)}</span>
+          </div>
+        ) : (
+          <>
+            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+              <span>CGST:</span>
+              <span>{R(d.cgst)}</span>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+              <span>SGST:</span>
+              <span>{R(d.sgst)}</span>
+            </div>
+          </>
+        )}
+        <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+          <span>Round off:</span>
+          <span>{R(d.ro)}</span>
+        </div>
+        <hr style={{ border: 0, borderTop: '1px dashed #000', margin: '5px 0' }} />
+        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 14 }}>
+          <b>TOTAL:</b>
+          <b>{R(d.grand)}</b>
+        </div>
+        <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+          <span>Paid by:</span>
+          <span>{d.mode || 'Credit'}</span>
+        </div>
+        {config.disc === 1 && (
+          <div style={{ display: 'flex', justifyContent: 'space-between', color: '#16A34A', fontWeight: 700 }}>
+            <span>You saved:</span>
+            <span>{R(d.saved)}</span>
+          </div>
+        )}
+        <hr style={{ border: 0, borderTop: '1px dashed #000', margin: '5px 0' }} />
+        <div style={{ textAlign: 'center', fontSize: 10 }}>
+          {config.note}
+          <br />
+          Returns within 7 days with this bill
+        </div>
+      </div>
+    );
+  };
+
+  const activeInvoiceData = SAMPLES[sampleIndex];
+
+  return (
+    <div style={{ background: '#2A2823', minHeight: '100vh', color: '#F2EBD8', fontFamily: 'Inter, system-ui, sans-serif' }}>
+      {/* Top Controller Bar */}
+      <div
+        style={{
+          position: 'sticky',
+          top: 0,
+          zIndex: 10,
+          background: '#0D0C0A',
+          borderBottom: '1px solid #7C3AED',
+          padding: '12px 18px',
+          display: 'flex',
+          gap: 12,
+          flexWrap: 'wrap',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+          <b style={{ fontSize: 15, color: '#FAF5FF', display: 'flex', alignItems: 'center', gap: 8 }}>
+            <FileText size={18} color="#C4B5FD" />
+            Billing Templates
+          </b>
+
+          {/* Template Format Selector */}
+          <select
+            value={selectedTemplate}
+            onChange={(e) => setSelectedTemplate(e.target.value)}
+            style={{
+              background: '#171510',
+              color: '#F2EBD8',
+              border: '1px solid #7C3AED',
+              borderRadius: 999,
+              padding: '7px 14px',
+              font: 'inherit',
+              cursor: 'pointer',
+              outline: 'none',
+            }}
+          >
+            <option value="lux">1. Luxury A4 Tax Invoice</option>
+            <option value="classic">2. Classic GST Invoice</option>
+            <option value="modern">3. Modern Minimal</option>
+            <option value="band">4. Corporate Colour Band</option>
+            <option value="proforma">5. Proforma Invoice</option>
+            <option value="pos">6. POS Receipt (80 mm)</option>
+          </select>
+
+          {/* Sample Data Selector */}
+          <select
+            value={sampleIndex}
+            onChange={(e) => setSampleIndex(Number(e.target.value))}
+            style={{
+              background: '#171510',
+              color: '#F2EBD8',
+              border: '1px solid #7C3AED',
+              borderRadius: 999,
+              padding: '7px 14px',
+              font: 'inherit',
+              cursor: 'pointer',
+              outline: 'none',
+            }}
+          >
+            <option value={0}>Sample: Retail (CGST + SGST)</option>
+            <option value={1}>Sample: Wholesale (IGST Inter-State)</option>
+          </select>
+        </div>
+
+        {/* Action Buttons */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <button
+            onClick={() => setShowConfigPanel(!showConfigPanel)}
+            style={{
+              background: showConfigPanel ? '#7C3AED' : '#171510',
+              color: '#FAF5FF',
+              border: '1px solid #7C3AED',
+              borderRadius: 999,
+              padding: '7px 14px',
+              fontWeight: 600,
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              gap: 6,
+            }}
+          >
+            <Sliders size={14} />
+            {showConfigPanel ? 'Hide Controls' : 'Customize Template'}
+          </button>
+
+          <button
+            onClick={handlePrint}
+            style={{
+              background: 'linear-gradient(135deg, #7C3AED 0%, #5B21B6 100%)',
+              color: '#FFFFFF',
+              border: '1px solid #A78BFA',
+              borderRadius: 999,
+              padding: '7px 18px',
+              fontWeight: 700,
+              cursor: 'pointer',
+              boxShadow: '0 2px 10px rgba(124, 58, 237, 0.4)',
+              display: 'flex',
+              alignItems: 'center',
+              gap: 6,
+            }}
+          >
+            <Printer size={15} />
+            Print or Save as PDF
+          </button>
+
+          <button
+            onClick={handleResetConfig}
+            style={{
+              background: '#171510',
+              color: '#F2EBD8',
+              border: '1px solid #525252',
+              borderRadius: 999,
+              padding: '7px 14px',
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              gap: 5,
+            }}
+          >
+            <RotateCcw size={13} />
+            Reset
+          </button>
+        </div>
+      </div>
+
+      {/* Customizable Configuration Panel */}
+      {showConfigPanel && (
+        <div
+          style={{
+            background: '#171510',
+            color: '#F2EBD8',
+            padding: '14px 20px',
+            borderBottom: '1px solid #2D2920',
+          }}
+        >
+          {/* Row 1: Quick Colour Presets */}
+          <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap', marginBottom: 12 }}>
+            <span style={{ fontSize: 13, fontWeight: 700, color: '#C4B5FD', display: 'flex', alignItems: 'center', gap: 6 }}>
+              <Palette size={15} /> Theme Presets:
+            </span>
+            {Object.keys(THEMES).map((name) => (
+              <button
+                key={name}
+                onClick={() => handleSelectThemePreset(name)}
+                style={{
+                  width: 28,
+                  height: 28,
+                  borderRadius: '50%',
+                  background: THEMES[name][0],
+                  border: config.ac === THEMES[name][0] ? '2.5px solid #FFFFFF' : '2px solid #525252',
+                  cursor: 'pointer',
+                  boxShadow: '0 2px 6px rgba(0,0,0,0.4)',
+                  transition: 'transform 0.15s ease',
+                }}
+                title={name}
+              />
+            ))}
+          </div>
+
+          {/* Row 2: Detailed Colors & Typography */}
+          <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', alignItems: 'flex-end', marginBottom: 12 }}>
+            <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12, color: '#A0957B' }}>
+              Accent Colour
+              <input
+                type="color"
+                value={config.ac}
+                onChange={(e) => updateConfig('ac', e.target.value)}
+                style={{ width: 48, height: 32, border: 0, background: 'none', cursor: 'pointer' }}
+              />
+            </label>
+
+            <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12, color: '#A0957B' }}>
+              Header Background
+              <input
+                type="color"
+                value={config.hd}
+                onChange={(e) => updateConfig('hd', e.target.value)}
+                style={{ width: 48, height: 32, border: 0, background: 'none', cursor: 'pointer' }}
+              />
+            </label>
+
+            <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12, color: '#A0957B' }}>
+              Header Text
+              <input
+                type="color"
+                value={config.hdt}
+                onChange={(e) => updateConfig('hdt', e.target.value)}
+                style={{ width: 48, height: 32, border: 0, background: 'none', cursor: 'pointer' }}
+              />
+            </label>
+
+            <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12, color: '#A0957B' }}>
+              Text Colour
+              <input
+                type="color"
+                value={config.ink}
+                onChange={(e) => updateConfig('ink', e.target.value)}
+                style={{ width: 48, height: 32, border: 0, background: 'none', cursor: 'pointer' }}
+              />
+            </label>
+
+            <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12, color: '#A0957B' }}>
+              Heading Font
+              <select
+                value={config.fh}
+                onChange={(e) => updateConfig('fh', e.target.value)}
+                style={{
+                  background: '#0D0C0A',
+                  color: '#F2EBD8',
+                  border: '1px solid #2D2920',
+                  borderRadius: 8,
+                  padding: '6px 10px',
+                }}
+              >
+                {['Cormorant Garamond', 'Playfair Display', 'Poppins', 'Georgia', 'Inter'].map((f) => (
+                  <option key={f} value={f}>{f}</option>
+                ))}
+              </select>
+            </label>
+
+            <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12, color: '#A0957B' }}>
+              Body Font
+              <select
+                value={config.fb}
+                onChange={(e) => updateConfig('fb', e.target.value)}
+                style={{
+                  background: '#0D0C0A',
+                  color: '#F2EBD8',
+                  border: '1px solid #2D2920',
+                  borderRadius: 8,
+                  padding: '6px 10px',
+                }}
+              >
+                {['Inter', 'Poppins', 'Georgia', 'Arial'].map((f) => (
+                  <option key={f} value={f}>{f}</option>
+                ))}
+              </select>
+            </label>
+          </div>
+
+          {/* Row 3: Business Information & Logo */}
+          <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', alignItems: 'flex-end', marginBottom: 12 }}>
+            <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12, color: '#A0957B', flex: 1 }}>
+              Business Name
+              <input
+                type="text"
+                value={config.name}
+                onChange={(e) => updateConfig('name', e.target.value)}
+                style={{
+                  background: '#0D0C0A',
+                  color: '#F2EBD8',
+                  border: '1px solid #2D2920',
+                  borderRadius: 8,
+                  padding: '6px 10px',
+                }}
+              />
+            </label>
+
+            <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12, color: '#A0957B', flex: 1 }}>
+              Tagline
+              <input
+                type="text"
+                value={config.tag}
+                onChange={(e) => updateConfig('tag', e.target.value)}
+                style={{
+                  background: '#0D0C0A',
+                  color: '#F2EBD8',
+                  border: '1px solid #2D2920',
+                  borderRadius: 8,
+                  padding: '6px 10px',
+                }}
+              />
+            </label>
+
+            <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12, color: '#A0957B', flex: 1.5 }}>
+              Footer Note
+              <input
+                type="text"
+                value={config.note}
+                onChange={(e) => updateConfig('note', e.target.value)}
+                style={{
+                  background: '#0D0C0A',
+                  color: '#F2EBD8',
+                  border: '1px solid #2D2920',
+                  borderRadius: 8,
+                  padding: '6px 10px',
+                }}
+              />
+            </label>
+
+            <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12, color: '#A0957B' }}>
+              Upload Logo
+              <input
+                type="file"
+                accept="image/*"
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  if (f) handleLogoUpload(f);
+                }}
+                style={{ fontSize: 12, color: '#F2EBD8' }}
+              />
+            </label>
+
+            {/* Section 1: Logo Alignment & Controls */}
+            {config.logo && (
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 10,
+                  background: 'rgba(255,255,255,0.06)',
+                  padding: '6px 12px',
+                  borderRadius: 8,
+                  border: '1px solid rgba(255,255,255,0.12)',
+                }}
+              >
+                <span style={{ fontSize: 11, color: '#C4B5FD', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 4 }}>
+                  <ImageIcon size={13} /> Logo Align:
+                </span>
+                {(['left', 'center', 'right'] as const).map((pos) => (
+                  <button
+                    key={pos}
+                    type="button"
+                    onClick={() => {
+                      updateConfig('logoAlign', pos);
+                      message.success(`Logo aligned to ${pos.toUpperCase()}`);
+                    }}
+                    style={{
+                      background: (config.logoAlign || 'left') === pos ? '#2563EB' : '#1F2937',
+                      color: '#F9FAFB',
+                      border: (config.logoAlign || 'left') === pos ? '1px solid #3B82F6' : '1px solid #374151',
+                      borderRadius: 4,
+                      fontSize: 11,
+                      padding: '2px 8px',
+                      cursor: 'pointer',
+                      fontWeight: (config.logoAlign || 'left') === pos ? 700 : 500,
+                      textTransform: 'capitalize',
+                    }}
+                  >
+                    {pos}
+                  </button>
+                ))}
+                <span style={{ color: '#6B7280', fontSize: 11 }}>|</span>
+                <span style={{ fontSize: 11, color: '#C4B5FD' }}>Size:</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const current = Number(config.logoSize || 55);
+                    const newSize = Math.max(30, current - 10);
+                    updateConfig('logoSize', newSize);
+                  }}
+                  style={{
+                    background: '#1F2937',
+                    color: '#F9FAFB',
+                    border: '1px solid #374151',
+                    borderRadius: 4,
+                    fontSize: 11,
+                    padding: '2px 6px',
+                    cursor: 'pointer',
+                  }}
+                  title="Smaller"
+                >
+                  -
+                </button>
+                <span style={{ fontSize: 11, color: '#F9FAFB', fontWeight: 700 }}>{config.logoSize || 55}px</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const current = Number(config.logoSize || 55);
+                    const newSize = Math.min(120, current + 10);
+                    updateConfig('logoSize', newSize);
+                  }}
+                  style={{
+                    background: '#1F2937',
+                    color: '#F9FAFB',
+                    border: '1px solid #374151',
+                    borderRadius: 4,
+                    fontSize: 11,
+                    padding: '2px 6px',
+                    cursor: 'pointer',
+                  }}
+                  title="Larger"
+                >
+                  +
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    updateConfig('logo', '');
+                    message.info('Logo removed.');
+                  }}
+                  style={{
+                    background: '#7F1D1D',
+                    color: '#FECACA',
+                    border: '1px solid #991B1B',
+                    borderRadius: 4,
+                    fontSize: 10,
+                    padding: '2px 6px',
+                    cursor: 'pointer',
+                    marginLeft: 6,
+                  }}
+                >
+                  Remove
+                </button>
+              </div>
+            )}
+
+            {/* Section 2: Signature Management Card */}
+            <div
+              style={{
+                display: 'flex',
+                flexWrap: 'wrap',
+                alignItems: 'center',
+                gap: 12,
+                background: 'rgba(255,255,255,0.05)',
+                padding: '8px 14px',
+                borderRadius: 10,
+                border: '1px solid rgba(255,255,255,0.12)',
+              }}
+            >
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                <span style={{ fontSize: 11, color: '#C4B5FD', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 4 }}>
+                  ✍️ Authorised Signature
+                </span>
+                <input
+                  type="file"
+                  id="signature-file-upload"
+                  accept="image/*"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    if (f) handleSignatureUpload(f);
+                  }}
+                  style={{ display: 'none' }}
+                />
+                <button
+                  type="button"
+                  onClick={() => document.getElementById('signature-file-upload')?.click()}
+                  style={{
+                    background: '#2563EB',
+                    color: '#FFFFFF',
+                    border: '1px solid #3B82F6',
+                    borderRadius: 6,
+                    padding: '5px 12px',
+                    fontSize: 11,
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 6,
+                  }}
+                >
+                  <UploadIcon size={13} />
+                  {config.signatureImg ? 'Change Signature Image' : 'Upload Signature'}
+                </button>
+              </div>
+
+              {config.signatureImg && (
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 8,
+                    background: '#0F172A',
+                    padding: '4px 8px',
+                    borderRadius: 6,
+                    border: '1px solid #334155',
+                  }}
+                >
+                  <img
+                    src={config.signatureImg}
+                    alt="Signature Preview"
+                    style={{ maxHeight: 26, maxWidth: 80, objectFit: 'contain', background: '#FFFFFF', borderRadius: 3, padding: '2px' }}
+                  />
+                  <span style={{ fontSize: 11, color: '#34D399', fontWeight: 600 }}>Active</span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      updateConfig('signatureImg', '');
+                      message.info('Signature removed.');
+                    }}
+                    style={{
+                      background: '#7F1D1D',
+                      color: '#FECACA',
+                      border: '1px solid #991B1B',
+                      borderRadius: 4,
+                      fontSize: 10,
+                      padding: '2px 6px',
+                      cursor: 'pointer',
+                    }}
+                    title="Remove Signature"
+                  >
+                    Remove
+                  </button>
+                </div>
+              )}
+
+              <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                <label style={{ display: 'flex', flexDirection: 'column', gap: 2, fontSize: 11, color: '#94A3B8' }}>
+                  Signatory Title
+                  <input
+                    type="text"
+                    value={config.signTitle || ''}
+                    placeholder="Authorised Signatory"
+                    onChange={(e) => updateConfig('signTitle', e.target.value)}
+                    style={{
+                      background: '#0D0C0A',
+                      color: '#F2EBD8',
+                      border: '1px solid #2D2920',
+                      borderRadius: 6,
+                      padding: '4px 8px',
+                      fontSize: 11,
+                      width: 140,
+                    }}
+                  />
+                </label>
+
+                <label style={{ display: 'flex', flexDirection: 'column', gap: 2, fontSize: 11, color: '#94A3B8' }}>
+                  Signatory Entity
+                  <input
+                    type="text"
+                    value={config.signCompany || ''}
+                    placeholder="For Sri Thillai Traders"
+                    onChange={(e) => updateConfig('signCompany', e.target.value)}
+                    style={{
+                      background: '#0D0C0A',
+                      color: '#F2EBD8',
+                      border: '1px solid #2D2920',
+                      borderRadius: 6,
+                      padding: '4px 8px',
+                      fontSize: 11,
+                      width: 160,
+                    }}
+                  />
+                </label>
+
+                {config.logo && (
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 6,
+                      background: '#1E293B',
+                      padding: '4px 8px',
+                      borderRadius: 6,
+                      border: '1px solid #334155',
+                      marginLeft: 4,
+                    }}
+                  >
+                    <span style={{ fontSize: 11, color: '#93C5FD', fontWeight: 600 }}>Logo next to sign:</span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const next = (config.signLogoSide || 'left') === 'left' ? 'right' : 'left';
+                        updateConfig('signLogoSide', next);
+                      }}
+                      style={{
+                        background: '#3B82F6',
+                        color: '#FFFFFF',
+                        border: 0,
+                        borderRadius: 4,
+                        fontSize: 10,
+                        padding: '2px 6px',
+                        cursor: 'pointer',
+                        fontWeight: 600,
+                      }}
+                      title="Toggle Side"
+                    >
+                      {(config.signLogoSide || 'left').toUpperCase()}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        updateConfig('signLogoOffsetX', 0);
+                        updateConfig('signLogoOffsetY', 0);
+                        message.info('Signature logo position reset');
+                      }}
+                      style={{
+                        background: '#334155',
+                        color: '#E2E8F0',
+                        border: 0,
+                        borderRadius: 4,
+                        fontSize: 10,
+                        padding: '2px 6px',
+                        cursor: 'pointer',
+                      }}
+                      title="Reset Drag Position"
+                    >
+                      Reset Pos
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Row 4: Visibility Checkboxes */}
+          <div style={{ display: 'flex', gap: 18, flexWrap: 'wrap', alignItems: 'center' }}>
+            <span style={{ fontSize: 12, fontWeight: 700, color: '#C4B5FD' }}>Show Sections:</span>
+            {[
+              { k: 'hsn', l: 'HSN' },
+              { k: 'mrp', l: 'MRP' },
+              { k: 'disc', l: 'Discount' },
+              { k: 'tax', l: 'GST Summary' },
+              { k: 'words', l: 'Amount in Words' },
+              { k: 'bank', l: 'Bank & UPI' },
+              { k: 'sign', l: 'Signature' },
+            ].map(({ k, l }) => (
+              <label key={k} style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, cursor: 'pointer' }}>
+                <input
+                  type="checkbox"
+                  checked={config[k] === 1}
+                  onChange={(e) => updateConfig(k, e.target.checked ? 1 : 0)}
+                />
+                {l}
+              </label>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Sheet Preview Container */}
+      <div style={{ overflowX: 'auto', padding: '20px 10px', display: 'flex', justifyContent: 'center' }}>
+        <div id="template-paper-container">
+          {selectedTemplate === 'pos'
+            ? renderPosReceipt(activeInvoiceData)
+            : renderA4Sheet(activeInvoiceData, selectedTemplate)}
+        </div>
+      </div>
     </div>
   );
 };

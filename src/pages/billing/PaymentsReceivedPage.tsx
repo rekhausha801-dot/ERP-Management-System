@@ -1,35 +1,13 @@
-import React, { useState, useMemo, useEffect } from 'react';
-import { paymentService } from '../../services/paymentService';
-import {
-  Table,
-  Button,
-  Input,
-  Select,
-  Modal,
-  Form,
-  DatePicker,
-  InputNumber,
-  message,
-} from 'antd';
-import {
-  CreditCard,
-  Check,
-  Clock,
-  Plus,
-  Search,
-  Eye,
-  ChevronLeft,
-  ChevronRight,
-  Wallet,
-  Building,
-  Calendar,
-  FileText,
-  User,
-  IndianRupee,
-  Activity,
-  Settings,
-} from 'lucide-react';
+import React, { useState, useMemo } from 'react';
+import { Table, Button, Input, Select, Tag, Space, Modal, Form, DatePicker, InputNumber, Typography, message, Row, Col } from 'antd';
+import { CreditCard, CheckCircle2, Clock, AlertCircle, Plus, Search, Printer, Download, Eye, Layers, DollarSign, XCircle, TrendingUp, IndianRupee, ArrowDownLeft } from 'lucide-react';
 import dayjs from 'dayjs';
+
+const { Text, Title } = Typography;
+
+const ROYAL_PURPLE = '#441A87';
+const PURPLE_LIGHT_BG = '#FAF5FF';
+const PURPLE_BORDER = '#EDE9FE';
 
 export interface PaymentReceivedRecord {
   id: string;
@@ -141,6 +119,8 @@ export const PaymentsReceivedPage: React.FC = () => {
   }, []);
   const [searchText, setSearchText] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
+  const [modeFilter, setModeFilter] = useState('ALL');
+  const [activeTab, setActiveTab] = useState<'all' | 'Completed' | 'Pending' | 'Partially Allocated' | 'Unallocated'>('all');
   const [createModalOpen, setCreateModalOpen] = useState(false);
   const [selectedRecord, setSelectedRecord] = useState<PaymentReceivedRecord | null>(null);
   const [detailModalOpen, setDetailModalOpen] = useState(false);
@@ -159,685 +139,857 @@ export const PaymentsReceivedPage: React.FC = () => {
         (item.referenceTransactionId || '').toLowerCase().includes(q);
 
       const matchStatus =
-        statusFilter === 'ALL' ||
-        (statusFilter === 'Paid' && (item.status === 'Completed' || item.status === 'Partially Allocated')) ||
-        (statusFilter === 'Pending' && (item.status === 'Pending' || item.status === 'Unallocated'));
+        activeTab === 'all' ? statusFilter === 'ALL' || item.status === statusFilter : item.status === activeTab;
+      const matchMode = modeFilter === 'ALL' || item.paymentMode === modeFilter;
 
-      return matchSearch && matchStatus;
+      return matchSearch && matchStatus && matchMode;
     });
-  }, [payments, searchText, statusFilter]);
+  }, [payments, searchText, statusFilter, modeFilter, activeTab]);
 
-  const handleSavePayment = async (values: any) => {
-    try {
-      const pmMap: Record<string, string> = {
-        Cash: 'CASH',
-        UPI: 'UPI',
-        Card: 'CARD',
-        'Bank Transfer': 'BANK_TRANSFER',
-        'Bank Transfer (NEFT/RTGS)': 'BANK_TRANSFER',
-        Cheque: 'CHEQUE',
-      };
-      const created = await paymentService.create({
-        amount: Number(values.amountReceived) || 10000,
-        method: pmMap[values.paymentMode] || 'BANK_TRANSFER',
-        paymentDate: values.paymentDate ? values.paymentDate.format('YYYY-MM-DD') : dayjs().format('YYYY-MM-DD'),
-        notes: values.notes || (values.customerName ? `Customer: ${values.customerName}` : undefined),
-      });
-      message.success(`Payment collection receipt ${created?.receiptNumber || ''} recorded!`);
-      setCreateModalOpen(false);
-      form.resetFields();
-      fetchPayments();
-    } catch (err: any) {
-      message.error(err?.response?.data?.message || 'Failed to record payment');
-    }
+  // Exactly 4 Summary Cards Metrics
+  const summaryMetrics = useMemo(() => {
+    const totalCollected = payments.reduce((acc, curr) => acc + curr.amountReceived, 0);
+    const completedCount = payments.filter((p) => p.status === 'Completed').length;
+    const unallocatedAmount = payments.reduce((acc, curr) => acc + curr.unallocatedAmount, 0);
+    const totalReceipts = payments.length;
+
+    return {
+      totalCollected,
+      completedCount,
+      unallocatedAmount,
+      totalReceipts,
+    };
+  }, [payments]);
+
+  const handleSavePayment = (values: any) => {
+    const amountReceived = values.amountReceived || 0;
+    const isAdvance = values.isAdvance;
+    const newRecord: PaymentReceivedRecord = {
+      id: 'PAY-REC-' + Date.now(),
+      receiptNumber: 'RCP-2026-' + Math.floor(100 + Math.random() * 900),
+      paymentDate: values.paymentDate ? values.paymentDate.format('YYYY-MM-DD') : dayjs().format('YYYY-MM-DD'),
+      customerName: values.customerName,
+      customerCode: 'CUST-AUTO',
+      invoiceNumber: isAdvance ? 'Advance Deposit' : values.invoiceNumber || 'INV-MANUAL',
+      amountReceived,
+      paymentMode: values.paymentMode || 'Bank Transfer (NEFT/RTGS)',
+      referenceTransactionId: values.referenceTransactionId || 'UTR-TXN-' + Math.floor(1000 + Math.random() * 9000),
+      status: isAdvance ? 'Unallocated' : 'Completed',
+      allocatedAmount: isAdvance ? 0 : amountReceived,
+      unallocatedAmount: isAdvance ? amountReceived : 0,
+      bankAccount: values.bankAccount || 'HDFC Corporate Current A/C #5020',
+      notes: values.notes,
+    };
+
+    const updated = [newRecord, ...payments];
+    setPayments(updated);
+    localStorage.setItem('erp_payments_received_list', JSON.stringify(updated));
+    message.success(`Receipt ${newRecord.receiptNumber} for ₹${amountReceived.toLocaleString('en-IN')} recorded successfully!`);
+    form.resetFields();
+    setCreateModalOpen(false);
   };
 
-  const renderPaymentMethod = (pm?: PaymentReceivedRecord['paymentMode']) => {
-    const mode = pm || '';
-    let icon = <Wallet size={13} color="#4C1D95" />;
-    let label = 'Cash';
-
-    if (mode.includes('UPI')) {
-      icon = <span style={{ fontSize: 11, fontWeight: 900, color: '#059669' }}>▲</span>;
-      label = 'UPI';
-    } else if (mode.includes('Credit Card')) {
-      icon = <CreditCard size={13} color="#4C1D95" />;
-      label = 'Card';
-    } else if (mode.includes('Bank Transfer') || mode.includes('NEFT')) {
-      icon = <Building size={13} color="#4C1D95" />;
-      label = 'Bank Transfer';
-    } else if (mode.includes('Cheque')) {
-      icon = <Building size={13} color="#4C1D95" />;
-      label = 'Cheque';
-    }
-
-    return (
-      <span
-        style={{
-          backgroundColor: '#F3E8FF',
-          color: '#1E1B4B',
-          fontWeight: 700,
-          fontSize: 12,
-          padding: '4px 14px',
-          borderRadius: 20,
-          display: 'inline-flex',
-          alignItems: 'center',
-          gap: 6,
-          border: '1px solid #DDD6FE',
-        }}
-      >
-        {icon}
-        {label}
-      </span>
-    );
-  };
-
-  const renderStatus = (st: PaymentReceivedRecord['status']) => {
-    if (st === 'Completed') {
-      return (
+  const columns = [
+    {
+      title: 'Receipt # & Date',
+      key: 'rcpDate',
+      width: 170,
+      render: (_: any, r: PaymentReceivedRecord) => (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, whiteSpace: 'nowrap' }}>
+          <span
+            onClick={() => {
+              setSelectedRecord(r);
+              setDetailModalOpen(true);
+            }}
+            style={{ fontWeight: 800, color: ROYAL_PURPLE, cursor: 'pointer', fontSize: 13 }}
+          >
+            {r.receiptNumber}
+          </span>
+          <span style={{ fontSize: 11, color: '#94A3B8' }}>({r.paymentDate})</span>
+        </div>
+      ),
+    },
+    {
+      title: 'Customer Name & Code',
+      key: 'cust',
+      render: (_: any, r: PaymentReceivedRecord) => (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, whiteSpace: 'nowrap' }}>
+          <span style={{ fontWeight: 700, color: '#0F172A', fontSize: 13 }}>{r.customerName}</span>
+          <span style={{ fontSize: 11, color: '#64748B' }}>"  {r.customerCode}</span>
+        </div>
+      ),
+    },
+    {
+      title: 'Invoice Ref',
+      dataIndex: 'invoiceNumber',
+      key: 'invoiceNumber',
+      width: 140,
+      render: (v: string) => (
         <span
           style={{
-            backgroundColor: '#F0FDF4',
-            color: '#16A34A',
-            fontWeight: 800,
-            fontSize: 11.5,
-            padding: '4px 14px',
-            borderRadius: 20,
             display: 'inline-flex',
             alignItems: 'center',
-            gap: 6,
-            border: '1px solid #DCFCE7',
-          }}
-        >
-          <Check size={13} color="#16A34A" /> Paid
-        </span>
-      );
-    }
-    if (st === 'Partially Allocated') {
-      return (
-        <span
-          style={{
-            backgroundColor: '#FFFBEB',
-            color: '#D97706',
-            fontWeight: 800,
+            padding: '2px 8px',
+            borderRadius: 6,
+            background: v === 'Advance Deposit' ? '#FEF3C7' : '#EFF6FF',
+            color: v === 'Advance Deposit' ? '#92400E' : '#1D4ED8',
             fontSize: 11.5,
-            padding: '4px 14px',
-            borderRadius: 20,
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: 6,
-            border: '1px solid #FEF3C7',
+            fontWeight: 700,
+            border: v === 'Advance Deposit' ? '1px solid #FDE68A' : '1px solid #BFDBFE',
+            whiteSpace: 'nowrap',
           }}
         >
-          <Clock size={13} color="#D97706" /> Partial
+          {v}
         </span>
-      );
-    }
-    return (
-      <span
-        style={{
-          backgroundColor: '#EFF6FF',
-          color: '#2563EB',
-          fontWeight: 800,
-          fontSize: 11.5,
-          padding: '4px 14px',
-          borderRadius: 20,
-          display: 'inline-flex',
-          alignItems: 'center',
-          gap: 6,
-          border: '1px solid #DBEAFE',
-        }}
-      >
-        <Clock size={13} color="#2563EB" /> Pending
-      </span>
-    );
-  };
+      ),
+    },
+    {
+      title: 'Amount Received (₹)',
+      dataIndex: 'amountReceived',
+      key: 'amountReceived',
+      width: 150,
+      render: (v: number) => (
+        <div style={{ textAlign: 'left', whiteSpace: 'nowrap' }}>
+          <span style={{ fontWeight: 800, color: '#059669', fontSize: 13.5, fontVariantNumeric: 'tabular-nums' }}>
+            ₹{v.toLocaleString('en-IN')}
+          </span>
+        </div>
+      ),
+    },
+    {
+      title: 'Payment Mode & Ref',
+      key: 'modeRef',
+      width: 220,
+      render: (_: any, r: PaymentReceivedRecord) => (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, whiteSpace: 'nowrap', fontSize: 12 }}>
+          <span style={{ fontWeight: 600, color: '#1E293B' }}>{r.paymentMode}</span>
+          <span style={{ fontSize: 11, color: '#64748B', fontFamily: 'monospace' }}>
+            ({r.referenceTransactionId})
+          </span>
+        </div>
+      ),
+    },
+    {
+      title: 'Bank Account',
+      dataIndex: 'bankAccount',
+      key: 'bankAccount',
+      width: 200,
+      render: (v: string) => <span style={{ fontSize: 11.5, color: '#475569', whiteSpace: 'nowrap' }}>{v}</span>,
+    },
+    {
+      title: 'Status',
+      dataIndex: 'status',
+      key: 'status',
+      width: 140,
+      align: 'center' as const,
+      render: (status: string) => {
+        if (status === 'Completed') {
+          return (
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '3px 10px', borderRadius: 20, background: '#F0FDF4', color: '#166534', fontSize: 11.5, fontWeight: 700, border: '1px solid #BBF7D0', whiteSpace: 'nowrap' }}>
+              <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#16A34A' }} /> Completed
+            </span>
+          );
+        }
+        if (status === 'Partially Allocated') {
+          return (
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '3px 10px', borderRadius: 20, background: '#FFFBEB', color: '#B45309', fontSize: 11.5, fontWeight: 700, border: '1px solid #FDE68A', whiteSpace: 'nowrap' }}>
+              <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#D97706' }} /> Partially Allocated
+            </span>
+          );
+        }
+        return (
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '3px 10px', borderRadius: 20, background: '#FAF5FF', color: ROYAL_PURPLE, fontSize: 11.5, fontWeight: 700, border: '1px solid #E9D5FF', whiteSpace: 'nowrap' }}>
+            <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#7C3AED' }} /> Unallocated
+          </span>
+        );
+      },
+    },
+    {
+      title: 'Actions',
+      key: 'actions',
+      width: 110,
+      align: 'right' as const,
+      render: (_: any, r: PaymentReceivedRecord) => (
+        <Space size={6} style={{ justifyContent: 'flex-end', width: '100%' }}>
+          <Button
+            size="small"
+            onClick={() => {
+              setSelectedRecord(r);
+              setDetailModalOpen(true);
+            }}
+            style={{
+              borderRadius: 6,
+              borderColor: '#E2E8F0',
+              color: '#334155',
+              fontSize: 11.5,
+              fontWeight: 600,
+              height: 28,
+              padding: '0 8px',
+            }}
+          >
+            View
+          </Button>
+          <Button
+            size="small"
+            onClick={() => message.success(`Printing Receipt Voucher ${r.receiptNumber}...`)}
+            style={{
+              borderRadius: 6,
+              borderColor: '#E2E8F0',
+              color: '#334155',
+              fontSize: 11.5,
+              fontWeight: 600,
+              height: 28,
+              padding: '0 8px',
+            }}
+          >
+            Print
+          </Button>
+        </Space>
+      ),
+    },
+  ];
 
   return (
-    <div style={{ padding: '0 0 28px', maxWidth: 1600, margin: '0 auto' }}>
-      {/* 1. Header Hero Card matching screenshot */}
+    <div style={{ padding: '0 4px', display: 'flex', flexDirection: 'column', gap: 16 }}>
+      {/* 1. PAGE HEADER BANNER */}
       <div
         style={{
-          borderRadius: 22,
-          background: 'linear-gradient(135deg, #F5F1FD 0%, #EDE7FB 100%)',
-          border: '1px solid #E4DAF8',
-          padding: '20px 24px',
-          boxShadow: '0 4px 20px rgba(84, 33, 168, 0.05)',
-          marginBottom: 16,
           display: 'flex',
-          alignItems: 'center',
           justifyContent: 'space-between',
-          flexWrap: 'wrap',
-          gap: 16,
-          position: 'relative',
-          overflow: 'hidden',
+          alignItems: 'center',
+          gap: 20,
+          padding: '14px 20px',
+          backgroundColor: PURPLE_LIGHT_BG,
+          borderRadius: 16,
+          border: `1px solid ${PURPLE_BORDER}`,
+          flexWrap: 'nowrap',
+          width: '100%',
+          boxSizing: 'border-box',
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 14, minWidth: 'max-content', flexShrink: 0 }}>
           <div
             style={{
-              width: 52,
-              height: 52,
-              borderRadius: 16,
-              background: 'linear-gradient(135deg, #7544D6 0%, #5421A8 100%)',
+              width: 44,
+              height: 44,
+              borderRadius: 12,
+              backgroundColor: '#EDE7F6',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              boxShadow: '0 4px 14px rgba(84, 33, 168, 0.3)',
+              color: ROYAL_PURPLE,
+              boxShadow: '0 2px 8px rgba(68, 26, 135, 0.12)',
               flexShrink: 0,
             }}
           >
-            <CreditCard size={26} color="#FFFFFF" />
+            <CreditCard size={22} />
           </div>
           <div>
-            <h1
-              style={{
-                fontSize: 22,
-                fontWeight: 900,
-                color: '#1E1B4B',
-                margin: 0,
-                letterSpacing: '-0.3px',
-                lineHeight: 1.2,
-              }}
-            >
-              Customer Payments
+            <h1 style={{ margin: 0, fontSize: 19, fontWeight: 800, color: '#0F172A', letterSpacing: '-0.02em', whiteSpace: 'nowrap' }}>
+              Payments Received (Collections)
             </h1>
-            <p
-              style={{
-                fontSize: 12,
-                color: '#6B7280',
-                margin: '4px 0 0',
-                lineHeight: 1.3,
-              }}
-            >
-              Manage and track customer payment collections with ease and transparency.
+            <p style={{ margin: '2px 0 0 0', fontSize: 12, color: '#6B7280', fontWeight: 500, whiteSpace: 'nowrap' }}>
+              Track customer collections, remittances, advance deposits, and settlement allocations.
             </p>
           </div>
         </div>
 
-        <Button
-          type="primary"
-          icon={<Plus size={15} />}
-          onClick={() => setCreateModalOpen(true)}
-          style={{
-            background: 'linear-gradient(135deg, #7544D6 0%, #5421A8 100%)',
-            borderColor: '#5421A8',
-            borderRadius: 24,
-            fontWeight: 800,
-            height: 38,
-            padding: '0 20px',
-            boxShadow: '0 4px 14px rgba(84, 33, 168, 0.3)',
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: 6,
-            fontSize: 13,
-          }}
-        >
-          Add Payment
-        </Button>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0, marginLeft: 'auto' }}>
+          <Button
+            icon={<Printer size={14} />}
+            onClick={() => window.print()}
+            style={{ borderRadius: 10, height: 38, fontWeight: 600, borderColor: '#CBD5E1' }}
+          >
+            Print Log
+          </Button>
+          <Button
+            icon={<Download size={14} />}
+            onClick={() => message.success('Exporting collections log to Excel...')}
+            style={{ borderRadius: 10, height: 38, fontWeight: 600, borderColor: '#CBD5E1' }}
+          >
+            Export Excel
+          </Button>
+          <Button
+            type="primary"
+            icon={<Plus size={15} />}
+            style={{
+              backgroundColor: ROYAL_PURPLE,
+              borderColor: ROYAL_PURPLE,
+              borderRadius: 10,
+              fontWeight: 700,
+              height: 38,
+              padding: '0 16px',
+              whiteSpace: 'nowrap',
+            }}
+            onClick={() => setCreateModalOpen(true)}
+          >
+            Record Payment Receipt
+          </Button>
+        </div>
       </div>
 
-      {/* 2. High-Contrast Purple Header Table */}
+      {/* 2. COLORFUL LIGHT-THEMED KPI CARDS (Each with its distinct soft tinted background & accent colors) */}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        {/* Row 1: 4 Cards */}
+        <Row gutter={[12, 12]}>
+          {/* Card 1: Total Receipts (Soft Lavender/Purple Theme) */}
+          <Col xs={24} sm={12} md={6}>
+            <div
+              style={{
+                background: 'linear-gradient(180deg, #FAF5FF 0%, #F5EEFD 100%)',
+                borderRadius: 16,
+                padding: '16px 18px',
+                border: '1px solid #E9D5FF',
+                boxShadow: '0 2px 10px rgba(68, 26, 135, 0.05)',
+                display: 'flex',
+                flexDirection: 'column',
+                justifyContent: 'space-between',
+                minHeight: 114,
+              }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span style={{ fontSize: 12, fontWeight: 700, color: '#581C87', whiteSpace: 'nowrap' }}>
+                  Total Receipts
+                </span>
+                <div
+                  style={{
+                    width: 32,
+                    height: 32,
+                    borderRadius: 8,
+                    backgroundColor: '#FFFFFF',
+                    border: '1px solid #DDD6FE',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    color: ROYAL_PURPLE,
+                    boxShadow: '0 1px 3px rgba(68, 26, 135, 0.08)',
+                  }}
+                >
+                  <CreditCard size={16} />
+                </div>
+              </div>
+              <div>
+                <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
+                  <span style={{ fontSize: 26, fontWeight: 800, color: ROYAL_PURPLE, lineHeight: 1 }}>
+                    {summaryMetrics.totalReceipts < 10 ? `0${summaryMetrics.totalReceipts}` : summaryMetrics.totalReceipts}
+                  </span>
+                  <span style={{ fontSize: 13, fontWeight: 700, color: '#7C3AED' }}>
+                    ₹{(summaryMetrics.totalCollected / 100000).toFixed(2)}L
+                  </span>
+                </div>
+                <div style={{ fontSize: 11, fontWeight: 600, color: '#7E22CE', marginTop: 4, whiteSpace: 'nowrap' }}>
+                  All Receipts
+                </div>
+              </div>
+            </div>
+          </Col>
+
+          {/* Card 2: Today's Collections (Soft Sky Blue Theme) */}
+          <Col xs={24} sm={12} md={6}>
+            <div
+              style={{
+                background: 'linear-gradient(180deg, #F0F9FF 0%, #E0F2FE 100%)',
+                borderRadius: 16,
+                padding: '16px 18px',
+                border: '1px solid #BAE6FD',
+                boxShadow: '0 2px 10px rgba(2, 132, 199, 0.05)',
+                display: 'flex',
+                flexDirection: 'column',
+                justifyContent: 'space-between',
+                minHeight: 114,
+              }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span style={{ fontSize: 12, fontWeight: 700, color: '#0369A1', whiteSpace: 'nowrap' }}>
+                  Today's Collections
+                </span>
+                <div
+                  style={{
+                    width: 32,
+                    height: 32,
+                    borderRadius: 8,
+                    backgroundColor: '#FFFFFF',
+                    border: '1px solid #BAE6FD',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    color: '#0284C7',
+                    boxShadow: '0 1px 3px rgba(2, 132, 199, 0.08)',
+                  }}
+                >
+                  <TrendingUp size={16} />
+                </div>
+              </div>
+              <div>
+                <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
+                  <span style={{ fontSize: 26, fontWeight: 800, color: '#0284C7', lineHeight: 1 }}>
+                    ₹1.85L
+                  </span>
+                </div>
+                <div style={{ fontSize: 11, fontWeight: 600, color: '#0284C7', marginTop: 4, whiteSpace: 'nowrap' }}>
+                  Awaiting Clearance
+                </div>
+              </div>
+            </div>
+          </Col>
+
+          {/* Card 3: This Month Collections (Soft Mint Green Theme) */}
+          <Col xs={24} sm={12} md={6}>
+            <div
+              style={{
+                background: 'linear-gradient(180deg, #F0FDF4 0%, #DCFCE7 100%)',
+                borderRadius: 16,
+                padding: '16px 18px',
+                border: '1px solid #BBF7D0',
+                boxShadow: '0 2px 10px rgba(5, 150, 105, 0.05)',
+                display: 'flex',
+                flexDirection: 'column',
+                justifyContent: 'space-between',
+                minHeight: 114,
+              }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span style={{ fontSize: 12, fontWeight: 700, color: '#15803D', whiteSpace: 'nowrap' }}>
+                  This Month Collections
+                </span>
+                <div
+                  style={{
+                    width: 32,
+                    height: 32,
+                    borderRadius: 8,
+                    backgroundColor: '#FFFFFF',
+                    border: '1px solid #BBF7D0',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    color: '#059669',
+                    boxShadow: '0 1px 3px rgba(5, 150, 105, 0.08)',
+                  }}
+                >
+                  <IndianRupee size={16} />
+                </div>
+              </div>
+              <div>
+                <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
+                  <span style={{ fontSize: 26, fontWeight: 800, color: '#059669', lineHeight: 1 }}>
+                    ₹{(summaryMetrics.totalCollected / 100000).toFixed(2)}L
+                  </span>
+                </div>
+                <div style={{ fontSize: 11, fontWeight: 600, color: '#16A34A', marginTop: 4, whiteSpace: 'nowrap' }}>
+                  Fully Settled
+                </div>
+              </div>
+            </div>
+          </Col>
+
+          {/* Card 4: Pending Collections (Soft Coral/Rose Theme) */}
+          <Col xs={24} sm={12} md={6}>
+            <div
+              style={{
+                background: 'linear-gradient(180deg, #FEF2F2 0%, #FEE2E2 100%)',
+                borderRadius: 16,
+                padding: '16px 18px',
+                border: '1px solid #FECACA',
+                boxShadow: '0 2px 10px rgba(220, 38, 38, 0.05)',
+                display: 'flex',
+                flexDirection: 'column',
+                justifyContent: 'space-between',
+                minHeight: 114,
+              }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span style={{ fontSize: 12, fontWeight: 700, color: '#B91C1C', whiteSpace: 'nowrap' }}>
+                  Pending Collections
+                </span>
+                <div
+                  style={{
+                    width: 32,
+                    height: 32,
+                    borderRadius: 8,
+                    backgroundColor: '#FFFFFF',
+                    border: '1px solid #FECACA',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    color: '#DC2626',
+                    boxShadow: '0 1px 3px rgba(220, 38, 38, 0.08)',
+                  }}
+                >
+                  <Clock size={16} />
+                </div>
+              </div>
+              <div>
+                <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
+                  <span style={{ fontSize: 26, fontWeight: 800, color: '#DC2626', lineHeight: 1 }}>
+                    ₹8.45L
+                  </span>
+                </div>
+                <div style={{ fontSize: 11, fontWeight: 600, color: '#EF4444', marginTop: 4, whiteSpace: 'nowrap' }}>
+                  Past Due
+                </div>
+              </div>
+            </div>
+          </Col>
+        </Row>
+
+        {/* Row 2: 2 Cards (Equal Width md={12}) */}
+        <Row gutter={[12, 12]}>
+          {/* Card 5: Unallocated Payments (Soft Amber Theme) */}
+          <Col xs={24} sm={12} md={12}>
+            <div
+              onClick={() => setActiveTab('Unallocated')}
+              style={{
+                background: 'linear-gradient(180deg, #FFFBEB 0%, #FEF3C7 100%)',
+                borderRadius: 16,
+                padding: '16px 20px',
+                border: activeTab === 'Unallocated' ? '1.5px solid #D97706' : '1px solid #FDE68A',
+                boxShadow: '0 2px 10px rgba(217, 119, 6, 0.05)',
+                cursor: 'pointer',
+                transition: 'all 0.2s ease',
+                display: 'flex',
+                flexDirection: 'column',
+                justifyContent: 'space-between',
+                minHeight: 114,
+              }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span style={{ fontSize: 12, fontWeight: 700, color: '#92400E', whiteSpace: 'nowrap' }}>
+                  Unallocated Payments
+                </span>
+                <div
+                  style={{
+                    width: 32,
+                    height: 32,
+                    borderRadius: 8,
+                    backgroundColor: '#FFFFFF',
+                    border: '1px solid #FDE68A',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    color: '#D97706',
+                    boxShadow: '0 1px 3px rgba(217, 119, 6, 0.08)',
+                  }}
+                >
+                  <AlertCircle size={16} />
+                </div>
+              </div>
+              <div>
+                <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
+                  <span style={{ fontSize: 26, fontWeight: 800, color: '#D97706', lineHeight: 1 }}>
+                    ₹{(summaryMetrics.unallocatedAmount / 1000).toFixed(0)}k
+                  </span>
+                </div>
+                <div style={{ fontSize: 11, fontWeight: 600, color: '#B45309', marginTop: 4, whiteSpace: 'nowrap' }}>
+                  Split Collection
+                </div>
+              </div>
+            </div>
+          </Col>
+
+          {/* Card 6: Pending Receivables (Soft Indigo Theme) */}
+          <Col xs={24} sm={12} md={12}>
+            <div
+              style={{
+                background: 'linear-gradient(180deg, #EEF2FF 0%, #E0E7FF 100%)',
+                borderRadius: 16,
+                padding: '16px 20px',
+                border: '1px solid #C7D2FE',
+                boxShadow: '0 2px 10px rgba(79, 70, 229, 0.05)',
+                display: 'flex',
+                flexDirection: 'column',
+                justifyContent: 'space-between',
+                minHeight: 114,
+              }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span style={{ fontSize: 12, fontWeight: 700, color: '#3730A3', whiteSpace: 'nowrap' }}>
+                  Pending Receivables
+                </span>
+                <div
+                  style={{
+                    width: 32,
+                    height: 32,
+                    borderRadius: 8,
+                    backgroundColor: '#FFFFFF',
+                    border: '1px solid #C7D2FE',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    color: '#4F46E5',
+                    boxShadow: '0 1px 3px rgba(79, 70, 229, 0.08)',
+                  }}
+                >
+                  <IndianRupee size={16} />
+                </div>
+              </div>
+              <div>
+                <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
+                  <span style={{ fontSize: 26, fontWeight: 800, color: '#4F46E5', lineHeight: 1 }}>
+                    ₹4.25L
+                  </span>
+                </div>
+                <div style={{ fontSize: 11, fontWeight: 600, color: '#4338CA', marginTop: 4, whiteSpace: 'nowrap' }}>
+                  Pending Receivables
+                </div>
+              </div>
+            </div>
+          </Col>
+        </Row>
+      </div>
+
+      {/* 3. TABLE CONTAINER WITH CLEAN PILL TABS & INTEGRATED FILTER TOOLBAR */}
       <div
         style={{
-          borderRadius: 20,
           backgroundColor: '#FFFFFF',
-          border: '1px solid #ECE8F6',
-          boxShadow: '0 4px 20px rgba(84, 33, 168, 0.05)',
+          borderRadius: 16,
+          border: '1px solid #E2E8F0',
+          boxShadow: '0 1px 4px rgba(0, 0, 0, 0.04)',
           overflow: 'hidden',
         }}
       >
-        <div style={{ overflowX: 'auto', width: '100%' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
-            <thead>
-              <tr style={{ background: 'linear-gradient(135deg, #4C1D95 0%, #3B0764 100%)', color: '#FFFFFF' }}>
-                <th style={{ padding: '14px 18px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                    <FileText size={14} /> Receipt #
-                  </span>
-                </th>
-                <th style={{ padding: '14px 18px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                    <User size={14} /> Customer Name
-                  </span>
-                </th>
-                <th style={{ padding: '14px 18px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                    <FileText size={14} /> Invoice Ref
-                  </span>
-                </th>
-                <th style={{ padding: '14px 18px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                    <IndianRupee size={14} /> Amount
-                  </span>
-                </th>
-                <th style={{ padding: '14px 18px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                    <CreditCard size={14} /> Payment Method
-                  </span>
-                </th>
-                <th style={{ padding: '14px 18px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                    <Calendar size={14} /> Date
-                  </span>
-                </th>
-                <th style={{ padding: '14px 18px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                    <Activity size={14} /> Status
-                  </span>
-                </th>
-                <th style={{ padding: '14px 18px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px', textAlign: 'center' }}>
-                  <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
-                    <Settings size={14} /> Actions
-                  </span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {filteredData.map((item, index) => (
-                <tr
-                  key={item.id}
-                  style={{
-                    borderBottom: '1px solid #F3F4F6',
-                    backgroundColor: index % 2 === 0 ? '#FFFFFF' : '#FAF9FE',
-                    transition: 'background-color 0.2s',
-                  }}
-                >
-                  {/* Receipt # */}
-                  <td style={{ padding: '14px 18px' }}>
-                    <span
-                      style={{
-                        backgroundColor: '#F3E8FF',
-                        color: '#4C1D95',
-                        fontWeight: 800,
-                        fontSize: 12,
-                        padding: '4px 12px',
-                        borderRadius: 14,
-                        display: 'inline-block',
-                        letterSpacing: '0.2px',
-                      }}
-                    >
-                      {item.receiptNumber}
-                    </span>
-                  </td>
-
-                  {/* Customer Name */}
-                  <td style={{ padding: '14px 18px' }}>
-                    <div style={{ fontWeight: 800, color: '#1E1B4B', fontSize: 13 }}>
-                      {item.customerName}
-                    </div>
-                  </td>
-
-                  {/* Invoice Ref */}
-                  <td style={{ padding: '14px 18px' }}>
-                    <span style={{ fontWeight: 700, color: '#374151', fontSize: 12.5 }}>
-                      {item.invoiceNumber}
-                    </span>
-                  </td>
-
-                  {/* Amount */}
-                  <td style={{ padding: '14px 18px' }}>
-                    <span style={{ fontWeight: 800, color: '#4C1D95', fontSize: 13.5 }}>
-                      ₹{Number(item.amountReceived ?? (item as any).amount ?? 0).toLocaleString()}
-                    </span>
-                  </td>
-
-                  {/* Payment Method */}
-                  <td style={{ padding: '14px 18px' }}>
-                    {renderPaymentMethod(item.paymentMode)}
-                  </td>
-
-                  {/* Date */}
-                  <td style={{ padding: '14px 18px' }}>
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: '#374151', fontWeight: 600, fontSize: 12 }}>
-                      <Calendar size={13} color="#4C1D95" />
-                      {item.paymentDate}
-                    </span>
-                  </td>
-
-                  {/* Status */}
-                  <td style={{ padding: '14px 18px' }}>
-                    {renderStatus(item.status)}
-                  </td>
-
-                  {/* Actions */}
-                  <td style={{ padding: '14px 18px', textAlign: 'center' }}>
-                    <Button
-                      size="small"
-                      onClick={() => {
-                        setSelectedRecord(item);
-                        setDetailModalOpen(true);
-                      }}
-                      style={{
-                        borderRadius: 16,
-                        borderColor: '#DDD6FE',
-                        color: '#4C1D95',
-                        fontSize: 11,
-                        fontWeight: 700,
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: 4,
-                        padding: '0 12px',
-                        height: 28,
-                        backgroundColor: '#FAF5FF',
-                      }}
-                    >
-                      <Eye size={12} /> View
-                    </Button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-
-        {/* Footer Bar */}
+        {/* Sleek Integrated Toolbar */}
         <div
           style={{
-            padding: '12px 18px',
+            padding: '14px 20px',
+            borderBottom: '1px solid #F1F5F9',
             display: 'flex',
-            alignItems: 'center',
             justifyContent: 'space-between',
+            alignItems: 'center',
             flexWrap: 'wrap',
             gap: 12,
-            borderTop: '1px solid #ECE8F6',
-            backgroundColor: '#FAF9FE',
+            backgroundColor: '#FAFAFA',
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: '#6B7280', fontSize: 12, fontWeight: 700 }}>
-            <span
+          {/* Pill Tabs */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+            <Button
+              type={activeTab === 'all' ? 'primary' : 'default'}
+              size="small"
+              onClick={() => setActiveTab('all')}
               style={{
-                width: 18,
-                height: 18,
-                borderRadius: '50%',
-                backgroundColor: '#4C1D95',
-                color: '#FFFFFF',
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                fontSize: 11,
-                fontWeight: 900,
+                borderRadius: 8,
+                fontWeight: 700,
+                fontSize: 12,
+                backgroundColor: activeTab === 'all' ? ROYAL_PURPLE : '#FFFFFF',
+                borderColor: activeTab === 'all' ? ROYAL_PURPLE : '#E2E8F0',
+                color: activeTab === 'all' ? '#FFFFFF' : '#475569',
               }}
             >
-              i
-            </span>
-            Total Payments : {filteredData.length}
+              All Collections ({payments.length})
+            </Button>
+            <Button
+              type={activeTab === 'Completed' ? 'primary' : 'default'}
+              size="small"
+              onClick={() => setActiveTab('Completed')}
+              style={{
+                borderRadius: 8,
+                fontWeight: 700,
+                fontSize: 12,
+                backgroundColor: activeTab === 'Completed' ? '#059669' : '#FFFFFF',
+                borderColor: activeTab === 'Completed' ? '#059669' : '#E2E8F0',
+                color: activeTab === 'Completed' ? '#FFFFFF' : '#059669',
+              }}
+            >
+              Completed Payments
+            </Button>
+            <Button
+              type={activeTab === 'Partially Allocated' ? 'primary' : 'default'}
+              size="small"
+              onClick={() => setActiveTab('Partially Allocated')}
+              style={{
+                borderRadius: 8,
+                fontWeight: 700,
+                fontSize: 12,
+                backgroundColor: activeTab === 'Partially Allocated' ? '#D97706' : '#FFFFFF',
+                borderColor: activeTab === 'Partially Allocated' ? '#D97706' : '#E2E8F0',
+                color: activeTab === 'Partially Allocated' ? '#FFFFFF' : '#D97706',
+              }}
+            >
+              Partially Allocated
+            </Button>
+            <Button
+              type={activeTab === 'Unallocated' ? 'primary' : 'default'}
+              size="small"
+              onClick={() => setActiveTab('Unallocated')}
+              style={{
+                borderRadius: 8,
+                fontWeight: 700,
+                fontSize: 12,
+                backgroundColor: activeTab === 'Unallocated' ? '#7C3AED' : '#FFFFFF',
+                borderColor: activeTab === 'Unallocated' ? '#7C3AED' : '#E2E8F0',
+                color: activeTab === 'Unallocated' ? '#FFFFFF' : '#7C3AED',
+              }}
+            >
+              Unallocated Advances
+            </Button>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-              <button
-                disabled
-                style={{
-                  width: 28,
-                  height: 28,
-                  borderRadius: 14,
-                  border: '1px solid #E5E7EB',
-                  backgroundColor: '#FFFFFF',
-                  color: '#9CA3AF',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  cursor: 'not-allowed',
-                }}
-              >
-                <ChevronLeft size={14} />
-              </button>
-              <span
-                style={{
-                  width: 28,
-                  height: 28,
-                  borderRadius: 14,
-                  backgroundColor: '#5421A8',
-                  color: '#FFFFFF',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  fontSize: 12,
-                  fontWeight: 800,
-                }}
-              >
-                1
-              </span>
-              <button
-                disabled
-                style={{
-                  width: 28,
-                  height: 28,
-                  borderRadius: 14,
-                  border: '1px solid #E5E7EB',
-                  backgroundColor: '#FFFFFF',
-                  color: '#9CA3AF',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  cursor: 'not-allowed',
-                }}
-              >
-                <ChevronRight size={14} />
-              </button>
-            </div>
-
-            <span
-              style={{
-                fontSize: 11.5,
-                fontWeight: 700,
-                color: '#374151',
-                backgroundColor: '#FFFFFF',
-                border: '1px solid #E5E7EB',
-                borderRadius: 14,
-                padding: '4px 10px',
-              }}
-            >
-              10 / page ▾
-            </span>
+          {/* Search & Mode Filters */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+            <Input
+              prefix={<Search size={14} color="#94A3B8" />}
+              placeholder="Search receipt #, customer, UTR, inv..."
+              value={searchText}
+              onChange={(e) => setSearchText(e.target.value)}
+              style={{ width: 260, height: 34, borderRadius: 8 }}
+              allowClear
+            />
+            <Select
+              value={modeFilter}
+              onChange={setModeFilter}
+              style={{ width: 190, height: 34 }}
+              options={[
+                { value: 'ALL', label: 'All Payment Modes' },
+                { value: 'Bank Transfer (NEFT/RTGS)', label: 'Bank Transfer (NEFT/RTGS)' },
+                { value: 'UPI', label: 'UPI Remittance' },
+                { value: 'Cheque', label: 'Bank Cheque' },
+                { value: 'Cash', label: 'Cash Counter' },
+              ]}
+            />
           </div>
         </div>
+
+        {/* Table */}
+        <Table
+          dataSource={filteredData}
+          columns={columns}
+          rowKey="id"
+          pagination={{ pageSize: 8, showSizeChanger: true, showTotal: (total) => `Total ${total} collections` }}
+          scroll={{ x: 1150 }}
+          size="middle"
+        />
       </div>
 
-      {/* RECORD PAYMENT RECEIPT MODAL */}
+      {/* Record Payment Receipt Modal */}
       <Modal
-        title={null}
         open={createModalOpen}
+        title={
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#1E3A8A', fontWeight: 800 }}>
+            <Plus size={18} />
+            <span>Record Customer Payment Collection Receipt</span>
+          </div>
+        }
         onCancel={() => setCreateModalOpen(false)}
-        footer={null}
-        width={560}
+        onOk={() => form.submit()}
+        okText="Post Payment Voucher"
+        cancelText="Cancel"
+        width={680}
       >
-        <div style={{ padding: '8px 4px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 20 }}>
-            <div
-              style={{
-                width: 44,
-                height: 44,
-                borderRadius: 12,
-                backgroundColor: '#F3E8FF',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                color: '#4C1D95',
-              }}
-            >
-              <CreditCard size={22} />
-            </div>
-            <div>
-              <h3 style={{ margin: 0, fontSize: 18, fontWeight: 800, color: '#1E1B4B' }}>
-                Record Customer Payment
-              </h3>
-              <p style={{ margin: 0, fontSize: 12, color: '#6B7280' }}>
-                Capture incoming remittance, UPI, or cheque payment
-              </p>
-            </div>
+        <Form form={form} layout="vertical" onFinish={handleSavePayment}>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+            <Form.Item name="customerName" label="Customer Name" rules={[{ required: true }]}>
+              <Select placeholder="Select transacting customer">
+                <Select.Option value="Tata Steel Processing Ltd">Tata Steel Processing Ltd</Select.Option>
+                <Select.Option value="Ashok Leyland Foundry Div">Ashok Leyland Foundry Div</Select.Option>
+                <Select.Option value="Lucas TVS Components Ltd">Lucas TVS Components Ltd</Select.Option>
+                <Select.Option value="Sundaram Fasteners Ltd">Sundaram Fasteners Ltd</Select.Option>
+                <Select.Option value="Apex Precision Engineering">Apex Precision Engineering</Select.Option>
+              </Select>
+            </Form.Item>
+
+            <Form.Item name="invoiceNumber" label="Target Invoice Number" initialValue="INV-2026-090">
+              <Input placeholder="e.g. INV-2026-090" />
+            </Form.Item>
           </div>
 
-          <Form form={form} layout="vertical" onFinish={handleSavePayment}>
-            <Form.Item
-              name="customerName"
-              label={<span style={{ fontWeight: 700, color: '#374151' }}>Customer Name</span>}
-              rules={[{ required: true, message: 'Customer name is required' }]}
-            >
-              <Input placeholder="e.g. Tata Steel Processing Ltd" style={{ borderRadius: 10, height: 38 }} />
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 12 }}>
+            <Form.Item name="amountReceived" label="Amount Received (₹)" rules={[{ required: true }]}>
+              <InputNumber style={{ width: '100%' }} min={1} placeholder="INR Amount" />
             </Form.Item>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-              <Form.Item
-                name="invoiceNumber"
-                label={<span style={{ fontWeight: 700, color: '#374151' }}>Target Invoice #</span>}
-                initialValue="INV-2026-090"
-              >
-                <Input placeholder="e.g. INV-2026-090" style={{ borderRadius: 10, height: 38 }} />
-              </Form.Item>
-
-              <Form.Item
-                name="amountReceived"
-                label={<span style={{ fontWeight: 700, color: '#374151' }}>Amount (₹)</span>}
-                rules={[{ required: true, message: 'Amount is required' }]}
-                initialValue={50000}
-              >
-                <Input type="number" placeholder="50000" style={{ borderRadius: 10, height: 38 }} />
-              </Form.Item>
-            </div>
-
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-              <Form.Item
-                name="paymentMode"
-                label={<span style={{ fontWeight: 700, color: '#374151' }}>Payment Mode</span>}
-                initialValue="Bank Transfer (NEFT/RTGS)"
-              >
-                <Select
-                  style={{ height: 38 }}
-                  options={[
-                    { value: 'Bank Transfer (NEFT/RTGS)', label: 'Bank Transfer' },
-                    { value: 'UPI', label: 'UPI' },
-                    { value: 'Cash', label: 'Cash' },
-                    { value: 'Cheque', label: 'Cheque' },
-                    { value: 'Credit Card', label: 'Card' },
-                  ]}
-                />
-              </Form.Item>
-
-              <Form.Item
-                name="status"
-                label={<span style={{ fontWeight: 700, color: '#374151' }}>Status</span>}
-                initialValue="Completed"
-              >
-                <Select
-                  style={{ height: 38 }}
-                  options={[
-                    { value: 'Completed', label: 'Paid' },
-                    { value: 'Partially Allocated', label: 'Partial' },
-                    { value: 'Pending', label: 'Pending' },
-                  ]}
-                />
-              </Form.Item>
-            </div>
-
-            <Form.Item
-              name="notes"
-              label={<span style={{ fontWeight: 700, color: '#374151' }}>Remarks / Reference</span>}
-            >
-              <Input.TextArea rows={2} placeholder="Optional details..." style={{ borderRadius: 10 }} />
+            <Form.Item name="paymentDate" label="Remittance Date" initialValue={dayjs()}>
+              <DatePicker style={{ width: '100%' }} />
             </Form.Item>
 
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 16 }}>
-              <Button onClick={() => setCreateModalOpen(false)} style={{ borderRadius: 18 }}>
-                Cancel
-              </Button>
-              <Button
-                type="primary"
-                htmlType="submit"
-                style={{
-                  background: 'linear-gradient(135deg, #7544D6 0%, #5421A8 100%)',
-                  borderRadius: 18,
-                  fontWeight: 700,
-                }}
-              >
-                Save Payment
-              </Button>
-            </div>
-          </Form>
-        </div>
+            <Form.Item name="paymentMode" label="Payment Channel" initialValue="Bank Transfer (NEFT/RTGS)">
+              <Select>
+                <Select.Option value="Bank Transfer (NEFT/RTGS)">NEFT / RTGS</Select.Option>
+                <Select.Option value="UPI">Instant UPI</Select.Option>
+                <Select.Option value="Cheque">Cheque Clearing</Select.Option>
+                <Select.Option value="Cash">Cash</Select.Option>
+              </Select>
+            </Form.Item>
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+            <Form.Item name="referenceTransactionId" label="UTR / Cheque / Transaction Ref #" rules={[{ required: true }]}>
+              <Input placeholder="e.g. UTR-HDFC-99214" />
+            </Form.Item>
+
+            <Form.Item name="bankAccount" label="Deposited Bank Account" initialValue="HDFC Corporate Current A/C #5020">
+              <Select>
+                <Select.Option value="HDFC Corporate Current A/C #5020">HDFC Corporate Current A/C #5020</Select.Option>
+                <Select.Option value="ICICI Operational A/C #9914">ICICI Operational A/C #9914</Select.Option>
+              </Select>
+            </Form.Item>
+          </div>
+
+          <Form.Item name="notes" label="Receipt Voucher Notes">
+            <Input.TextArea rows={2} placeholder="Add payment notes, TDS deductions, rebate remarks..." />
+          </Form.Item>
+        </Form>
       </Modal>
 
-      {/* VIEW PAYMENT MODAL */}
+      {/* Receipt Voucher Detail Modal */}
       <Modal
-        title={null}
         open={detailModalOpen}
+        title={
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#1E3A8A', fontWeight: 800 }}>
+            <Layers size={18} />
+            <span>Official Receipt Voucher - {selectedRecord?.receiptNumber}</span>
+          </div>
+        }
         onCancel={() => setDetailModalOpen(false)}
-        footer={null}
-        width={520}
+        footer={[
+          <Button key="close" onClick={() => setDetailModalOpen(false)}>
+            Close
+          </Button>,
+          <Button
+            key="print"
+            type="primary"
+            style={{ background: '#1E3A8A' }}
+            onClick={() => {
+              message.success(`Printing Receipt Voucher ${selectedRecord?.receiptNumber}...`);
+              setDetailModalOpen(false);
+            }}
+          >
+            Print Receipt Voucher
+          </Button>,
+        ]}
+        width={600}
       >
         {selectedRecord && (
-          <div style={{ padding: '8px 4px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 18 }}>
-              <div
-                style={{
-                  width: 44,
-                  height: 44,
-                  borderRadius: 12,
-                  backgroundColor: '#F3E8FF',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  color: '#4C1D95',
-                }}
-              >
-                <CreditCard size={22} />
-              </div>
-              <div>
-                <h3 style={{ margin: 0, fontSize: 18, fontWeight: 800, color: '#1E1B4B' }}>
-                  {selectedRecord.receiptNumber}
-                </h3>
-                <p style={{ margin: 0, fontSize: 12, color: '#6B7280' }}>
-                  {selectedRecord.customerName}
-                </p>
+          <div style={{ padding: '8px 0' }}>
+            <div style={{ padding: '12px 14px', background: '#F8FAFC', borderRadius: 8, border: '1px solid #E2E8F0', marginBottom: 16 }}>
+              <div style={{ fontWeight: 800, color: '#0F172A', fontSize: 15 }}>{selectedRecord.customerName}</div>
+              <div style={{ fontSize: 12, color: '#64748B', marginTop: 2 }}>
+                Customer Code: {selectedRecord.customerCode} &bull; Date: {selectedRecord.paymentDate}
               </div>
             </div>
 
-            <div
-              style={{
-                backgroundColor: '#FAF5FF',
-                borderRadius: 14,
-                padding: '14px 18px',
-                border: '1px solid #EDE9FE',
-                display: 'grid',
-                gridTemplateColumns: '1fr 1fr',
-                gap: 12,
-                marginBottom: 16,
-              }}
-            >
-              <div>
-                <div style={{ fontSize: 11, color: '#6B7280', fontWeight: 600 }}>Invoice Number</div>
-                <div style={{ fontSize: 14, fontWeight: 800, color: '#1E1B4B' }}>{selectedRecord.invoiceNumber}</div>
+            <div style={{ border: '1px solid #E2E8F0', borderRadius: 8, padding: 14 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0', borderBottom: '1px solid #F1F5F9' }}>
+                <span style={{ color: '#64748B' }}>Total Collected Amount:</span>
+                <span style={{ fontWeight: 800, color: '#10B981', fontSize: 16 }}>
+                  ₹{selectedRecord.amountReceived.toLocaleString('en-IN')}
+                </span>
               </div>
-              <div>
-                <div style={{ fontSize: 11, color: '#6B7280', fontWeight: 600 }}>Payment Method</div>
-                <div style={{ marginTop: 2 }}>{renderPaymentMethod(selectedRecord.paymentMode)}</div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0', borderBottom: '1px solid #F1F5F9' }}>
+                <span style={{ color: '#64748B' }}>Allocated to Invoice:</span>
+                <span style={{ fontWeight: 700 }}>{selectedRecord.invoiceNumber}</span>
               </div>
-              <div>
-                <div style={{ fontSize: 11, color: '#6B7280', fontWeight: 600 }}>Amount Received</div>
-                <div style={{ fontSize: 16, fontWeight: 900, color: '#059669' }}>₹{selectedRecord.amountReceived.toLocaleString()}</div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0', borderBottom: '1px solid #F1F5F9' }}>
+                <span style={{ color: '#64748B' }}>Payment Method:</span>
+                <span style={{ fontWeight: 600 }}>{selectedRecord.paymentMode}</span>
               </div>
-              <div>
-                <div style={{ fontSize: 11, color: '#6B7280', fontWeight: 600 }}>Status</div>
-                <div style={{ marginTop: 2 }}>{renderStatus(selectedRecord.status)}</div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0', borderBottom: '1px solid #F1F5F9' }}>
+                <span style={{ color: '#64748B' }}>Bank Reference (UTR):</span>
+                <span style={{ fontFamily: 'monospace', fontWeight: 600 }}>{selectedRecord.referenceTransactionId}</span>
               </div>
-              <div style={{ gridColumn: 'span 2' }}>
-                <div style={{ fontSize: 11, color: '#6B7280', fontWeight: 600 }}>Payment Date</div>
-                <div style={{ fontSize: 13, fontWeight: 700, color: '#1E1B4B' }}>{selectedRecord.paymentDate}</div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0' }}>
+                <span style={{ color: '#64748B' }}>Deposited Account:</span>
+                <span style={{ fontWeight: 600 }}>{selectedRecord.bankAccount}</span>
               </div>
-            </div>
-
-            {selectedRecord.notes && (
-              <div style={{ marginBottom: 16, padding: '10px 14px', backgroundColor: '#F9FAFB', borderRadius: 10 }}>
-                <div style={{ fontSize: 11, color: '#6B7280', fontWeight: 600 }}>Remarks</div>
-                <div style={{ fontSize: 12.5, color: '#374151' }}>{selectedRecord.notes}</div>
-              </div>
-            )}
-
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
-              <Button onClick={() => setDetailModalOpen(false)} style={{ borderRadius: 18 }}>
-                Close
-              </Button>
             </div>
           </div>
         )}
@@ -845,6 +997,3 @@ export const PaymentsReceivedPage: React.FC = () => {
     </div>
   );
 };
-
-export default PaymentsReceivedPage;
-

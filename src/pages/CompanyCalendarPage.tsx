@@ -382,10 +382,11 @@ export const CompanyCalendarPage: React.FC = () => {
       title: 'Date',
       dataIndex: 'date',
       key: 'date',
+      width: 140,
       render: (dt: string) => (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#334155', fontSize: 13 }}>
-          <CalendarIcon size={15} color="#64748B" />
-          <span>{dt}</span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#334155', fontSize: 13, whiteSpace: 'nowrap' }}>
+          <CalendarIcon size={15} color="#64748B" style={{ flexShrink: 0 }} />
+          <span style={{ whiteSpace: 'nowrap' }}>{dt}</span>
         </div>
       ),
     },
@@ -393,10 +394,11 @@ export const CompanyCalendarPage: React.FC = () => {
       title: 'Updated By',
       dataIndex: 'updatedBy',
       key: 'updatedBy',
+      width: 150,
       render: (user: string) => (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#334155', fontSize: 13 }}>
-          <span style={{ color: '#64748B' }}>👤</span>
-          <span>{user}</span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#334155', fontSize: 13, whiteSpace: 'nowrap' }}>
+          <span style={{ color: '#64748B', flexShrink: 0 }}>👤</span>
+          <span style={{ whiteSpace: 'nowrap' }}>{user}</span>
         </div>
       ),
     },
@@ -716,21 +718,22 @@ export const CompanyCalendarPage: React.FC = () => {
         }}
         styles={{
           body: {
-            padding: '20px 28px',
+            padding: '16px 24px',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            flexWrap: 'wrap',
-            gap: 20,
+            flexWrap: 'nowrap',
+            overflowX: 'auto',
+            gap: 24,
           },
         }}
       >
         {/* Left Side: Calendar 3D Illustration & Tagline */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 20 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 16, flexShrink: 0 }}>
           <div
             style={{
-              width: 90,
-              height: 70,
+              width: 80,
+              height: 60,
               borderRadius: 16,
               background: 'linear-gradient(135deg, #DDD6FE 0%, #C4B5FD 100%)',
               display: 'flex',
@@ -738,31 +741,33 @@ export const CompanyCalendarPage: React.FC = () => {
               justifyContent: 'center',
               color: '#4C1D95',
               boxShadow: '0 6px 16px rgba(109, 40, 217, 0.15)',
+              flexShrink: 0,
             }}
           >
-            <CalendarCheck size={40} />
+            <CalendarCheck size={32} />
           </div>
 
-          <div style={{ borderLeft: '2px solid #E2E8F0', paddingLeft: 16 }}>
+          <div style={{ borderLeft: '2px solid #E2E8F0', paddingLeft: 14 }}>
             <h2
               style={{
                 margin: 0,
-                fontSize: 20,
+                fontSize: 18,
                 fontWeight: 800,
                 color: '#1E1B4B',
                 letterSpacing: '-0.02em',
+                whiteSpace: 'nowrap',
               }}
             >
               Stay Organized!
             </h2>
-            <p style={{ margin: '4px 0 0', fontSize: 13, color: '#64748B' }}>
+            <p style={{ margin: '3px 0 0', fontSize: 12, color: '#64748B', whiteSpace: 'nowrap' }}>
               Manage your company schedule efficiently
             </p>
           </div>
         </div>
 
         {/* Right Side: 3 Metric Counters */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 36, flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 24, flexShrink: 0 }}>
           {/* Metric 1: Total Events */}
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
             <div
@@ -775,17 +780,18 @@ export const CompanyCalendarPage: React.FC = () => {
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
+                flexShrink: 0,
               }}
             >
               <CalendarIcon size={20} />
             </div>
             <div>
-              <div style={{ fontSize: 12, color: '#64748B', fontWeight: 600 }}>Total Events</div>
-              <div style={{ fontSize: 22, fontWeight: 800, color: '#1E1B4B' }}>{events.length}</div>
+              <div style={{ fontSize: 11, color: '#64748B', fontWeight: 600, whiteSpace: 'nowrap' }}>Total Events</div>
+              <div style={{ fontSize: 20, fontWeight: 800, color: '#1E1B4B' }}>{events.length}</div>
             </div>
           </div>
 
-          <div style={{ width: 1, height: 36, backgroundColor: '#E2E8F0' }} />
+          <div style={{ width: 1, height: 32, backgroundColor: '#E2E8F0' }} />
 
           {/* Metric 2: Upcoming */}
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
@@ -799,19 +805,20 @@ export const CompanyCalendarPage: React.FC = () => {
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
+                flexShrink: 0,
               }}
             >
-              <CheckCircle2 size={22} />
+              <CheckCircle2 size={20} />
             </div>
             <div>
-              <div style={{ fontSize: 12, color: '#64748B', fontWeight: 600 }}>Upcoming</div>
-              <div style={{ fontSize: 22, fontWeight: 800, color: '#1E1B4B' }}>
+              <div style={{ fontSize: 11, color: '#64748B', fontWeight: 600, whiteSpace: 'nowrap' }}>Upcoming</div>
+              <div style={{ fontSize: 20, fontWeight: 800, color: '#1E1B4B' }}>
                 {events.filter((e) => e.status === 'Upcoming' || e.status === 'Active').length}
               </div>
             </div>
           </div>
 
-          <div style={{ width: 1, height: 36, backgroundColor: '#E2E8F0' }} />
+          <div style={{ width: 1, height: 32, backgroundColor: '#E2E8F0' }} />
 
           {/* Metric 3: This Month */}
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
@@ -825,13 +832,14 @@ export const CompanyCalendarPage: React.FC = () => {
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
+                flexShrink: 0,
               }}
             >
-              <Clock size={22} />
+              <Clock size={20} />
             </div>
             <div>
-              <div style={{ fontSize: 12, color: '#64748B', fontWeight: 600 }}>This Month</div>
-              <div style={{ fontSize: 22, fontWeight: 800, color: '#1E1B4B' }}>4</div>
+              <div style={{ fontSize: 11, color: '#64748B', fontWeight: 600, whiteSpace: 'nowrap' }}>This Month</div>
+              <div style={{ fontSize: 20, fontWeight: 800, color: '#1E1B4B' }}>4</div>
             </div>
           </div>
         </div>

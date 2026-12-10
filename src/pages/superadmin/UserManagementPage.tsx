@@ -1,6 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { userService } from '../../services/userService';
-import { Table, Tag, Typography, Button, Space, Card, Modal, Form, Input, Select, message, Pagination } from 'antd';
+import React, { useState } from 'react';
+import { Table, Tag, Typography, Button, Space, Card, Modal, Form, Input, Select, DatePicker, Upload, message, Pagination } from 'antd';
 import {
   UserCheck,
   Plus,
@@ -20,6 +19,7 @@ import {
 } from 'lucide-react';
 import { PageHeader } from '../../components';
 import { useAuth } from '../../context/AuthContext';
+import apiClient from '../../services/apiClient';
 
 const { Option } = Select;
 
@@ -132,28 +132,50 @@ export const UserManagementPage: React.FC = () => {
 
   const handleCreateUser = async (values: any) => {
     try {
-      const names = String(values.name || 'User').trim().split(/\s+/);
-      const firstName = names[0] || 'User';
-      const lastName = names.slice(1).join(' ') || 'Account';
-      const roleMap: Record<string, string> = {
-        superadmin: 'SUPER_ADMIN',
-        admin: 'ADMIN',
-        sales_manager: 'SALES',
-        service_manager: 'SUPERVISOR',
-      };
-      await userService.create({
-        email: values.email,
-        password: values.password || 'Password@123',
+      const parts = String(values.name || '').trim().split(/\s+/);
+      const firstName = parts[0] || 'User';
+      const lastName = parts.slice(1).join(' ') || 'Staff';
+
+      const res = await apiClient.post('/auth/register', {
         firstName,
         lastName,
-        role: roleMap[String(values.role || '').toLowerCase()] || 'ADMIN',
+        email: (values.loginEmail || values.email || '').trim(),
+        phone: values.phone?.trim(),
+        password: values.password,
+        companyName: values.assignedTenant || 'Service ERP Enterprise',
       });
-      message.success(`User ${values.name} provisioned!`);
+
+      const saved = res.data?.data || res.data;
+      if (!saved?.user?.id) {
+        message.error('Registration failed: server did not confirm user creation.');
+        return;
+      }
+
+      const names = values.name.trim().split(' ');
+      const initials =
+        names.length > 1
+          ? `${names[0][0]}${names[1][0]}`.toUpperCase()
+          : names[0].substring(0, 2).toUpperCase();
+
+      const newUser: SystemUserItem = {
+        id: saved.user.id,
+        name: values.name,
+        email: saved.user.email || values.email,
+        initials,
+        avatarBg: '#EDE9FE',
+        avatarColor: '#4C1D95',
+        role: String(values.role || 'EMPLOYEE').toUpperCase(),
+        roleType: values.role,
+        assignedTenant: values.assignedTenant,
+        status: values.status === 'INACTIVE' ? 'inactive' : 'active',
+        lastLogin: 'Just now',
+      };
+      setUsers((prev) => [...prev, newUser]);
+      message.success(`User ${values.name} registered successfully!`);
       setIsModalOpen(false);
       form.resetFields();
-      fetchUsers();
     } catch (err: any) {
-      message.error(err?.response?.data?.message || 'Failed to provision user');
+      message.error(err?.message || 'Failed to register user.');
     }
   };
 
@@ -669,45 +691,224 @@ export const UserManagementPage: React.FC = () => {
       </div>
 
       <Modal
-        title="Provision New Enterprise User"
+        title={
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+            <div
+              style={{
+                width: 40,
+                height: 40,
+                borderRadius: 12,
+                background: 'linear-gradient(135deg, #19153B 0%, #6E56CF 100%)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                color: '#FFFFFF',
+              }}
+            >
+              <UserCheck size={20} />
+            </div>
+            <div>
+              <div style={{ fontSize: 17, fontWeight: 800, color: '#19153B', lineHeight: 1.2 }}>
+                Register New User
+              </div>
+              <div style={{ fontSize: 12, color: '#64748B', fontWeight: 500, marginTop: 2 }}>
+                Provision an enterprise user account with role, package, and company access.
+              </div>
+            </div>
+          </div>
+        }
         open={isModalOpen}
         onCancel={() => setIsModalOpen(false)}
         footer={null}
+        width={880}
+        style={{ top: 20 }}
+        styles={{ body: { maxHeight: '75vh', overflowY: 'auto', paddingRight: 4 } }}
         destroyOnHidden
       >
-        <Form form={form} layout="vertical" onFinish={handleCreateUser} initialValues={{ role: 'admin' }}>
-          <Form.Item label="Full Name" name="name" rules={[{ required: true }]}>
-            <Input placeholder="e.g. Anand Kumar" />
-          </Form.Item>
-          <Form.Item label="Corporate Email" name="email" rules={[{ required: true, type: 'email' }]}>
-            <Input placeholder="anand@company.com" />
-          </Form.Item>
-          <Form.Item label="Role" name="role" rules={[{ required: true }]}>
-            <Select>
-              <Option value="superadmin">Super Admin (HQ Platform Access)</Option>
-              <Option value="admin">Company Administrator</Option>
-              <Option value="sales_manager">Sales Department Manager</Option>
-              <Option value="service_manager">Service Department Manager</Option>
-            </Select>
-          </Form.Item>
-          <Form.Item label="Assigned Tenant Organization" name="assignedTenant" rules={[{ required: true }]}>
-            <Select>
-              <Option value="GLOBAL (HQ Platform)">GLOBAL (HQ Platform)</Option>
-              {companies.map((c) => (
-                <Option key={c.id} value={c.name}>
-                  {c.name} ({c.code})
-                </Option>
-              ))}
-            </Select>
-          </Form.Item>
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 24 }}>
+        <Form
+          form={form}
+          layout="vertical"
+          onFinish={handleCreateUser}
+          initialValues={{ role: 'EMPLOYEE', erpPackage: 'COMPLETE', status: 'ACTIVE' }}
+          style={{ marginTop: 12 }}
+        >
+          {/* A. Personal Information */}
+          <div style={{ background: '#F7F6FA', padding: '16px 20px', borderRadius: 14, border: '1px solid #EAE6F8', marginBottom: 16 }}>
+            <div style={{ fontSize: 13, fontWeight: 800, color: '#19153B', marginBottom: 12, display: 'flex', alignItems: 'center', gap: 8 }}>
+              <User size={15} color="#6E56CF" /> A. Personal Information
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 12 }}>
+              <Form.Item label="Full Name" name="name" rules={[{ required: true, message: 'Full Name is required' }]} style={{ marginBottom: 8 }}>
+                <Input placeholder="e.g. Anand Kumar" />
+              </Form.Item>
+              <Form.Item label="Employee ID" name="employeeId" rules={[{ required: true, message: 'Employee ID is required' }]} style={{ marginBottom: 8 }}>
+                <Input placeholder="e.g. EMP-1024" />
+              </Form.Item>
+              <Form.Item label="Email Address" name="email" rules={[{ required: true, type: 'email', message: 'Valid email is required' }]} style={{ marginBottom: 8 }}>
+                <Input placeholder="anand@company.com" />
+              </Form.Item>
+              <Form.Item label="Mobile Number" name="phone" rules={[{ required: true, message: 'Mobile Number is required' }]} style={{ marginBottom: 8 }}>
+                <Input placeholder="e.g. 9876543210" />
+              </Form.Item>
+              <Form.Item label="Date of Birth (Optional)" name="dob" style={{ marginBottom: 8 }}>
+                <DatePicker style={{ width: '100%' }} />
+              </Form.Item>
+              <Form.Item label="Profile Photo" name="avatar" style={{ marginBottom: 8 }}>
+                <Upload maxCount={1} beforeUpload={() => false} listType="picture">
+                  <Button icon={<Plus size={14} />}>Upload Photo</Button>
+                </Upload>
+              </Form.Item>
+            </div>
+          </div>
+
+          {/* B. Company Information */}
+          <div style={{ background: '#FFFFFF', padding: '16px 20px', borderRadius: 14, border: '1px solid #E2E8F0', marginBottom: 16 }}>
+            <div style={{ fontSize: 13, fontWeight: 800, color: '#19153B', marginBottom: 12, display: 'flex', alignItems: 'center', gap: 8 }}>
+              <Building size={15} color="#6E56CF" /> B. Company Information
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 12 }}>
+              <Form.Item label="Company / Tenant" name="assignedTenant" rules={[{ required: true, message: 'Select a company' }]} style={{ marginBottom: 8 }}>
+                <Select placeholder="Select Company">
+                  <Option value="GLOBAL (HQ Platform)">GLOBAL (HQ Platform)</Option>
+                  {companies.map((c) => (
+                    <Option key={c.id} value={c.name}>
+                      {c.name} ({c.code})
+                    </Option>
+                  ))}
+                </Select>
+              </Form.Item>
+              <Form.Item label="Branch" name="branch" rules={[{ required: true, message: 'Branch is required' }]} style={{ marginBottom: 8 }}>
+                <Input placeholder="e.g. Main Branch" />
+              </Form.Item>
+              <Form.Item label="Department" name="department" rules={[{ required: true, message: 'Department is required' }]} style={{ marginBottom: 8 }}>
+                <Input placeholder="e.g. Sales & Marketing" />
+              </Form.Item>
+              <Form.Item label="Department ID" name="departmentId" style={{ marginBottom: 8 }}>
+                <Input placeholder="e.g. DEPT-01" />
+              </Form.Item>
+              <Form.Item label="Designation" name="designation" style={{ marginBottom: 8 }}>
+                <Input placeholder="e.g. Sales Executive" />
+              </Form.Item>
+              <Form.Item label="Reporting Manager" name="reportingManager" style={{ marginBottom: 8 }}>
+                <Input placeholder="e.g. Rajesh Khanna" />
+              </Form.Item>
+              <Form.Item label="Joining Date" name="joiningDate" style={{ marginBottom: 8 }}>
+                <DatePicker style={{ width: '100%' }} />
+              </Form.Item>
+            </div>
+          </div>
+
+          {/* C. Role & ERP Package */}
+          <div style={{ background: '#F7F6FA', padding: '16px 20px', borderRadius: 14, border: '1px solid #EAE6F8', marginBottom: 16 }}>
+            <div style={{ fontSize: 13, fontWeight: 800, color: '#19153B', marginBottom: 12, display: 'flex', alignItems: 'center', gap: 8 }}>
+              <Shield size={15} color="#6E56CF" /> C. Role &amp; ERP Package
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 12 }}>
+              <Form.Item label="Role" name="role" rules={[{ required: true, message: 'Role is required' }]} style={{ marginBottom: 8 }}>
+                <Select
+                  showSearch
+                  optionFilterProp="children"
+                  placeholder="Select Role"
+                >
+                  <Option value="SUPER_ADMIN">SUPER_ADMIN</Option>
+                  <Option value="ADMIN">ADMIN</Option>
+                  <Option value="SALES_MANAGER">SALES_MANAGER</Option>
+                  <Option value="SALES_EXECUTIVE">SALES_EXECUTIVE</Option>
+                  <Option value="PURCHASE_MANAGER">PURCHASE_MANAGER</Option>
+                  <Option value="PURCHASE_EXECUTIVE">PURCHASE_EXECUTIVE</Option>
+                  <Option value="INVENTORY_MANAGER">INVENTORY_MANAGER</Option>
+                  <Option value="STORE_KEEPER">STORE_KEEPER</Option>
+                  <Option value="ACCOUNTANT">ACCOUNTANT</Option>
+                  <Option value="HR_MANAGER">HR_MANAGER</Option>
+                  <Option value="HR_EXECUTIVE">HR_EXECUTIVE</Option>
+                  <Option value="EMPLOYEE">EMPLOYEE</Option>
+                </Select>
+              </Form.Item>
+              <Form.Item label="ERP Package" name="erpPackage" rules={[{ required: true, message: 'Package is required' }]} style={{ marginBottom: 8 }}>
+                <Select>
+                  <Option value="COMPLETE">COMPLETE</Option>
+                  <Option value="SALES">SALES</Option>
+                  <Option value="SERVICE">SERVICE</Option>
+                </Select>
+              </Form.Item>
+              <Form.Item label="Account Status" name="status" rules={[{ required: true }]} style={{ marginBottom: 8 }}>
+                <Select>
+                  <Option value="ACTIVE">ACTIVE</Option>
+                  <Option value="INACTIVE">INACTIVE</Option>
+                </Select>
+              </Form.Item>
+            </div>
+          </div>
+
+          {/* D. Login Credentials */}
+          <div style={{ background: '#FFFFFF', padding: '16px 20px', borderRadius: 14, border: '1px solid #E2E8F0', marginBottom: 20 }}>
+            <div style={{ fontSize: 13, fontWeight: 800, color: '#19153B', marginBottom: 12, display: 'flex', alignItems: 'center', gap: 8 }}>
+              <Mail size={15} color="#6E56CF" /> D. Login Credentials
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 12 }}>
+              <Form.Item label="Username" name="username" rules={[{ required: true, message: 'Username is required' }]} style={{ marginBottom: 8 }}>
+                <Input placeholder="e.g. anand.kumar" />
+              </Form.Item>
+              <Form.Item label="Login Email" name="loginEmail" rules={[{ required: true, type: 'email', message: 'Valid login email is required' }]} style={{ marginBottom: 8 }}>
+                <Input placeholder="anand@company.com" />
+              </Form.Item>
+              <Form.Item
+                label="Password"
+                name="password"
+                rules={[
+                  { required: true, message: 'Password is required' },
+                  { min: 6, message: 'Minimum 6 characters' },
+                ]}
+                style={{ marginBottom: 8 }}
+              >
+                <Input.Password placeholder="Enter strong password" />
+              </Form.Item>
+              <Form.Item
+                label="Confirm Password"
+                name="confirmPassword"
+                dependencies={['password']}
+                rules={[
+                  { required: true, message: 'Confirm password is required' },
+                  ({ getFieldValue }) => ({
+                    validator(_, value) {
+                      if (!value || getFieldValue('password') === value) return Promise.resolve();
+                      return Promise.reject(new Error('Passwords do not match'));
+                    },
+                  }),
+                ]}
+                style={{ marginBottom: 8 }}
+              >
+                <Input.Password placeholder="Re-enter password" />
+              </Form.Item>
+            </div>
+          </div>
+
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, flexWrap: 'wrap', paddingTop: 12, borderTop: '1px solid #F1F5F9' }}>
             <Button onClick={() => setIsModalOpen(false)}>Cancel</Button>
+            <Button onClick={() => form.resetFields()}>Reset</Button>
+            <Button
+              onClick={() => {
+                form.validateFields().then((vals) => {
+                  handleCreateUser(vals);
+                  form.resetFields();
+                  setIsModalOpen(true);
+                });
+              }}
+              style={{ borderColor: '#6E56CF', color: '#6E56CF', fontWeight: 600 }}
+            >
+              Save &amp; Add Another
+            </Button>
             <Button
               type="primary"
               htmlType="submit"
-              style={{ backgroundColor: '#4C1D95', borderColor: '#4C1D95', borderRadius: 8 }}
+              style={{
+                background: 'linear-gradient(135deg, #6E56CF 0%, #7C66DC 100%)',
+                borderColor: 'transparent',
+                borderRadius: 8,
+                fontWeight: 700,
+              }}
             >
-              Create User
+              Register User
             </Button>
           </div>
         </Form>
@@ -716,3 +917,4 @@ export const UserManagementPage: React.FC = () => {
   );
 };
 
+// hgfgfghfgh
